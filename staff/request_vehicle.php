@@ -127,7 +127,8 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         </div>
         <div class="col-span-12 md:col-span-5">
             <label class="mb-1 block text-sm font-medium" for="destination">Destination</label>
-            <input class="input w-full<?= errClass($errors, 'destination') ?>" id="destination" name="destination" maxlength="150" required value="<?= $v('destination') ?>" placeholder="e.g. Putrajaya International Convention Centre">
+            <input class="input w-full<?= errClass($errors, 'destination') ?>" id="destination" name="destination" maxlength="150" required value="<?= $v('destination') ?>" placeholder="e.g. Putrajaya International Convention Centre" list="destinations">
+<datalist id="destinations"></datalist>
             <?= fieldError($errors, 'destination') ?>
         </div>
         <div class="col-span-12 md:col-span-7">
@@ -202,6 +203,26 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         if (!qErr.classList.contains('hidden')) { e.preventDefault(); window.UIS.alert('Not enough vehicles are available. Lower the quantity or pick another vehicle type.'); }
     });
     refresh();
+    // Destination autocomplete using Nominatim API
+    var destInput = document.getElementById('destination');
+    var destList = document.getElementById('destinations');
+    function fetchDestinations(query) {
+        if (!query) { destList.innerHTML = ''; return; }
+        fetch('../api/destination_suggestions.php?q=' + encodeURIComponent(query))
+            .then(r => r.json())
+            .then(data => {
+                destList.innerHTML = '';
+                data.forEach(function(item) {
+                    var opt = document.createElement('option');
+                    opt.value = item;
+                    destList.appendChild(opt);
+                });
+            })
+            .catch(() => {});
+    }
+    destInput.addEventListener('input', function () {
+        fetchDestinations(this.value);
+    });
 })();
 </script>
 <?php endif; ?>
