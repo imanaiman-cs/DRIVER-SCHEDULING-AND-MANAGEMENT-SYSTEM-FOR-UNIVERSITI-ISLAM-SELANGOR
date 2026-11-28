@@ -224,6 +224,7 @@
   :root {
     --ember-shadow: 0 0 0 1px var(--color-base-300);          /* cards: a 1 px border, no shadow */
     --ember-lift: 0 1px 2px rgb(16 24 20 / .05), 0 8px 24px -16px rgb(16 24 20 / .25);
+    --ember-lift-strong: 0 2px 4px rgba(0,0,0,0.15), 0 8px 24px -12px rgba(0,0,0,0.3);
     --ember-dark: #17211c;
     --uis-ink: #17211c; --uis-ink-content: #ffffff;
     --uis-page: var(--color-base-200); --uis-panel: transparent; --uis-rail: var(--color-base-100);
@@ -397,7 +398,7 @@
   @media (hover: hover) { .e-icon-btn-light:hover { background: #ffffff; color: #0b5d3b; } }
 
   /* The highlighted card: solid UIS green — one per dashboard */
-  .e-accent { position: relative; overflow: hidden; border-radius: 8px; padding: 1.25rem 1.5rem; color: #ffffff; background: #0b5d3b; box-shadow: var(--ember-lift); }
+  .e-accent { position: relative; overflow: hidden; border-radius: 8px; padding: 1.25rem 1.5rem; color: #ffffff; background: #0b5d3b; box-shadow: var(--ember-lift-strong); }
   .e-accent .e-head h2 { color: #ffffff; }
 
   /* A contrast card (dark ink in light mode) */
