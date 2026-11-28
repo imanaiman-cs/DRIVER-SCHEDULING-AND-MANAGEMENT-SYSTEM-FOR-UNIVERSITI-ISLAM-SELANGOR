@@ -127,8 +127,12 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         </div>
         <div class="col-span-12 md:col-span-5">
             <label class="mb-1 block text-sm font-medium" for="destination">Destination</label>
-            <input class="input w-full<?= errClass($errors, 'destination') ?>" id="destination" name="destination" maxlength="150" required value="<?= $v('destination') ?>" placeholder="e.g. Putrajaya International Convention Centre" list="destinations">
-<datalist id="destinations"></datalist>
+            <div class="relative">
+                <input class="input w-full<?= errClass($errors, 'destination') ?>" id="destination" name="destination" maxlength="150" required value="<?= $v('destination') ?>" placeholder="e.g. Putrajaya International Convention Centre"
+                       autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destSuggest" aria-describedby="destHint">
+                <ul id="destSuggest" role="listbox" aria-label="Destination suggestions" class="absolute inset-x-0 top-full z-30 mt-1 hidden max-h-72 overflow-y-auto rounded-box border border-base-300 bg-base-100 p-1 shadow-lg"></ul>
+            </div>
+            <div class="mt-1 text-xs text-base-content/60" id="destHint" aria-live="polite">Type at least 3 letters to see suggestions.</div>
             <?= fieldError($errors, 'destination') ?>
         </div>
         <div class="col-span-12 md:col-span-7">
@@ -203,26 +207,65 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         if (!qErr.classList.contains('hidden')) { e.preventDefault(); window.UIS.alert('Not enough vehicles are available. Lower the quantity or pick another vehicle type.'); }
     });
     refresh();
-    // Destination autocomplete using Nominatim API
-    var destInput = document.getElementById('destination');
-    var destList = document.getElementById('destinations');
-    function fetchDestinations(query) {
-        if (!query) { destList.innerHTML = ''; return; }
-        fetch('../api/destination_suggestions.php?q=' + encodeURIComponent(query))
-            .then(r => r.json())
-            .then(data => {
-                destList.innerHTML = '';
-                data.forEach(function(item) {
-                    var opt = document.createElement('option');
-                    opt.value = item;
-                    destList.appendChild(opt);
-                });
-            })
-            .catch(() => {});
+    // Destination suggestions (api/destination_suggestions.php, OpenStreetMap). Picking one fills the
+    // destination name and, when it is still empty, the full address.
+    var dest = document.getElementById('destination'), list = document.getElementById('destSuggest'), dHint = document.getElementById('destHint');
+    var addr = document.getElementById('address'), dTimer = null, dCtrl = null, dItems = [], dActive = -1;
+    var dDefault = dHint.textContent;
+    function dClose() { list.classList.add('hidden'); list.innerHTML = ''; dest.setAttribute('aria-expanded', 'false'); dest.removeAttribute('aria-activedescendant'); dActive = -1; }
+    function dMark(i) {
+        dActive = i;
+        Array.prototype.forEach.call(list.children, function (li, k) {
+            var on = k === i; li.setAttribute('aria-selected', on ? 'true' : 'false'); li.classList.toggle('bg-base-200', on);
+            if (on) { dest.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+        });
     }
-    destInput.addEventListener('input', function () {
-        fetchDestinations(this.value);
+    function dPick(i) {
+        var it = dItems[i]; if (!it) { return; }
+        dest.value = it.name.slice(0, 150);
+        if (addr && !addr.value.trim()) { addr.value = it.address.slice(0, 255); }
+        dClose(); dHint.textContent = dDefault; dest.focus();
+    }
+    function dRender() {
+        list.innerHTML = '';
+        dItems.forEach(function (it, i) {
+            var li = document.createElement('li');
+            li.id = 'destOpt' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+            li.className = 'cursor-pointer rounded-field px-3 py-2 text-sm hover:bg-base-200';
+            var b = document.createElement('div'); b.className = 'font-medium'; b.textContent = it.name;
+            var s = document.createElement('div'); s.className = 'truncate text-xs text-base-content/60'; s.textContent = it.address;
+            li.appendChild(b); li.appendChild(s);
+            li.addEventListener('mousedown', function (e) { e.preventDefault(); dPick(i); });
+            list.appendChild(li);
+        });
+        list.classList.remove('hidden'); dest.setAttribute('aria-expanded', 'true');
+    }
+    function dLookup() {
+        var q = dest.value.trim();
+        if (dCtrl) { dCtrl.abort(); }
+        if (q.length < 3) { dItems = []; dClose(); dHint.textContent = dDefault; return; }
+        dCtrl = new AbortController();
+        dHint.textContent = 'Searching…';
+        fetch('../api/destination_suggestions.php?q=' + encodeURIComponent(q), { signal: dCtrl.signal, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.ok) { dItems = []; dClose(); dHint.textContent = d.error || 'Suggestions are not available.'; return; }
+                dItems = d.items || [];
+                if (!dItems.length) { dClose(); dHint.textContent = 'No place found. You can still type the destination yourself.'; return; }
+                dHint.textContent = dItems.length + ' suggestion(s). Use the arrow keys, then Enter.';
+                dRender();
+            })
+            .catch(function (e) { if (e.name !== 'AbortError') { dClose(); dHint.textContent = 'Suggestions are not available. Type the destination manually.'; } });
+    }
+    dest.addEventListener('input', function () { clearTimeout(dTimer); dTimer = setTimeout(dLookup, 350); });
+    dest.addEventListener('keydown', function (e) {
+        var open = !list.classList.contains('hidden');
+        if (e.key === 'ArrowDown' && open) { e.preventDefault(); dMark((dActive + 1) % dItems.length); }
+        else if (e.key === 'ArrowUp' && open) { e.preventDefault(); dMark((dActive - 1 + dItems.length) % dItems.length); }
+        else if (e.key === 'Enter' && open && dActive >= 0) { e.preventDefault(); dPick(dActive); }
+        else if (e.key === 'Escape' && open) { e.preventDefault(); dClose(); }
     });
+    dest.addEventListener('blur', function () { setTimeout(dClose, 120); });
 })();
 </script>
 <?php endif; ?>
