@@ -582,6 +582,45 @@
   .sch-pop-row i { width: .95rem; text-align: center; color: color-mix(in oklab, var(--color-base-content) 55%, transparent); }
 }
 
+/* ---------- Welfare Duty (admin/welfare.php): 7-day card grid ---------- */
+@layer utilities {
+  .wf-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .75rem 1rem; margin-bottom: 1.25rem;
+    border-radius: 12px; background: var(--color-base-100); border: 1px solid var(--color-base-300); }
+  .wf-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: .9rem; margin-bottom: 1.25rem; }
+  @media (min-width: 640px) { .wf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1024px) { .wf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1280px) { .wf-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+  .wf-card { --wf-c: var(--color-base-300); display: flex; flex-direction: column; border-radius: 14px; background: var(--color-base-100);
+    border: 1px solid var(--color-base-300); border-top: 3.5px solid var(--wf-c); overflow: hidden;
+    transition: border-color .15s, box-shadow .15s; }
+  .wf-card:hover { box-shadow: 0 8px 24px -14px rgb(0 0 0 / .28); }
+  .wf-card.is-approved { --wf-c: var(--color-success); }
+  .wf-card.is-waiting { --wf-c: var(--color-warning); }
+  .wf-card.is-rejected { --wf-c: var(--color-error); }
+  .wf-card.is-assigned { --wf-c: var(--color-info); }
+  .wf-card.is-today { box-shadow: 0 0 0 1px var(--color-primary), 0 8px 24px -14px color-mix(in oklab, var(--color-primary) 40%, transparent); }
+  .wf-card.is-passed { opacity: .82; }
+
+  .wf-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; padding: .8rem .95rem .65rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent); }
+  .wf-card-day { font-size: .92rem; font-weight: 700; line-height: 1.2; }
+  .wf-card-date { font-size: .74rem; color: color-mix(in oklab, var(--color-base-content) 62%, transparent); margin-top: .1rem; }
+  .wf-card-body { padding: .85rem .95rem; flex: 1; display: flex; flex-direction: column; gap: .65rem; }
+  .wf-meta-lbl { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+    color: color-mix(in oklab, var(--color-base-content) 55%, transparent); margin-bottom: .2rem; }
+  .wf-driver { display: flex; align-items: center; gap: .5rem; font-size: .84rem; font-weight: 600; }
+  .wf-av { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; flex-shrink: 0; border-radius: 7px; font-size: .65rem; font-weight: 800;
+    background: color-mix(in oklab, var(--color-primary) 15%, transparent); color: var(--color-primary); }
+  [data-theme=uis] .wf-av { color: #6ee7b7; }
+  .wf-empty-day { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem;
+    padding: 1.1rem .5rem; border-radius: 10px; border: 1.5px dashed color-mix(in oklab, var(--color-base-content) 14%, transparent);
+    color: color-mix(in oklab, var(--color-base-content) 48%, transparent); font-size: .78rem; }
+  .wf-card-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .95rem;
+    background: color-mix(in oklab, var(--color-base-200) 55%, var(--color-base-100));
+    border-top: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent); }
+}
+
 
 @media print {
   .no-print, .drawer-side, .navbar { display: none !important; }
