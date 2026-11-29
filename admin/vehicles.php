@@ -35,22 +35,22 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
 <?php else: ?>
 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 <?php foreach ($rows as $v): $id = (int)$v['vehicle_id']; $isVendor = !empty($v['is_vendor']); ?>
-    <div class="card border border-base-300 bg-base-100 shadow-xs transition hover:border-primary/40">
+    <div class="group card overflow-hidden border border-base-300 bg-base-100 shadow-xs transition hover:border-primary/40">
+        <a href="view_vehicle.php?id=<?= $id ?>" class="relative flex h-36 items-center justify-center bg-base-200/60 p-4 overflow-hidden">
+            <img src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model']) ?>" class="h-full w-auto max-w-full object-contain transition duration-300 group-hover:scale-105">
+            <span class="absolute top-2.5 right-2.5"><?= vehicleStatusBadge($v['status']) ?></span>
+            <?php if ($isVendor): ?><span class="badge badge-warning badge-soft badge-xs absolute top-2.5 left-2.5">Vendor</span><?php endif; ?>
+        </a>
         <div class="card-body gap-3 p-4">
             <div class="flex items-start justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <a href="view_vehicle.php?id=<?= $id ?>"><?= plate($v['plate_no']) ?></a>
-                    <?php if ($isVendor): ?><span class="badge badge-warning badge-soft badge-xs">Vendor</span><?php endif; ?>
+                <div>
+                    <a href="view_vehicle.php?id=<?= $id ?>" class="text-base font-bold leading-snug hover:text-primary"><?= h($v['brand'] . ' ' . $v['model']) ?></a>
+                    <div class="mt-0.5 text-xs text-base-content/65">
+                        <?= h($v['type']) ?> &middot; <?= (int)$v['capacity'] ?> seats &middot; Licence <?= h($v['licence_required']) ?>
+                        <?php if (!$isVendor && !empty($v['fuel_type'])): ?> &middot; <?= h($v['fuel_type']) ?><?php endif; ?>
+                    </div>
                 </div>
-                <?= vehicleStatusBadge($v['status']) ?>
-            </div>
-
-            <div>
-                <a href="view_vehicle.php?id=<?= $id ?>" class="text-base font-bold leading-snug hover:text-primary"><?= h($v['brand'] . ' ' . $v['model']) ?></a>
-                <div class="mt-0.5 text-xs text-base-content/65">
-                    <?= h($v['type']) ?> &middot; <?= (int)$v['capacity'] ?> seats &middot; Licence <?= h($v['licence_required']) ?>
-                    <?php if (!$isVendor && !empty($v['fuel_type'])): ?> &middot; <?= h($v['fuel_type']) ?><?php endif; ?>
-                </div>
+                <a href="view_vehicle.php?id=<?= $id ?>" class="shrink-0"><?= plate($v['plate_no']) ?></a>
             </div>
 
             <?php if ($isVendor): ?>
