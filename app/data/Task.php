@@ -9,7 +9,7 @@ class Task
     public const REQUEST = 'Request';
     public const INTERNAL = 'Internal';
     public const WELFARE = 'Welfare Duty';
-    public const INTERNAL_TYPES = ['Workshop', 'Refuelling', 'Test Drive', 'Other'];
+    public const INTERNAL_TYPES = ['Workshop', 'Refuelling', 'Test Drive', 'Operations', 'Other'];
 
     public const WAITING = 'Waiting for Driver';
     public const DRIVER_ASSIGNED = 'Driver Assigned';
@@ -35,10 +35,12 @@ class Task
     public static function create(array $d): int
     {
         Database::execute('INSERT INTO task (task_source, task_type, trip_type, request_id, duty_id, vehicle_id, driver_id, vendor_name, vendor_plate_no,
-                             start_datetime, end_datetime, description, status, assigned_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                             start_datetime, end_datetime, description, locations, waiting_point, internal_officer_name, internal_officer_phone, status, assigned_by)
+                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$d['task_source'], $d['task_type'] ?? null, $d['trip_type'] ?? null, $d['request_id'] ?? null, $d['duty_id'] ?? null, $d['vehicle_id'] ?? null,
              $d['driver_id'] ?? null, $d['vendor_name'] ?? null, $d['vendor_plate_no'] ?? null, $d['start_datetime'], $d['end_datetime'],
-             $d['description'] ?? null, $d['status'] ?? self::WAITING, $d['assigned_by'] ?? null]);
+             $d['description'] ?? null, $d['locations'] ?? null, $d['waiting_point'] ?? null, $d['internal_officer_name'] ?? null, $d['internal_officer_phone'] ?? null,
+             $d['status'] ?? self::WAITING, $d['assigned_by'] ?? null]);
         return Database::lastInsertId();
     }
 
@@ -125,7 +127,7 @@ class Task
     /** Saves other columns (vehicle, driver, times, description, vendor, type). */
     public static function update(int $taskID, array $fields): bool
     {
-        $allowed = ['task_type', 'vehicle_id', 'driver_id', 'start_datetime', 'end_datetime', 'description', 'vendor_name', 'vendor_plate_no', 'status', 'approved_by', 'approved_date'];
+        $allowed = ['task_type', 'vehicle_id', 'driver_id', 'start_datetime', 'end_datetime', 'description', 'locations', 'waiting_point', 'internal_officer_name', 'internal_officer_phone', 'vendor_name', 'vendor_plate_no', 'status', 'approved_by', 'approved_date'];
         $set = []; $p = [];
         foreach ($fields as $k => $v) { if (in_array($k, $allowed, true)) { $set[] = "`$k` = ?"; $p[] = $v; } }
         if (!$set) { return false; }

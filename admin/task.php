@@ -37,7 +37,12 @@ if ($pending) { echo '<div class="alert alert-soft alert-info mb-5"><i class="fa
         <?= dlRow('Destination', h($t['destination']) . '<div class="text-xs">' . h($t['address']) . '</div>') ?>
         <?= dlRow('Waiting location', h($t['waiting_location'])) ?>
         <?= dlRow('Officer', h($t['officer_name']) . ' ' . h($t['officer_phone'] ?? '')) ?>
-    <?php else: ?><?= dlRow('Description', h($t['description'] ?: '-')) ?><?php endif; ?>
+    <?php else: ?>
+        <?= dlRow('Purpose / Description', h($t['description'] ?: '-')) ?>
+        <?php if (!empty($t['locations'])): ?><?= dlRow('Locations', nl2br(h($t['locations']))) ?><?php endif; ?>
+        <?php if (!empty($t['waiting_point'])): ?><?= dlRow('Waiting location', h($t['waiting_point'])) ?><?php endif; ?>
+        <?php if (!empty($t['internal_officer_name']) || !empty($t['internal_officer_phone'])): ?><?= dlRow('Officer', h($t['internal_officer_name'] ?? '-') . (!empty($t['internal_officer_phone']) ? ' &middot; ' . h($t['internal_officer_phone']) : '')) ?><?php endif; ?>
+    <?php endif; ?>
     <?php if ($t['reject_reason']): ?><?= dlRow('Returned by the Head of Admin', '<span class="text-warning">' . h($t['reject_reason']) . '</span> <span class="text-xs">' . h(fmtDT($t['rejected_date'])) . '</span>') ?><?php endif; ?>
     <?php if ($t['approved_date'] && $t['status'] !== Task::REJECTED): ?><?= dlRow('Approved', h(fmtDT($t['approved_date']))) ?><?php endif; ?>
 </dl>

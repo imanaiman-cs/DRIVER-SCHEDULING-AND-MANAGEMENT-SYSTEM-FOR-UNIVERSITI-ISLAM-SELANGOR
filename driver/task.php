@@ -77,7 +77,10 @@ if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class=
     <?php elseif ($t['task_source'] === Task::WELFARE): ?>
         <?= dlRow('Duty', '24-hour welfare standby') ?>
     <?php else: ?>
-        <?= dlRow('Description', h($t['description'])) ?>
+        <?= dlRow('Purpose / Description', h($t['description'] ?: '-')) ?>
+        <?php if (!empty($t['locations'])): ?><?= dlRow('Locations', nl2br(h($t['locations']))) ?><?php endif; ?>
+        <?php if (!empty($t['waiting_point'])): ?><?= dlRow('Waiting location', h($t['waiting_point'])) ?><?php endif; ?>
+        <?php if (!empty($t['internal_officer_name']) || !empty($t['internal_officer_phone'])): ?><?= dlRow('Officer', h($t['internal_officer_name'] ?? '-') . (!empty($t['internal_officer_phone']) ? ' &middot; <a class="link" href="tel:' . h(preg_replace('/[^0-9+]/', '', $t['internal_officer_phone'])) . '">' . h($t['internal_officer_phone']) . '</a>' : '')) ?><?php endif; ?>
     <?php endif; ?>
 </dl>
 <?php cardEnd(); ?>
