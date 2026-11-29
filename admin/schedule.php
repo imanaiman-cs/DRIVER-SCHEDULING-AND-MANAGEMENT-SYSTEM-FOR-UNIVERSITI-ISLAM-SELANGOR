@@ -140,21 +140,28 @@ if ($view === 'replace'):
 ?>
 <div class="sch-board">
     <div class="sch-scroll">
-        <div class="sch-tl" id="schTimeline">
-            <div class="sch-head">
-                <div class="sch-head-date">
-                    <span>Date</span>
+        <div class="sch-cal" id="schCal" style="<?= $view === 'day' ? 'min-width:520px' : '' ?>">
+            <div class="sch-cal-head" id="schCalHead">
+                <div class="sch-corner">
                     <button type="button" class="sch-early-btn" id="earlyToggle" aria-pressed="false" title="Toggle 00:00 – 08:00">
-                        <i class="fas fa-chevron-left text-[9px]" id="earlyIcon"></i>
+                        <i class="fas fa-chevron-up text-[9px]" id="earlyIcon"></i>
                         <span>00–08</span>
                         <?php if ($earlyCount > 0): ?><span class="badge badge-xs badge-warning"><?= $earlyCount ?></span><?php endif; ?>
                     </button>
                 </div>
-                <div class="sch-axis">
-                    <div class="sch-ticks" id="schTicks"></div>
-                </div>
+                <?php foreach ($rows as $r): ?>
+                <a href="<?= h($r['dayUrl']) ?>" class="sch-day-head<?= $r['isToday'] ? ' is-today' : '' ?>" title="View this day">
+                    <span class="sch-day-num"><?= h($r['day']) ?></span>
+                    <span class="flex flex-col leading-tight">
+                        <span class="sch-day-dow"><?= h($r['dow']) ?></span>
+                        <span class="sch-day-mon"><?= h($r['mon']) ?></span>
+                    </span>
+                    <?php if ($r['isToday']): ?><span class="sch-today-pill">Today</span><?php endif; ?>
+                </a>
+                <?php endforeach; ?>
             </div>
-            <div id="schBody"></div>
+            <div class="sch-allday" id="schAllday"></div>
+            <div class="sch-cal-body" id="schCalBody"></div>
         </div>
     </div>
 </div>
@@ -176,16 +183,22 @@ if ($view === 'replace'):
 
 <script>
 (function () {
-    var rows = <?= json_encode($rows, JSON_UNESCAPED_UNICODE) ?>;
+    var days = <?= json_encode($rows, JSON_UNESCAPED_UNICODE) ?>;
     var showEarly = false;
     var activeTypes = { req: true, int: true, wel: true };
 
+    var colsCss = '72px repeat(' + days.length + ', minmax(0, 1fr))';
+    var headEl = document.getElementById('schCalHead');
+    var alldayEl = document.getElementById('schAllday');
+    var bodyEl = document.getElementById('schCalBody');
     var earlyBtn = document.getElementById('earlyToggle');
     var earlyIcon = document.getElementById('earlyIcon');
-    var ticksEl = document.getElementById('schTicks');
-    var bodyEl = document.getElementById('schBody');
     var pop = document.getElementById('schPop');
     var t = window.uisT || function (s) { return s; };
+
+    headEl.style.gridTemplateColumns = colsCss;
+    alldayEl.style.gridTemplateColumns = colsCss;
+    bodyEl.style.gridTemplateColumns = colsCss;
 
     function el(tag, cls, text) {
         var e = document.createElement(tag);
@@ -194,62 +207,74 @@ if ($view === 'replace'):
         return e;
     }
 
-    function showPop(bar, anchor) {
+    function showPop(ev, anchor) {
         var colMap = { req: 'var(--sch-req)', int: 'var(--sch-int)', wel: 'var(--sch-wel)' };
         var typeName = { req: t('Request task'), int: t('Internal task'), wel: t('Welfare duty') };
         var badge = document.getElementById('popBadge');
-        badge.style.setProperty('--tc', colMap[bar.type] || colMap.req);
-        badge.textContent = typeName[bar.type] || '';
+        badge.style.setProperty('--tc', colMap[ev.type] || colMap.req);
+        badge.textContent = typeName[ev.type] || '';
 
         var st = document.getElementById('popStatus');
-        st.textContent = t(bar.status || (bar.pending ? 'Pending' : 'Approved'));
-        st.className = 'badge badge-xs ' + (bar.pending ? 'badge-warning' : 'badge-success badge-soft');
+        st.textContent = t(ev.status || (ev.pending ? 'Pending' : 'Approved'));
+        st.className = 'badge badge-xs ' + (ev.pending ? 'badge-warning' : 'badge-success badge-soft');
 
-        document.getElementById('popTitle').textContent = bar.label;
-        document.getElementById('popTime').textContent = bar.time;
-        document.getElementById('popDriver').textContent = bar.driver;
+        document.getElementById('popTitle').textContent = ev.label;
+        document.getElementById('popTime').textContent = ev.time;
+        document.getElementById('popDriver').textContent = ev.driver;
 
         var plateRow = document.getElementById('popPlateRow');
-        if (bar.plate) { plateRow.style.display = ''; document.getElementById('popPlate').textContent = bar.plate; }
+        if (ev.plate) { plateRow.style.display = ''; document.getElementById('popPlate').textContent = ev.plate; }
         else { plateRow.style.display = 'none'; }
 
         var destRow = document.getElementById('popDestRow');
-        if (bar.dest) { destRow.style.display = ''; document.getElementById('popDest').textContent = bar.dest; }
+        if (ev.dest) { destRow.style.display = ''; document.getElementById('popDest').textContent = ev.dest; }
         else { destRow.style.display = 'none'; }
 
         var r = anchor.getBoundingClientRect();
         pop.classList.add('is-open');
         var pw = pop.offsetWidth || 280;
         var ph = pop.offsetHeight || 150;
-        var left = Math.min(window.innerWidth - pw - 12, Math.max(12, r.left + r.width / 2 - pw / 2));
-        var top = r.bottom + 8 + ph > window.innerHeight ? Math.max(12, r.top - ph - 8) : r.bottom + 8;
+        var left = r.right + 10 + pw <= window.innerWidth ? r.right + 10 : Math.max(12, r.left - pw - 10);
+        var top = Math.min(window.innerHeight - ph - 12, Math.max(12, r.top));
         pop.style.left = left + 'px';
         pop.style.top = top + 'px';
     }
     function hidePop() { pop.classList.remove('is-open'); }
 
-    function packLanes(bars, startMin, endMin) {
-        var visible = bars.filter(function (b) {
-            return activeTypes[b.type] && Math.min(endMin, b.endM) > Math.max(startMin, b.startM);
-        }).sort(function (a, b) { return a.startM - b.startM || b.endM - a.endM; });
+    function attachPop(node, ev) {
+        node.addEventListener('mouseenter', function () { showPop(ev, node); });
+        node.addEventListener('focus', function () { showPop(ev, node); });
+        node.addEventListener('mouseleave', hidePop);
+        node.addEventListener('blur', hidePop);
+    }
 
-        var lanes = [];
-        visible.forEach(function (b) {
-            var sM = Math.max(startMin, b.startM);
-            var placed = false;
-            for (var i = 0; i < lanes.length; i++) {
-                var last = lanes[i][lanes[i].length - 1];
-                if (last._endM <= sM) {
-                    lanes[i].push(Object.assign({ _startM: sM, _endM: Math.min(endMin, b.endM) }, b));
-                    placed = true;
+    // Place overlapping timed events side-by-side in sub-columns
+    function layoutEvents(bars, startMin, endMin) {
+        var list = bars.filter(function (b) {
+            return !b.is24h && activeTypes[b.type] && Math.min(endMin, b.endM) > Math.max(startMin, b.startM);
+        }).map(function (b) {
+            return Object.assign({ _s: Math.max(startMin, b.startM), _e: Math.min(endMin, b.endM) }, b);
+        }).sort(function (a, b) { return a._s - b._s || a._e - b._e; });
+
+        var cols = [];
+        list.forEach(function (ev) {
+            var placed = -1;
+            for (var c = 0; c < cols.length; c++) {
+                if (cols[c][cols[c].length - 1]._e <= ev._s) {
+                    cols[c].push(ev);
+                    placed = c;
                     break;
                 }
             }
-            if (!placed) {
-                lanes.push([Object.assign({ _startM: sM, _endM: Math.min(endMin, b.endM) }, b)]);
+            if (placed === -1) {
+                cols.push([ev]);
+                placed = cols.length - 1;
             }
+            ev._col = placed;
         });
-        return lanes;
+        var nCols = Math.max(1, cols.length);
+        list.forEach(function (ev) { ev._nCols = nCols; });
+        return list;
     }
 
     function render() {
@@ -258,77 +283,85 @@ if ($view === 'replace'):
         var startMin = startH * 60;
         var endMin = endH * 60;
         var totalMin = endMin - startMin;
+        var pxPerHour = 34;
+        var bodyHeight = (endH - startH) * pxPerHour;
 
         earlyBtn.setAttribute('aria-pressed', showEarly ? 'true' : 'false');
-        earlyIcon.className = 'fas text-[10px] ' + (showEarly ? 'fa-chevron-right' : 'fa-chevron-left');
+        earlyIcon.className = 'fas text-[9px] ' + (showEarly ? 'fa-chevron-down' : 'fa-chevron-up');
 
-        ticksEl.innerHTML = '';
+        // 24h Welfare row
+        var hasAllday = activeTypes.wel && days.some(function (d) { return d.bars.some(function (b) { return b.is24h; }); });
+        alldayEl.innerHTML = '';
+        alldayEl.style.display = hasAllday ? 'grid' : 'none';
+        if (hasAllday) {
+            alldayEl.appendChild(el('div', 'sch-allday-lbl', '24h'));
+            days.forEach(function (d) {
+                var cell = el('div', 'sch-allday-cell' + (d.isToday ? ' is-today' : ''));
+                d.bars.filter(function (b) { return b.is24h && activeTypes[b.type]; }).forEach(function (b) {
+                    var a = el('a', 'sch-ev is-allday is-' + b.type + (b.pending ? ' is-pending' : ''));
+                    a.href = 'task.php?id=' + b.id;
+                    a.appendChild(el('span', 'sch-ev-title', b.label));
+                    if (b.plate) { a.appendChild(el('span', 'plate', b.plate)); }
+                    attachPop(a, b);
+                    cell.appendChild(a);
+                });
+                alldayEl.appendChild(cell);
+            });
+        }
+
+        // Left Hours column + Day columns
+        bodyEl.innerHTML = '';
+        var hoursCol = el('div', 'sch-hours');
+        hoursCol.style.height = bodyHeight + 'px';
         for (var h = startH; h <= endH; h += 2) {
             var pct = ((h - startH) / (endH - startH)) * 100;
             var label = h === 24 ? '00:00' : String(h).padStart(2, '0') + ':00';
-            var tk = el('span', 'sch-tick', label);
-            tk.style.left = pct + '%';
-            ticksEl.appendChild(tk);
+            var cls = 'sch-hour-lbl' + (h === startH ? ' is-first' : (h === endH ? ' is-last' : ''));
+            var lbl = el('span', cls, label);
+            lbl.style.top = pct + '%';
+            hoursCol.appendChild(lbl);
         }
+        bodyEl.appendChild(hoursCol);
 
-        bodyEl.innerHTML = '';
-        rows.forEach(function (r) {
-            var rowEl = el('div', 'sch-row' + (r.isToday ? ' is-today' : ''));
+        days.forEach(function (d) {
+            var col = el('div', 'sch-day-col' + (d.isToday ? ' is-today' : ''));
+            col.style.height = bodyHeight + 'px';
 
-            var dateCol = el('a', 'sch-date hover:bg-base-200/50 transition');
-            dateCol.href = r.dayUrl;
-            dateCol.title = t('View hourly timeline');
-            var top = el('div', 'sch-date-top');
-            top.appendChild(el('span', 'sch-day-num', r.day));
-            var txt = el('span', 'flex flex-col leading-tight');
-            txt.appendChild(el('span', 'sch-day-dow', r.dow));
-            txt.appendChild(el('span', 'sch-day-mon', r.mon));
-            top.appendChild(txt);
-            dateCol.appendChild(top);
-            if (r.isToday) { dateCol.appendChild(el('span', 'sch-today-pill', t('Today'))); }
-
-            var lanesWrap = el('div', 'sch-lanes');
-            var glWrap = el('div', 'sch-gridlines');
+            var lines = el('div', 'sch-hlines');
             if (showEarly) {
-                var shade = el('div', 'sch-early-shade');
-                shade.style.width = ((8 / 24) * 100) + '%';
-                glWrap.appendChild(shade);
+                var band = el('div', 'sch-early-band');
+                band.style.height = ((8 / 24) * 100) + '%';
+                lines.appendChild(band);
             }
-            for (var h = startH; h <= endH; h += 2) {
-                var gl = el('div', 'sch-gridline');
-                gl.style.left = (((h - startH) / (endH - startH)) * 100) + '%';
-                glWrap.appendChild(gl);
+            for (var h = startH + 1; h < endH; h++) {
+                var ln = el('div', 'sch-hline');
+                ln.style.top = (((h - startH) / (endH - startH)) * 100) + '%';
+                lines.appendChild(ln);
             }
-            lanesWrap.appendChild(glWrap);
+            col.appendChild(lines);
 
-            var lanes = packLanes(r.bars, startMin, endMin);
-            if (lanes.length === 0) {
-                lanesWrap.appendChild(el('div', 'sch-empty-row', '—'));
-            } else {
-                lanes.forEach(function (lane) {
-                    var laneEl = el('div', 'sch-lane');
-                    lane.forEach(function (b) {
-                        var a = el('a', 'sch-bar is-' + b.type + (b.pending ? ' is-pending' : ''));
-                        a.href = 'task.php?id=' + b.id;
-                        a.style.left = (((b._startM - startMin) / totalMin) * 100) + '%';
-                        a.style.width = Math.max(5.5, ((b._endM - b._startM) / totalMin) * 100) + '%';
-                        a.appendChild(el('span', 'sch-bar-time', b.time));
-                        a.appendChild(el('span', 'sch-bar-title', b.label));
-                        if (b.plate) { a.appendChild(el('span', 'plate', b.plate)); }
+            layoutEvents(d.bars, startMin, endMin).forEach(function (ev) {
+                var a = el('a', 'sch-ev is-' + ev.type + (ev.pending ? ' is-pending' : ''));
+                a.href = 'task.php?id=' + ev.id;
+                var topPct = ((ev._s - startMin) / totalMin) * 100;
+                var hPct = Math.max(4.5, ((ev._e - ev._s) / totalMin) * 100);
+                var wPct = 100 / ev._nCols;
+                a.style.top = topPct + '%';
+                a.style.height = hPct + '%';
+                a.style.left = 'calc(' + (ev._col * wPct) + '% + 3px)';
+                a.style.width = 'calc(' + wPct + '% - 6px)';
 
-                        a.addEventListener('mouseenter', function () { showPop(b, a); });
-                        a.addEventListener('focus', function () { showPop(b, a); });
-                        a.addEventListener('mouseleave', hidePop);
-                        a.addEventListener('blur', hidePop);
-                        laneEl.appendChild(a);
-                    });
-                    lanesWrap.appendChild(laneEl);
-                });
-            }
+                var topRow = el('div', 'sch-ev-top');
+                topRow.appendChild(el('span', 'sch-ev-time', ev.time));
+                if (ev.plate) { topRow.appendChild(el('span', 'plate', ev.plate)); }
+                a.appendChild(topRow);
+                a.appendChild(el('div', 'sch-ev-title', ev.label));
 
-            rowEl.appendChild(dateCol);
-            rowEl.appendChild(lanesWrap);
-            bodyEl.appendChild(rowEl);
+                attachPop(a, ev);
+                col.appendChild(a);
+            });
+
+            bodyEl.appendChild(col);
         });
     }
 
