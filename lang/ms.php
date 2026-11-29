@@ -811,6 +811,27 @@ $exact = [
     'Cancelled (the reason is shown). The vehicle is released.' => 'Dibatalkan (sebab dipaparkan). Kenderaan dilepaskan.',
     'Not approved within two days. The vehicle is released.' => 'Tidak diluluskan dalam dua hari. Kenderaan dilepaskan.',
     'The Head of Admin approves every assignment. A Confirmed trip can have a driver replaced (reason required) until the task starts.' => 'Ketua Pentadbiran meluluskan setiap penugasan. Pemandu bagi perjalanan Disahkan boleh ditukar (sebab wajib) sehingga tugasan bermula.',
+
+    // ---- destination autocomplete & map ----
+    'Type at least 3 letters to see suggestions.' => 'Taip sekurang-kurangnya 3 huruf untuk melihat cadangan.',
+    'Find on map' => 'Cari di peta',
+    'Location on the map' => 'Lokasi di peta',
+    'Open in Google Maps' => 'Buka di Google Maps',
+    'Drag the pin or click the map to adjust the exact location.' => 'Tarik pin atau klik peta untuk alih ke lokasi tepat.',
+    'Drag this pin to move to the exact location.' => 'Tarik pin ini untuk alih ke lokasi sebenar.',
+    'Updating address from pin...' => 'Mengemas kini alamat dari pin...',
+    'Pin adjusted:' => 'Pin dilaraskan:',
+    'Adjusted location' => 'Lokasi dilaraskan',
+    'Pin moved to:' => 'Pin dilaraskan ke:',
+    'Searching…' => 'Mencari…',
+    'Loading map…' => 'Memuatkan peta…',
+    'Locating on map…' => 'Mencari lokasi di peta…',
+    'No place found. You can still type the destination yourself.' => 'Tiada tempat dijumpai. Anda masih boleh menaip destinasi sendiri.',
+    'Suggestions are not available. Type the destination manually.' => 'Cadangan tidak tersedia. Taip destinasi secara manual.',
+    'Suggestions are not available.' => 'Cadangan tidak tersedia.',
+    'Type the address or destination first.' => 'Taip alamat atau destinasi terlebih dahulu.',
+    'Could not pin this address on OpenStreetMap. You can still submit the request.' => 'Tidak dapat menanda alamat ini di peta. Anda masih boleh menghantar permohonan.',
+    'Map lookup is not available right now. You can still submit the request.' => 'Carian peta tidak tersedia buat masa ini. Anda masih boleh menghantar permohonan.',
 ];
 
 // role names inside longer texts ("Requests this month · Head of Admin")
@@ -935,6 +956,9 @@ $patterns = array_merge($patterns, [
     ['(\d) Mar\b', '$1 Mac'], ['\bMar(?= \d{4})', 'Mac'], ['(\d) May\b', '$1 Mei'],
     ['(\d) Aug\b', '$1 Ogo'], ['\bAug(?= \d{4})', 'Ogo'], ['(\d) Oct\b', '$1 Okt'], ['\bOct(?= \d{4})', 'Okt'],
     ['(\d) Dec\b', '$1 Dis'], ['\bDec(?= \d{4})', 'Dis'],
+    ['^(\d+) suggestion\(s\)\. Use the arrow keys, then Enter\.$', '$1 cadangan. Guna kekunci anak panah, kemudian Enter.'],
+    ['^Pinned: ', 'Ditanda: '],
+    ['^Pinned nearby area: ', 'Kawasan berhampiran ditanda: '],
 ]);
 
 return ['exact' => $exact, 'patterns' => $patterns];

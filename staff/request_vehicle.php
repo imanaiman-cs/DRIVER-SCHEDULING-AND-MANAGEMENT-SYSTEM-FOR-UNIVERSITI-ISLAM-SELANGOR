@@ -167,7 +167,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             </div>
             <div id="destMap" class="h-72 w-full overflow-hidden rounded-xl border border-base-300 bg-base-200 shadow-sm md:h-80 relative z-0"></div>
             <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/65">
-                <span id="pinStatus"><i class="fas fa-hand-pointer me-1 text-primary" aria-hidden="true"></i>Tarik pin atau klik peta untuk alih ke lokasi tepat.</span>
+                <span id="pinStatus"><i class="fas fa-hand-pointer me-1 text-primary" aria-hidden="true"></i>Drag the pin or click the map to adjust the exact location.</span>
                 <span>Vector map &copy; OpenFreeMap &middot; &copy; OpenStreetMap</span>
             </div>
         </div>
@@ -280,14 +280,15 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         }
         dest.focus();
     }
-    // Interactive vector map with MapLibre GL + OpenFreeMap Liberty (modern mapcn-style basemap, no key needed)
+    // Interactive vector map with MapLibre GL + OpenFreeMap (modern mapcn-style basemap, no key needed)
+    var t = window.uisT || function (s) { return s; };
     var mapBox = document.getElementById('destMapBox'), mapLink = document.getElementById('destMapLink'), pinStatus = document.getElementById('pinStatus');
     var mlMap = null, mlMarker = null, mlPopup = null;
 
     function buildPopupNode(title, sub) {
         var wrap = document.createElement('div');
         wrap.className = 'text-xs leading-snug max-w-[220px]';
-        var b = document.createElement('div'); b.className = 'font-semibold text-base-content'; b.textContent = title || 'Destinasi';
+        var b = document.createElement('div'); b.className = 'font-semibold text-base-content'; b.textContent = title || t('Destination');
         var s = document.createElement('div'); s.className = 'mt-0.5 text-base-content/70'; s.textContent = sub || '';
         wrap.appendChild(b); if (sub) { wrap.appendChild(s); }
         return wrap;
@@ -296,7 +297,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     function onPinMoved(lat, lon) {
         mapLink.href = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
         if (pinStatus) {
-            pinStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-primary"></i>Mengemas kini alamat dari pin... (' + lat.toFixed(5) + ', ' + lon.toFixed(5) + ')';
+            pinStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-primary"></i>' + t('Updating address from pin...') + ' (' + lat.toFixed(5) + ', ' + lon.toFixed(5) + ')';
         }
         fetch('../api/destination_suggestions.php?lat=' + encodeURIComponent(lat.toFixed(6)) + '&lon=' + encodeURIComponent(lon.toFixed(6)), { credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
@@ -304,18 +305,18 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
                 if (d && d.ok && d.address) {
                     addr.value = dFilled = d.address.slice(0, 255);
                     if (pinStatus) {
-                        pinStatus.innerHTML = '<i class="fas fa-check-circle me-1 text-success"></i>Pin dilaraskan: <strong>' + (d.name || lat.toFixed(5) + ', ' + lon.toFixed(5)) + '</strong>';
+                        pinStatus.innerHTML = '<i class="fas fa-check-circle me-1 text-success"></i>' + t('Pin adjusted:') + ' <strong>' + (d.name || lat.toFixed(5) + ', ' + lon.toFixed(5)) + '</strong>';
                     }
                     if (mlPopup) {
-                        mlPopup.setDOMContent(buildPopupNode(d.name || 'Lokasi dilaraskan', d.address));
+                        mlPopup.setDOMContent(buildPopupNode(d.name || t('Adjusted location'), d.address));
                     }
                 } else if (pinStatus) {
-                    pinStatus.innerHTML = '<i class="fas fa-location-dot me-1 text-primary"></i>Pin dilaraskan ke: ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
+                    pinStatus.innerHTML = '<i class="fas fa-location-dot me-1 text-primary"></i>' + t('Pin moved to:') + ' ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
                 }
             })
             .catch(function () {
                 if (pinStatus) {
-                    pinStatus.innerHTML = '<i class="fas fa-location-dot me-1 text-primary"></i>Pin dilaraskan ke: ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
+                    pinStatus.innerHTML = '<i class="fas fa-location-dot me-1 text-primary"></i>' + t('Pin moved to:') + ' ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
                 }
             });
     }
@@ -332,7 +333,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         mapLink.href = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
         mapBox.classList.remove('hidden');
         if (pinStatus) {
-            pinStatus.innerHTML = '<i class="fas fa-hand-pointer me-1 text-primary" aria-hidden="true"></i>Tarik pin atau klik peta untuk alih ke lokasi tepat.';
+            pinStatus.innerHTML = '<i class="fas fa-hand-pointer me-1 text-primary" aria-hidden="true"></i>' + t('Drag the pin or click the map to adjust the exact location.');
         }
         if (window.maplibregl) {
             if (!mlMap) {
@@ -355,7 +356,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
                 var pinEl = document.createElement('div');
                 pinEl.className = 'uis-map-pin';
                 mlPopup = new maplibregl.Popup({ offset: 18, closeButton: false })
-                    .setDOMContent(buildPopupNode(it.name || 'Destinasi', 'Tarik pin ini untuk alih ke lokasi sebenar.'));
+                    .setDOMContent(buildPopupNode(it.name || t('Destination'), t('Drag this pin to move to the exact location.')));
                 mlMarker = new maplibregl.Marker({ element: pinEl, draggable: true })
                     .setLngLat([lon, lat])
                     .setPopup(mlPopup)
@@ -376,7 +377,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
                 mlMap.flyTo({ center: [lon, lat], zoom: 15.5, speed: 1.4 });
                 if (mlMarker) { mlMarker.setLngLat([lon, lat]); }
                 if (mlPopup) {
-                    mlPopup.setDOMContent(buildPopupNode(it.name || 'Destinasi', 'Tarik pin ini untuk alih ke lokasi sebenar.'));
+                    mlPopup.setDOMContent(buildPopupNode(it.name || t('Destination'), t('Drag this pin to move to the exact location.')));
                     if (!mlPopup.isOpen()) { mlMarker.togglePopup(); }
                 }
             }
