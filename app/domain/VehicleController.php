@@ -24,9 +24,12 @@ class VehicleController
         $isVendor = !empty($f['is_vendor']) ? 1 : 0;
         $vendorName = trim((string)($f['vendor_name'] ?? ''));
         $plateNo = strtoupper(preg_replace('/\s+/', ' ', trim((string)($f['plate_no'] ?? ''))));
-        $d = ['plate_no' => $plateNo, 'type' => (string)($f['type'] ?? ''), 'brand' => trim((string)($f['brand'] ?? '')), 'model' => trim((string)($f['model'] ?? '')),
-              'fuel_type' => (string)($f['fuel_type'] ?? ($isVendor ? 'Diesel' : '')), 'capacity' => (int)($f['capacity'] ?? 0), 'licence_required' => (string)($f['licence_required'] ?? ''),
-              'current_mileage' => trim((string)($f['current_mileage'] ?? ($isVendor ? '0' : ''))), 'fuel_level' => (string)($f['fuel_level'] ?? ($isVendor ? 'Full' : '')),
+        $type = (string)($f['type'] ?? '');
+        $d = ['plate_no' => $plateNo, 'type' => $type, 'brand' => trim((string)($f['brand'] ?? '')), 'model' => trim((string)($f['model'] ?? '')),
+              'fuel_type' => (string)($f['fuel_type'] ?: ($isVendor ? 'Diesel' : '')), 'capacity' => (int)($f['capacity'] ?? 0),
+              'licence_required' => (string)(!empty($f['licence_required']) ? $f['licence_required'] : ($isVendor ? 'PSV' : '')),
+              'current_mileage' => trim((string)(($f['current_mileage'] ?? '') !== '' ? $f['current_mileage'] : ($isVendor ? '0' : ''))),
+              'fuel_level' => (string)(!empty($f['fuel_level']) ? $f['fuel_level'] : ($isVendor ? 'Full' : '')),
               'is_vendor' => $isVendor, 'vendor_name' => $vendorName];
         if ($isVendor && $vendorName === '') { $errors['vendor_name'] = 'Enter the vendor name.'; }
         if ($plateNo === '' || mb_strlen($plateNo) > 15) { $errors['plate_no'] = 'Enter the plate number.'; }
