@@ -324,6 +324,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
                     if (items.length && items[0].lat && items[0].lon) {
                         addrBtn.disabled = false;
                         dMap(items[0]);
+                        if (!addr.value.trim()) { addr.value = dFilled = items[0].address.slice(0, 255); }
                         aHint(idx === 0 ? 'Pinned: ' + items[0].name : 'Pinned nearby area: ' + items[0].name);
                         return;
                     }
