@@ -114,9 +114,20 @@ if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="
     <?php if ($selfDrive): ?>
         <div class="alert alert-soft alert-info mb-5"><i class="fas fa-circle-info"></i><span>Self Drive: the requester drives the lorry. No driver is assigned. Confirm the distance and the charge, then Submit to send the request to the Head of Admin.</span></div>
     <?php else: $n = 0; foreach ($units as $u): $rid = (int)$u['reservation_id']; $n++; ?>
-        <?php if ($u['is_vendor']): ?>
+        <?php if ($u['is_vendor']): $savedVendors = Vehicle::findVendors('Bus'); ?>
             <?php cardStart('Unit ' . $n . ': vendor bus', 'bus'); ?>
-            <p class="mb-3 text-sm text-base-content/65">Not enough UIS buses were left, so this bus is hired from a vendor. The vendor provides the driver. Enter the vendor details.</p>
+            <p class="mb-3 text-sm text-base-content/65">Not enough UIS buses were left, so this bus is hired from a vendor. The vendor provides the driver. Select a saved vendor bus or enter the details.</p>
+            <?php if ($savedVendors): ?>
+            <div class="mb-3">
+                <label class="mb-1 block text-sm font-medium" for="sv<?= $rid ?>">Saved vendor bus (optional)</label>
+                <select class="select w-full" id="sv<?= $rid ?>" onchange="var o=this.options[this.selectedIndex];if(o.value){document.getElementById('vn<?= $rid ?>').value=o.dataset.vn;document.getElementById('vp<?= $rid ?>').value=o.dataset.vp;}">
+                    <option value="">-- Enter manually or pick saved vendor bus --</option>
+                    <?php foreach ($savedVendors as $sv): ?>
+                    <option value="<?= (int)$sv['vehicle_id'] ?>" data-vn="<?= h($sv['vendor_name'] ?? '') ?>" data-vp="<?= h($sv['plate_no']) ?>"><?= h(($sv['vendor_name'] ?: 'Vendor') . ' · ' . $sv['plate_no'] . ' (' . $sv['brand'] . ' ' . $sv['model'] . ', ' . $sv['capacity'] . ' seats)') ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php endif; ?>
             <div class="grid grid-cols-2 gap-3">
                 <div><label class="mb-1 block text-sm font-medium" for="vn<?= $rid ?>">Vendor name</label><input class="input w-full" id="vn<?= $rid ?>" name="plan[<?= $rid ?>][vendor_name]" maxlength="150" required></div>
                 <div><label class="mb-1 block text-sm font-medium" for="vp<?= $rid ?>">Bus plate number</label><input class="input w-full uppercase" id="vp<?= $rid ?>" name="plan[<?= $rid ?>][vendor_plate_no]" maxlength="15" required></div>

@@ -13,13 +13,37 @@ class Vehicle
     public const MAINTENANCE = 'Under Maintenance';
     public const INACTIVE = 'Inactive';
 
-    /** Vehicles that match the filter (type, status). */
+    /** Adds is_vendor / vendor_name columns automatically if an older database is missing them. */
+    public static function ensureVendorCols(): void
+    {
+        static $checked = false;
+        if ($checked) { return; }
+        $checked = true;
+        if (!Database::queryOne("SHOW COLUMNS FROM vehicle LIKE 'is_vendor'")) {
+            Database::execute('ALTER TABLE vehicle ADD COLUMN is_vendor TINYINT NOT NULL DEFAULT 0, ADD COLUMN vendor_name VARCHAR(150) DEFAULT NULL');
+        }
+    }
+
+    /** Vehicles that match the filter (type, status, ownership). */
     public static function findAll(array $filter = []): array
     {
+        self::ensureVendorCols();
         $w = []; $p = [];
         if (!empty($filter['type'])) { $w[] = 'type = ?'; $p[] = $filter['type']; }
         if (!empty($filter['status'])) { $w[] = 'status = ?'; $p[] = $filter['status']; }
-        return Database::query('SELECT * FROM vehicle' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . " ORDER BY FIELD(status, 'Active', 'Under Maintenance', 'Inactive'), FIELD(type, 'Car', 'MPV', 'Van', 'Bus', 'Lorry'), plate_no", $p);
+        if (($filter['ownership'] ?? '') === 'uis') { $w[] = 'is_vendor = 0'; }
+        elseif (($filter['ownership'] ?? '') === 'vendor') { $w[] = 'is_vendor = 1'; }
+        return Database::query('SELECT * FROM vehicle' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . " ORDER BY is_vendor ASC, FIELD(status, 'Active', 'Under Maintenance', 'Inactive'), FIELD(type, 'Car', 'MPV', 'Van', 'Bus', 'Lorry'), plate_no", $p);
+    }
+
+    /** Active saved vendor vehicles (ordered by vendor name and plate). */
+    public static function findVendors(?string $type = 'Bus'): array
+    {
+        self::ensureVendorCols();
+        $p = [];
+        $sql = "SELECT * FROM vehicle WHERE is_vendor = 1 AND status = 'Active'";
+        if ($type) { $sql .= ' AND type = ?'; $p[] = $type; }
+        return Database::query($sql . ' ORDER BY vendor_name, plate_no', $p);
     }
 
     public static function findByID(int $vehicleID, bool $forUpdate = false): ?array
@@ -35,8 +59,11 @@ class Vehicle
     /** Inserts the vehicle (Active) and returns its ID. */
     public static function create(array $d): int
     {
-        Database::execute("INSERT INTO vehicle (plate_no, type, brand, model, fuel_type, capacity, licence_required, current_mileage, fuel_level, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')",
-            [$d['plate_no'], $d['type'], $d['brand'], $d['model'], $d['fuel_type'], (int)$d['capacity'], $d['licence_required'], (int)$d['current_mileage'], $d['fuel_level']]);
+        self::ensureVendorCols();
+        $isVendor = !empty($d['is_vendor']) ? 1 : 0;
+        $vName = $isVendor ? (trim((string)($d['vendor_name'] ?? '')) ?: null) : null;
+        Database::execute("INSERT INTO vehicle (plate_no, type, brand, model, fuel_type, capacity, licence_required, current_mileage, fuel_level, status, is_vendor, vendor_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?)",
+            [$d['plate_no'], $d['type'], $d['brand'], $d['model'], $d['fuel_type'], (int)$d['capacity'], $d['licence_required'], (int)$d['current_mileage'], $d['fuel_level'], $isVendor, $vName]);
         return Database::lastInsertId();
     }
 
@@ -59,10 +86,11 @@ class Vehicle
         return Database::execute("UPDATE vehicle SET status = 'Inactive' WHERE vehicle_id = ?", [$vehicleID]) > 0;
     }
 
-    /** Counts active vehicles of a type. */
+    /** Counts active UIS-owned vehicles of a type. */
     public static function countActive(string $type): int
     {
-        return (int)Database::value("SELECT COUNT(*) FROM vehicle WHERE type = ? AND status = 'Active'", [$type]);
+        self::ensureVendorCols();
+        return (int)Database::value("SELECT COUNT(*) FROM vehicle WHERE type = ? AND status = 'Active' AND is_vendor = 0", [$type]);
     }
 
     /** Updates mileage, fuel level and status after a task report (a vehicle that cannot be used goes Under Maintenance). */
@@ -73,13 +101,14 @@ class Vehicle
     }
 
     /**
-     * Active vehicles (of a type, or of any type) that are free in [start, end): not chosen for another active reservation
+     * Active UIS-owned vehicles (of a type, or of any type) that are free in [start, end): not chosen for another active reservation
      * and not used by an internal task or welfare duty in that period.
      */
     public static function findFree(?string $type, string $start, string $end, int $exceptReservationID = 0, int $exceptTaskID = 0): array
     {
+        self::ensureVendorCols();
         $p = [];
-        $sql = "SELECT v.* FROM vehicle v WHERE v.status = 'Active'";
+        $sql = "SELECT v.* FROM vehicle v WHERE v.status = 'Active' AND v.is_vendor = 0";
         if ($type) { $sql .= ' AND v.type = ?'; $p[] = $type; }
         $sql .= " AND NOT EXISTS (SELECT 1 FROM vehicle_reservation r WHERE r.vehicle_id = v.vehicle_id AND r.status = 'Active' AND r.reservation_id <> ?
                                      AND r.start_datetime < ? AND r.end_datetime > ?)

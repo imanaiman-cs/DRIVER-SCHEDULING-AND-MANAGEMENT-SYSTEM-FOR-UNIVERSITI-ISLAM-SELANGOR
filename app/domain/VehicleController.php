@@ -21,10 +21,14 @@ class VehicleController
     public function addVehicle(array $f): array
     {
         $errors = [];
+        $isVendor = !empty($f['is_vendor']) ? 1 : 0;
+        $vendorName = trim((string)($f['vendor_name'] ?? ''));
         $plateNo = strtoupper(preg_replace('/\s+/', ' ', trim((string)($f['plate_no'] ?? ''))));
         $d = ['plate_no' => $plateNo, 'type' => (string)($f['type'] ?? ''), 'brand' => trim((string)($f['brand'] ?? '')), 'model' => trim((string)($f['model'] ?? '')),
-              'fuel_type' => (string)($f['fuel_type'] ?? ''), 'capacity' => (int)($f['capacity'] ?? 0), 'licence_required' => (string)($f['licence_required'] ?? ''),
-              'current_mileage' => trim((string)($f['current_mileage'] ?? '')), 'fuel_level' => (string)($f['fuel_level'] ?? '')];
+              'fuel_type' => (string)($f['fuel_type'] ?? ($isVendor ? 'Diesel' : '')), 'capacity' => (int)($f['capacity'] ?? 0), 'licence_required' => (string)($f['licence_required'] ?? ''),
+              'current_mileage' => trim((string)($f['current_mileage'] ?? ($isVendor ? '0' : ''))), 'fuel_level' => (string)($f['fuel_level'] ?? ($isVendor ? 'Full' : '')),
+              'is_vendor' => $isVendor, 'vendor_name' => $vendorName];
+        if ($isVendor && $vendorName === '') { $errors['vendor_name'] = 'Enter the vendor name.'; }
         if ($plateNo === '' || mb_strlen($plateNo) > 15) { $errors['plate_no'] = 'Enter the plate number.'; }
         if (!in_array($d['type'], Vehicle::TYPES, true)) { $errors['type'] = 'Select the vehicle type.'; }
         if ($d['brand'] === '') { $errors['brand'] = 'Enter the brand.'; }

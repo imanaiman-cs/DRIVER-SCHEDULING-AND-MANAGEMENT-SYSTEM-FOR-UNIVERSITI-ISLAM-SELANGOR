@@ -220,7 +220,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         var n = parseInt(qty.value || '1', 10);
         var short = opt.value !== 'Pay and Claim' && c && n > left;
         vendor.classList.toggle('hidden', !(short && type === 'Bus'));
-        if (short && type === 'Bus') { vendor.querySelector('span').textContent = 'Only ' + left + ' bus(es) left. The remaining ' + (n - left) + ' bus(es) will be hired from a vendor.'; }
+        if (short && type === 'Bus') { vendor.querySelector('span').textContent = t('Only ' + left + ' bus(es) left for this slot. You may still submit — the Vehicle Section will review and arrange the remaining ' + (n - left) + ' bus(es).'); }
         qErr.classList.toggle('hidden', !(short && type !== 'Bus'));
         Array.prototype.forEach.call(ptype.options, function (o) { if (o.value === 'Personal') { o.hidden = o.disabled = type !== 'Lorry'; } });
         if (ptype.value === 'Personal' && type !== 'Lorry') { ptype.value = 'Official'; }

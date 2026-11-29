@@ -214,7 +214,7 @@ class RequestController
             $this->notifier->notify([(int)$head['user_id']], ($r['is_urgent'] ? 'URGENT. ' : '') . "New vehicle request waiting for your approval $line.", 'staff/request.php?id=' . $id);
             $to = $head['name'] . ' for approval';
         }
-        return wfOk("Your request #$id was submitted to $to." . ($vendor ? " $vendor bus(es) will be hired from a vendor." : ''), ['request_id' => $id]);
+        return wfOk("Your request #$id was submitted to $to." . ($vendor ? " The Vehicle Section will review and arrange the remaining $vendor bus(es)." : ''), ['request_id' => $id]);
     }
 
     /** "#12 from Name (Department): Car x 1, With Driver to X, period" */
