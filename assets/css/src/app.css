@@ -548,8 +548,8 @@
     border-bottom: 1px dashed color-mix(in oklab, var(--color-base-content) 18%, transparent); pointer-events: none; }
 
   /* Compact task block (no driver name inside — shown on hover popover) */
-  .sch-ev { --tc: var(--sch-req); position: absolute; display: flex; flex-direction: column; justify-content: center; gap: .1rem;
-    padding: .25rem .45rem; border-radius: 7px; font-size: .72rem; line-height: 1.2; color: var(--color-base-content);
+  .sch-ev { --tc: var(--sch-req); position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 1px;
+    padding: .18rem .45rem; border-radius: 7px; font-size: .71rem; line-height: 1.15; color: var(--color-base-content);
     background: color-mix(in oklab, var(--tc) 14%, var(--color-base-100));
     border: 1px solid color-mix(in oklab, var(--tc) 32%, transparent);
     border-inline-start: 3.5px solid var(--tc); overflow: hidden; cursor: pointer;
