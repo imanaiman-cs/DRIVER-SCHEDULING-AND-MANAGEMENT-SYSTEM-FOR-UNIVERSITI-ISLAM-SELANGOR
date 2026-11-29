@@ -67,7 +67,21 @@ class TaskController
         if ($desc === '') { $errors['description'] = 'Enter the description.'; }
         $vid = (int)($f['vehicle_id'] ?? 0);
         if ($vid <= 0) { $errors['vehicle_id'] = 'Select the vehicle.'; }
-        return [$errors, ['task_type' => $type, 'start_datetime' => $start, 'end_datetime' => $end, 'description' => mb_substr($desc, 0, 255), 'vehicle_id' => $vid]];
+        $loc = trim((string)($f['locations'] ?? ''));
+        $wait = mb_substr(trim((string)($f['waiting_point'] ?? '')), 0, 150);
+        $offName = mb_substr(trim((string)($f['internal_officer_name'] ?? '')), 0, 120);
+        $offPhone = mb_substr(trim((string)($f['internal_officer_phone'] ?? '')), 0, 30);
+        return [$errors, [
+            'task_type' => $type,
+            'start_datetime' => $start,
+            'end_datetime' => $end,
+            'description' => mb_substr($desc, 0, 255),
+            'locations' => $loc !== '' ? $loc : null,
+            'waiting_point' => $wait !== '' ? $wait : null,
+            'internal_officer_name' => $offName !== '' ? $offName : null,
+            'internal_officer_phone' => $offPhone !== '' ? $offPhone : null,
+            'vehicle_id' => $vid,
+        ]];
     }
 
     /** UC004A: adds an internal task (Waiting for Driver) and reserves the vehicle. */
