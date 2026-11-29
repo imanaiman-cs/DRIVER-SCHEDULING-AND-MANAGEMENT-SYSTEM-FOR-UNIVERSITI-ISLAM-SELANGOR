@@ -41,13 +41,13 @@ cardStart();
             <?php foreach (Vehicle::FUEL_TYPES as $f): ?><option <?= $sel('fuel_type', $f) ?>><?= $f ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_type') ?></div>
     <div class="col-span-6 md:col-span-2"><label class="mb-1 block text-sm font-medium" for="capacity">Seating capacity</label>
         <input type="number" class="input w-full<?= errClass($errors, 'capacity') ?>" id="capacity" name="capacity" min="1" max="100" required value="<?= $v('capacity') ?>"><?= fieldError($errors, 'capacity') ?></div>
-    <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="licence_required">Required licence class</label>
-        <select class="select w-full<?= errClass($errors, 'licence_required', 'select') ?>" id="licence_required" name="licence_required" required><option value="">Select</option>
+    <div class="col-span-6 md:col-span-3 uis-only <?= ($_POST['is_vendor'] ?? '0') === '1' ? 'hidden' : '' ?>"><label class="mb-1 block text-sm font-medium" for="licence_required">Required licence class</label>
+        <select class="select w-full<?= errClass($errors, 'licence_required', 'select') ?>" id="licence_required" name="licence_required"><option value="">Select</option>
             <?php foreach (Driver::LICENCE_CLASSES as $k => $l): ?><option value="<?= $k ?>" <?= $sel('licence_required', $k) ?>><?= h($l) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'licence_required') ?></div>
-    <div class="col-span-6 md:col-span-2"><label class="mb-1 block text-sm font-medium" for="current_mileage">Current mileage (km)</label>
-        <input type="number" class="input w-full<?= errClass($errors, 'current_mileage') ?>" id="current_mileage" name="current_mileage" min="0" required value="<?= $v('current_mileage') ?>"><?= fieldError($errors, 'current_mileage') ?></div>
-    <div class="col-span-6 md:col-span-2"><label class="mb-1 block text-sm font-medium" for="fuel_level">Current fuel level</label>
-        <select class="select w-full<?= errClass($errors, 'fuel_level', 'select') ?>" id="fuel_level" name="fuel_level" required><option value="">Select</option>
+    <div class="col-span-6 md:col-span-2 uis-only <?= ($_POST['is_vendor'] ?? '0') === '1' ? 'hidden' : '' ?>"><label class="mb-1 block text-sm font-medium" for="current_mileage">Current mileage (km)</label>
+        <input type="number" class="input w-full<?= errClass($errors, 'current_mileage') ?>" id="current_mileage" name="current_mileage" min="0" value="<?= $v('current_mileage') ?>"><?= fieldError($errors, 'current_mileage') ?></div>
+    <div class="col-span-6 md:col-span-2 uis-only <?= ($_POST['is_vendor'] ?? '0') === '1' ? 'hidden' : '' ?>"><label class="mb-1 block text-sm font-medium" for="fuel_level">Current fuel level</label>
+        <select class="select w-full<?= errClass($errors, 'fuel_level', 'select') ?>" id="fuel_level" name="fuel_level"><option value="">Select</option>
             <?php foreach (Vehicle::FUEL_LEVELS as $f): ?><option <?= $sel('fuel_level', $f) ?>><?= $f ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_level') ?></div>
     <div class="col-span-12 flex gap-2"><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button><a class="btn btn-ghost" href="vehicles.php">Cancel</a></div>
 </form>
@@ -60,12 +60,14 @@ document.getElementById('is_vendor').addEventListener('change', function () {
     var isV = this.value === '1';
     document.getElementById('vendorNameWrap').classList.toggle('hidden', !isV);
     document.getElementById('vendor_name').required = isV;
+    document.querySelectorAll('.uis-only').forEach(function (el) { el.classList.toggle('hidden', isV); });
+    ['licence_required', 'current_mileage', 'fuel_level'].forEach(function (id) {
+        document.getElementById(id).required = !isV;
+    });
     if (isV) {
         var vt = document.getElementById('vehicle_type');
         if (!vt.value) { vt.value = 'Bus'; vt.dispatchEvent(new Event('change')); }
-        var cm = document.getElementById('current_mileage'); if (!cm.value) { cm.value = '0'; }
         var ft = document.getElementById('fuel_type'); if (!ft.value) { ft.value = 'Diesel'; }
-        var fl = document.getElementById('fuel_level'); if (!fl.value) { fl.value = 'Full'; }
     }
 });
 </script>

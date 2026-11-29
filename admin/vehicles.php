@@ -38,7 +38,7 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
         <?php if (!empty($v['is_vendor'])): ?><span class="badge badge-warning badge-soft badge-xs ms-1">Vendor</span><?php endif; ?></td>
     <td><?= h($v['brand'] . ' ' . $v['model']) ?><div class="text-xs text-base-content/60"><?= !empty($v['is_vendor']) && !empty($v['vendor_name']) ? h($v['vendor_name']) : h($v['fuel_type']) ?></div></td>
     <td><?= h($v['type']) ?></td><td class="text-end"><?= (int)$v['capacity'] ?></td><td><?= h($v['licence_required']) ?></td>
-    <td class="text-end tabular-nums"><?= number_format((int)$v['current_mileage']) ?> km</td><td><?= h($v['fuel_level']) ?></td>
+    <td class="text-end tabular-nums"><?= !empty($v['is_vendor']) ? '—' : number_format((int)$v['current_mileage']) . ' km' ?></td><td><?= !empty($v['is_vendor']) ? '—' : h($v['fuel_level']) ?></td>
     <td><?= vehicleStatusBadge($v['status']) ?></td>
     <td class="text-end whitespace-nowrap"><a class="btn btn-sm btn-outline" href="view_vehicle.php?id=<?= $id ?>">View</a>
         <?php if ($v['status'] !== Vehicle::INACTIVE): ?><a class="btn btn-sm btn-outline" href="edit_vehicle.php?id=<?= $id ?>"><i class="fas fa-pen"></i><span class="hidden md:inline">Edit</span></a>
