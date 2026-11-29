@@ -20,7 +20,9 @@ function authPageStart(string $title, string $sub): void
     <link href="assets/css/app.css?v=<?= @filemtime(__DIR__ . '/../assets/css/app.css') ?>" rel="stylesheet">
     <?php uisThemeHead(); ?>
 </head>
-<body class="uis-page flex min-h-screen flex-col">
+<body class="uis-page login-bg flex min-h-screen flex-col">
+    <canvas class="login-canvas" id="loginNet" aria-hidden="true"></canvas>
+    <div class="login-spotlight" id="loginSpotlight" aria-hidden="true"></div>
     <div class="flex justify-end gap-2 px-4 pt-4"><?= uisLangSwitch() ?><?= uisThemeSwitch() ?></div>
     <main class="flex flex-1 items-center justify-center px-4 pt-4 pb-10">
         <div class="w-full max-w-lg overflow-hidden rounded-lg bg-base-100 shadow-2xl">
@@ -45,6 +47,7 @@ function authPageEnd(): void
     </main>
     <footer class="pb-6 text-center text-xs text-base-content/65">&copy; <?= date('Y') ?> Universiti Islam Selangor. All rights reserved.</footer>
     <script src="assets/js/ui.js"></script>
+    <script src="assets/js/login-bg.js"></script>
 </body>
 </html>
     <?php
