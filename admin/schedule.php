@@ -1,10 +1,9 @@
 <?php
 // ============================================================
-// admin/schedule.php  -  View Layer: ScheduleUI (SDD_CLASS_109) displayCalendar() - UC010 View Driver Schedule (replaces the monthly driver schedule spreadsheet)
-//   Week (default): every driver for the current week - request tasks, internal tasks and welfare duty with the vehicle
-//   Day: hourly timeline (08:00 - 00:00 by default, with a toggle to reveal 00:00 - 08:00 early hours)
-//   A1 Month: the whole month      Filter by date, driver or vehicle      Select a task -> task details
-//   Needs replacement: approved tasks whose driver has an approved schedule change or is inactive (UC008)
+// admin/schedule.php  -  View Layer: ScheduleUI (SDD_CLASS_109) displayCalendar() - UC010 View Driver Schedule
+//   Schedule (default): Interactive Date × Time (08:00–00:00) starting today, with in-schedule 00:00–08:00 toggle & hover task popover
+//   Day: Single-day focus on the same interactive Date × Time timeline
+//   Month: Full month list      Needs replacement: approved tasks needing driver replacement (UC008)
 // ============================================================
 $current_page = 'schedule.php';
 require_once '../config/database.php';
@@ -22,8 +21,8 @@ if ($view === 'month') {
     $from = $date;
     $to = date('Y-m-d', strtotime("$date +1 day"));
 } else {
-    $from = weekMonday($date);
-    $to = date('Y-m-d', strtotime("$from +7 days"));
+    $from = $date;
+    $to = date('Y-m-d', strtotime("$date +7 days"));
 }
 
 $report = new ReportController();
@@ -31,45 +30,19 @@ $tasks = $report->getSchedule($from, $to, ['driver_id' => $fDriver, 'vehicle_id'
 $replace = (new AssignmentController())->listWaiting('Replacement');
 $drivers = $report->driverList();
 $vehicles = (new VehicleController())->listVehicles();
+$driverNames = array_column($drivers, 'name', 'driver_id');
 $qs = fn(array $o = []) => '?' . http_build_query(array_filter(array_merge(['view' => $view, 'date' => $date, 'driver_id' => $fDriver ?: '', 'vehicle_id' => $fVehicle ?: ''], $o), fn($x) => $x !== '' && $x !== null));
-$colour = fn(array $t) => match ($t['task_source']) {
-    'Welfare Duty' => 'border-s-warning bg-warning/10',
-    'Internal'     => 'border-s-info bg-info/10',
-    default        => 'border-s-primary bg-primary/10',
-};
-$pillColour = fn(array $t) => match ($t['task_source']) {
-    'Welfare Duty' => 'bg-warning/20 text-base-content',
-    'Internal'     => 'bg-info/20 text-base-content',
-    default        => 'bg-primary/15 text-primary',
-};
-$initials = function (string $name): string {
-    $parts = preg_split('/\s+/', trim($name)) ?: [];
-    $out = '';
-    foreach (array_slice($parts, 0, 2) as $p) { $out .= mb_strtoupper(mb_substr($p, 0, 1)); }
-    return $out ?: '?';
-};
+
+$isPending = fn(array $t) => $t['status'] === 'Driver Assigned' || $t['status'] === 'Waiting for Driver';
 $timeRange = function (array $t): string {
     if ($t['task_source'] === Task::WELFARE) { return '24 h'; }
     $s = date('H:i', strtotime($t['start_datetime']));
     $e = !empty($t['end_datetime']) ? date('H:i', strtotime($t['end_datetime'])) : '';
     return ($e && $e !== $s) ? "$s – $e" : $s;
 };
-$chip = function (array $t) use ($colour, $pillColour, $timeRange) {
-    $pending = $t['status'] === 'Driver Assigned' || $t['status'] === 'Waiting for Driver';
-    $dest = (string)($t['destination'] ?? $t['description'] ?? '');
-    return '<a href="task.php?id=' . (int)$t['task_id'] . '" class="mb-2 last:mb-0 block rounded-lg border border-base-300 border-s-4 p-2 text-xs leading-snug transition hover:shadow-sm ' . $colour($t) . ($pending ? ' border-dashed opacity-85' : '') . '" title="' . h(taskTypeLabel($t) . ' (' . $timeRange($t) . ')' . ($dest ? ' · ' . $dest : '')) . '">'
-         . '<div class="flex flex-wrap items-center justify-between gap-1">'
-         . '<span class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ' . $pillColour($t) . '"><i class="far fa-clock text-[10px]" aria-hidden="true"></i>' . h($timeRange($t)) . '</span>'
-         . ($pending ? '<span class="badge badge-xs badge-warning badge-soft">Pending</span>' : '')
-         . '</div>'
-         . '<div class="mt-1.5 font-semibold text-base-content">' . h(taskTypeLabel($t)) . '</div>'
-         . ($dest !== '' ? '<div class="mt-0.5 line-clamp-2 text-[11px] text-base-content/70">' . h(mb_strimwidth($dest, 0, 56, '…')) . '</div>' : '')
-         . (!empty($t['plate_no']) ? '<div class="mt-1.5"><span class="inline-block rounded border border-base-300 bg-base-100 px-1.5 py-0.5 font-mono text-[11px] font-medium">' . h($t['plate_no']) . '</span></div>' : '')
-         . '</a>';
-};
 
 adminPageStart('Driver Schedule');
-pageHeader('Driver Schedule', 'calendar-days', 'Request tasks, internal tasks and welfare duty of every driver, with the vehicle of each task.');
+pageHeader('Driver Schedule', 'calendar-days', 'Request tasks, internal tasks and welfare duty by date and time. Hover any task for driver and trip details.');
 echo tabsNav(['week' => 'Week', 'day' => 'Day', 'month' => 'Month', 'replace' => 'Needs replacement'], $view, fn($k) => $qs(['view' => $k]), ['replace' => count($replace)]);
 
 if ($view === 'replace'):
@@ -95,218 +68,292 @@ if ($view === 'replace'):
         <?php foreach ($drivers as $d): ?><option value="<?= (int)$d['driver_id'] ?>" <?= $fDriver === (int)$d['driver_id'] ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach; ?></select></div>
     <div><label class="mb-1 block text-xs font-medium" for="vehicle_id">Vehicle</label><select class="select select-sm" id="vehicle_id" name="vehicle_id"><option value="">All vehicles</option>
         <?php foreach ($vehicles as $v): ?><option value="<?= (int)$v['vehicle_id'] ?>" <?= $fVehicle === (int)$v['vehicle_id'] ? 'selected' : '' ?>><?= h($v['plate_no'] . ' (' . $v['type'] . ')') ?></option><?php endforeach; ?></select></div>
-    <button class="btn btn-sm btn-primary" type="submit"><i class="fas fa-filter"></i>Filter</button><a class="btn btn-sm btn-ghost" href="?view=<?= h($view) ?>">Today</a>
+    <button class="btn btn-sm btn-primary" type="submit"><i class="fas fa-filter"></i>Filter</button>
+    <a class="btn btn-sm btn-ghost" href="?view=<?= h($view) ?>">Today</a>
 </form>
+
+<div class="sch">
 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
     <p class="text-sm font-semibold">
-        <?= $view === 'day' ? h(date('l, d M Y', strtotime($date))) : h(date('d M Y', strtotime($from))) . ' - ' . h(date('d M Y', strtotime("$to -1 day"))) ?>
-        <span class="ms-3 text-xs font-normal"><span class="me-1 inline-block size-2.5 rounded-sm bg-primary"></span>Request task <span class="ms-2 me-1 inline-block size-2.5 rounded-sm bg-info"></span>Internal task <span class="ms-2 me-1 inline-block size-2.5 rounded-sm bg-warning"></span>Welfare duty &middot; dashed = waiting for approval</span>
+        <?= $view === 'day' ? h(date('l, d M Y', strtotime($date))) : h(date('d M Y', strtotime($from))) . ' – ' . h(date('d M Y', strtotime("$to -1 day"))) ?>
     </p>
-    <?php if ($view === 'day'):
-        $earlyCount = 0;
-        $dayStartTs = strtotime("$date 00:00:00");
-        $eightAmTs  = strtotime("$date 08:00:00");
-        foreach ($tasks as $t) {
-            if ($t['task_source'] === Task::WELFARE) { continue; }
-            $ts = strtotime($t['start_datetime']);
-            $te = !empty($t['end_datetime']) ? strtotime($t['end_datetime']) : $ts;
-            if ($ts < $eightAmTs && $te > $dayStartTs) { $earlyCount++; }
-        }
-    ?>
-    <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-base-300 bg-base-100 px-3 py-1.5 text-xs font-medium shadow-xs">
-        <input type="checkbox" class="toggle toggle-xs toggle-primary" id="earlyHoursToggle">
-        <span>Show 12:00 AM – 08:00 AM</span>
-        <?php if ($earlyCount > 0): ?><span class="badge badge-xs badge-warning"><?= $earlyCount ?></span><?php endif; ?>
-    </label>
+    <?php if ($view !== 'month'): ?>
+    <div class="sch-legend" id="typeFilters">
+        <button type="button" class="sch-type-btn" data-type="req" aria-pressed="true"><span class="sch-dot" style="background:var(--sch-req)"></span>Request task</button>
+        <button type="button" class="sch-type-btn" data-type="int" aria-pressed="true"><span class="sch-dot" style="background:var(--sch-int)"></span>Internal task</button>
+        <button type="button" class="sch-type-btn" data-type="wel" aria-pressed="true"><span class="sch-dot" style="background:var(--sch-wel)"></span>Welfare duty</button>
+        <span class="text-xs text-base-content/60 ms-1">Dashed = waiting for approval</span>
+    </div>
     <?php endif; ?>
 </div>
 
-<?php if (!$tasks): ?><div class="dash-empty"><i class="fas fa-inbox"></i>No record is found.</div><?php endif; ?>
-
-<?php if ($tasks && $view === 'week'):
-    $byDriver = [];
-    foreach ($tasks as $t) { $byDriver[$t['driver_id'] ? (int)$t['driver_id'] : 0][substr($t['start_datetime'], 0, 10)][] = $t; }
-    $names = array_column($drivers, 'name', 'driver_id');
-    uksort($byDriver, fn($a, $b) => strcmp($names[$a] ?? 'zzz', $names[$b] ?? 'zzz'));
-?>
-<div class="card border border-base-300 bg-base-100 shadow-sm"><div class="overflow-x-auto"><table class="table table-sm table-fixed min-w-[1040px]">
-<thead><tr><th class="w-48">Driver</th><?php for ($i = 0; $i < 7; $i++): $d = date('Y-m-d', strtotime("$from +$i day")); $isToday = $d === date('Y-m-d'); ?>
-    <th class="<?= $isToday ? 'bg-primary/10' : '' ?>">
-        <a class="flex items-center justify-between gap-1 hover:text-primary" href="<?= h($qs(['view' => 'day', 'date' => $d])) ?>" title="View hourly timeline">
-            <span><?= h(date('D d M', strtotime($d))) ?></span>
-            <?php if ($isToday): ?><span class="badge badge-xs badge-primary">Today</span><?php endif; ?>
-        </a>
-    </th>
-<?php endfor; ?></tr></thead><tbody>
-<?php foreach ($byDriver as $did => $days):
-    $totalDriverTasks = array_sum(array_map('count', $days));
-    $dName = $did ? ($names[$did] ?? '-') : 'Waiting for driver';
-?>
-<tr class="align-top">
-    <td class="py-3">
-        <?php if ($did): ?>
-        <div class="flex items-start gap-2.5">
-            <span class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary"><?= h($initials($dName)) ?></span>
-            <div class="min-w-0">
-                <div class="font-semibold leading-snug"><?= h($dName) ?></div>
-                <div class="mt-0.5 text-[11px] text-base-content/60"><?= $totalDriverTasks ?> task(s)</div>
-            </div>
-        </div>
-        <?php else: ?>
-        <span class="font-semibold text-warning">Waiting for driver</span>
-        <?php endif; ?>
-    </td>
-<?php for ($i = 0; $i < 7; $i++): $d = date('Y-m-d', strtotime("$from +$i day")); ?>
-    <td class="border-s border-base-200 p-2 <?= $d === date('Y-m-d') ? 'bg-primary/5' : '' ?>"><?php foreach ($days[$d] ?? [] as $t) { echo $chip($t); } ?></td>
-<?php endfor; ?>
-</tr>
-<?php endforeach; ?>
-</tbody></table></div></div>
-
-<?php elseif ($tasks && $view === 'day'):
-    $byDriver = [];
-    foreach ($tasks as $t) { $byDriver[$t['driver_id'] ? (int)$t['driver_id'] : 0][] = $t; }
-    $names = array_column($drivers, 'name', 'driver_id');
-    uksort($byDriver, fn($a, $b) => strcmp($names[$a] ?? 'zzz', $names[$b] ?? 'zzz'));
-    $dayStart = strtotime("$date 00:00:00");
-    $dayEnd   = strtotime("$date 23:59:59");
-    $timelineItems = [];
-    foreach ($byDriver as $did => $list) {
-        $dName = $did ? ($names[$did] ?? '-') : 'Waiting for driver';
+<?php if ($view === 'week' || $view === 'day'):
+    $numDays = $view === 'day' ? 1 : 7;
+    $byDate = [];
+    foreach ($tasks as $t) {
+        $d = substr($t['start_datetime'], 0, 10);
+        $byDate[$d][] = $t;
+    }
+    $todayStr = date('Y-m-d');
+    $earlyCount = 0;
+    $rows = [];
+    for ($i = 0; $i < $numDays; $i++) {
+        $d = date('Y-m-d', strtotime("$from +$i day"));
+        $dayStart = strtotime("$d 00:00:00");
+        $dayEnd   = strtotime("$d 23:59:59");
+        $eightAm  = strtotime("$d 08:00:00");
         $bars = [];
-        foreach ($list as $t) {
+        foreach ($byDate[$d] ?? [] as $t) {
             $is24h = $t['task_source'] === Task::WELFARE;
             $ts = $is24h ? $dayStart : max($dayStart, strtotime($t['start_datetime']));
             $te = $is24h ? $dayEnd + 1 : min($dayEnd + 1, !empty($t['end_datetime']) ? strtotime($t['end_datetime']) : $ts + 3600);
             if ($te <= $ts) { $te = min($dayEnd + 1, $ts + 1800); }
+            if (!$is24h && $ts < $eightAm && $te > $dayStart) { $earlyCount++; }
+            $did = (int)($t['driver_id'] ?? 0);
+            $dName = $did ? (string)($t['driver_name'] ?? $driverNames[$did] ?? '-') : 'Waiting for driver';
+            $type = match ($t['task_source']) { 'Welfare Duty' => 'wel', 'Internal' => 'int', default => 'req' };
             $bars[] = [
-                'id'     => (int)$t['task_id'],
-                'startM' => (int)floor(($ts - $dayStart) / 60),
-                'endM'   => (int)ceil(($te - $dayStart) / 60),
-                'is24h'  => $is24h,
-                'time'   => $timeRange($t),
-                'label'  => taskTypeLabel($t),
-                'plate'  => (string)($t['plate_no'] ?? ''),
-                'dest'   => (string)($t['destination'] ?? $t['description'] ?? ''),
-                'source' => (string)$t['task_source'],
-                'pending'=> ($t['status'] === 'Driver Assigned' || $t['status'] === 'Waiting for Driver'),
+                'id'      => (int)$t['task_id'],
+                'startM'  => (int)floor(($ts - $dayStart) / 60),
+                'endM'    => (int)ceil(($te - $dayStart) / 60),
+                'is24h'   => $is24h,
+                'time'    => $timeRange($t),
+                'label'   => taskTypeLabel($t),
+                'driver'  => $dName,
+                'plate'   => (string)($t['plate_no'] ?? ''),
+                'dest'    => (string)($t['destination'] ?? $t['description'] ?? ''),
+                'status'  => (string)($t['status'] ?? ''),
+                'type'    => $type,
+                'pending' => $isPending($t),
             ];
         }
-        $timelineItems[] = ['did' => $did, 'name' => $dName, 'initials' => $did ? $initials($dName) : '?', 'bars' => $bars];
+        $rows[] = [
+            'date'    => $d,
+            'day'     => date('d', strtotime($d)),
+            'dow'     => date('D', strtotime($d)),
+            'mon'     => date('M Y', strtotime($d)),
+            'isToday' => $d === $todayStr,
+            'dayUrl'  => $qs(['view' => 'day', 'date' => $d]),
+            'bars'    => $bars,
+        ];
     }
 ?>
-<div class="card border border-base-300 bg-base-100 shadow-sm">
-    <div class="overflow-x-auto p-4">
-        <div class="min-w-[820px]">
-            <div id="tlHeader" class="mb-2 grid grid-cols-[190px_1fr] items-center gap-3 border-b border-base-300 pb-2 text-xs font-semibold text-base-content/65"></div>
-            <div id="tlBody" class="divide-y divide-base-200"></div>
+<div class="sch-board">
+    <div class="sch-scroll">
+        <div class="sch-tl" id="schTimeline">
+            <div class="sch-head">
+                <div class="sch-head-date">
+                    <span>Date</span>
+                    <button type="button" class="sch-early-btn" id="earlyToggle" aria-pressed="false" title="Toggle 00:00 – 08:00">
+                        <i class="fas fa-chevron-left text-[9px]" id="earlyIcon"></i>
+                        <span>00–08</span>
+                        <?php if ($earlyCount > 0): ?><span class="badge badge-xs badge-warning"><?= $earlyCount ?></span><?php endif; ?>
+                    </button>
+                </div>
+                <div class="sch-axis">
+                    <div class="sch-ticks" id="schTicks"></div>
+                </div>
+            </div>
+            <div id="schBody"></div>
         </div>
     </div>
 </div>
+
+<!-- Interactive Hover Popover -->
+<div class="sch-pop" id="schPop" role="tooltip" aria-hidden="true">
+    <div class="sch-pop-head">
+        <span class="sch-pop-badge" id="popBadge"></span>
+        <span class="badge badge-xs" id="popStatus"></span>
+    </div>
+    <div class="sch-pop-title" id="popTitle"></div>
+    <div class="sch-pop-meta">
+        <div class="sch-pop-row"><i class="far fa-clock"></i><span id="popTime"></span></div>
+        <div class="sch-pop-row"><i class="fas fa-user"></i><span id="popDriver"></span></div>
+        <div class="sch-pop-row" id="popPlateRow"><i class="fas fa-car-side"></i><span class="plate" id="popPlate"></span></div>
+        <div class="sch-pop-row" id="popDestRow"><i class="fas fa-location-dot"></i><span id="popDest"></span></div>
+    </div>
+</div>
+
 <script>
 (function () {
-    var rows = <?= json_encode($timelineItems, JSON_UNESCAPED_UNICODE) ?>;
-    var toggle = document.getElementById('earlyHoursToggle');
-    var hdr = document.getElementById('tlHeader');
-    var body = document.getElementById('tlBody');
+    var rows = <?= json_encode($rows, JSON_UNESCAPED_UNICODE) ?>;
+    var showEarly = false;
+    var activeTypes = { req: true, int: true, wel: true };
+
+    var earlyBtn = document.getElementById('earlyToggle');
+    var earlyIcon = document.getElementById('earlyIcon');
+    var ticksEl = document.getElementById('schTicks');
+    var bodyEl = document.getElementById('schBody');
+    var pop = document.getElementById('schPop');
     var t = window.uisT || function (s) { return s; };
 
-    function barCls(src, pending) {
-        var base = src === 'Welfare Duty' ? 'border-s-warning bg-warning/15' : (src === 'Internal' ? 'border-s-info bg-info/15' : 'border-s-primary bg-primary/15');
-        return 'absolute top-1.5 bottom-1.5 flex flex-col justify-center overflow-hidden rounded-lg border border-base-300 border-s-4 px-2 py-1 text-xs transition hover:shadow-sm ' + base + (pending ? ' border-dashed opacity-85' : '');
+    function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) { e.className = cls; }
+        if (text !== undefined) { e.textContent = text; }
+        return e;
+    }
+
+    function showPop(bar, anchor) {
+        var colMap = { req: 'var(--sch-req)', int: 'var(--sch-int)', wel: 'var(--sch-wel)' };
+        var typeName = { req: t('Request task'), int: t('Internal task'), wel: t('Welfare duty') };
+        var badge = document.getElementById('popBadge');
+        badge.style.setProperty('--tc', colMap[bar.type] || colMap.req);
+        badge.textContent = typeName[bar.type] || '';
+
+        var st = document.getElementById('popStatus');
+        st.textContent = t(bar.status || (bar.pending ? 'Pending' : 'Approved'));
+        st.className = 'badge badge-xs ' + (bar.pending ? 'badge-warning' : 'badge-success badge-soft');
+
+        document.getElementById('popTitle').textContent = bar.label;
+        document.getElementById('popTime').textContent = bar.time;
+        document.getElementById('popDriver').textContent = bar.driver;
+
+        var plateRow = document.getElementById('popPlateRow');
+        if (bar.plate) { plateRow.style.display = ''; document.getElementById('popPlate').textContent = bar.plate; }
+        else { plateRow.style.display = 'none'; }
+
+        var destRow = document.getElementById('popDestRow');
+        if (bar.dest) { destRow.style.display = ''; document.getElementById('popDest').textContent = bar.dest; }
+        else { destRow.style.display = 'none'; }
+
+        var r = anchor.getBoundingClientRect();
+        pop.classList.add('is-open');
+        var pw = pop.offsetWidth || 280;
+        var ph = pop.offsetHeight || 150;
+        var left = Math.min(window.innerWidth - pw - 12, Math.max(12, r.left + r.width / 2 - pw / 2));
+        var top = r.bottom + 8 + ph > window.innerHeight ? Math.max(12, r.top - ph - 8) : r.bottom + 8;
+        pop.style.left = left + 'px';
+        pop.style.top = top + 'px';
+    }
+    function hidePop() { pop.classList.remove('is-open'); }
+
+    function packLanes(bars, startMin, endMin) {
+        var visible = bars.filter(function (b) {
+            return activeTypes[b.type] && Math.min(endMin, b.endM) > Math.max(startMin, b.startM);
+        }).sort(function (a, b) { return a.startM - b.startM || b.endM - a.endM; });
+
+        var lanes = [];
+        visible.forEach(function (b) {
+            var sM = Math.max(startMin, b.startM);
+            var placed = false;
+            for (var i = 0; i < lanes.length; i++) {
+                var last = lanes[i][lanes[i].length - 1];
+                if (last._endM <= sM) {
+                    lanes[i].push(Object.assign({ _startM: sM, _endM: Math.min(endMin, b.endM) }, b));
+                    placed = true;
+                    break;
+                }
+            }
+            if (!placed) {
+                lanes.push([Object.assign({ _startM: sM, _endM: Math.min(endMin, b.endM) }, b)]);
+            }
+        });
+        return lanes;
     }
 
     function render() {
-        var showEarly = toggle && toggle.checked;
         var startH = showEarly ? 0 : 8;
         var endH = 24;
         var startMin = startH * 60;
-        var totalMin = (endH - startH) * 60;
+        var endMin = endH * 60;
+        var totalMin = endMin - startMin;
 
-        var ticks = '';
+        earlyBtn.setAttribute('aria-pressed', showEarly ? 'true' : 'false');
+        earlyIcon.className = 'fas text-[10px] ' + (showEarly ? 'fa-chevron-right' : 'fa-chevron-left');
+
+        ticksEl.innerHTML = '';
         for (var h = startH; h <= endH; h += 2) {
             var pct = ((h - startH) / (endH - startH)) * 100;
-            var label = (h === 24 ? '00:00' : String(h).padStart(2, '0') + ':00');
-            var align = h === startH ? 'translate-x-0' : (h === endH ? '-translate-x-full' : '-translate-x-1/2');
-            ticks += '<span class="absolute ' + align + ' tabular-nums" style="left:' + pct + '%">' + label + '</span>';
+            var label = h === 24 ? '00:00' : String(h).padStart(2, '0') + ':00';
+            var tk = el('span', 'sch-tick', label);
+            tk.style.left = pct + '%';
+            ticksEl.appendChild(tk);
         }
-        hdr.innerHTML = '<div>' + t('Driver') + '</div><div class="relative h-5">' + ticks + '</div>';
 
-        body.innerHTML = '';
+        bodyEl.innerHTML = '';
         rows.forEach(function (r) {
-            var tr = document.createElement('div');
-            tr.className = 'grid grid-cols-[190px_1fr] items-center gap-3 py-2.5';
+            var rowEl = el('div', 'sch-row' + (r.isToday ? ' is-today' : ''));
 
-            var leftCol = document.createElement('div');
-            leftCol.className = 'flex items-center gap-2 min-w-0';
-            var av = document.createElement('span');
-            av.className = 'inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ' + (r.did ? 'bg-primary/15 text-primary' : 'bg-warning/20 text-warning');
-            av.textContent = r.initials;
-            var nm = document.createElement('span');
-            nm.className = 'truncate text-xs font-semibold' + (r.did ? '' : ' text-warning');
-            nm.textContent = r.did ? r.name : t('Waiting for driver');
-            leftCol.appendChild(av); leftCol.appendChild(nm);
+            var dateCol = el('a', 'sch-date hover:bg-base-200/50 transition');
+            dateCol.href = r.dayUrl;
+            dateCol.title = t('View hourly timeline');
+            var top = el('div', 'sch-date-top');
+            top.appendChild(el('span', 'sch-day-num', r.day));
+            var txt = el('span', 'flex flex-col leading-tight');
+            txt.appendChild(el('span', 'sch-day-dow', r.dow));
+            txt.appendChild(el('span', 'sch-day-mon', r.mon));
+            top.appendChild(txt);
+            dateCol.appendChild(top);
+            if (r.isToday) { dateCol.appendChild(el('span', 'sch-today-pill', t('Today'))); }
 
-            var track = document.createElement('div');
-            track.className = 'relative h-14 rounded-lg bg-base-200/50 overflow-hidden';
-
+            var lanesWrap = el('div', 'sch-lanes');
+            var glWrap = el('div', 'sch-gridlines');
             if (showEarly) {
-                var earlyShade = document.createElement('div');
-                earlyShade.className = 'absolute inset-y-0 left-0 bg-base-300/35 border-e border-dashed border-base-300';
-                earlyShade.style.width = ((8 / 24) * 100) + '%';
-                track.appendChild(earlyShade);
+                var shade = el('div', 'sch-early-shade');
+                shade.style.width = ((8 / 24) * 100) + '%';
+                glWrap.appendChild(shade);
             }
-
             for (var h = startH; h <= endH; h += 2) {
-                var line = document.createElement('div');
-                line.className = 'absolute inset-y-0 border-s border-base-300/50';
-                line.style.left = (((h - startH) / (endH - startH)) * 100) + '%';
-                track.appendChild(line);
+                var gl = el('div', 'sch-gridline');
+                gl.style.left = (((h - startH) / (endH - startH)) * 100) + '%';
+                glWrap.appendChild(gl);
+            }
+            lanesWrap.appendChild(glWrap);
+
+            var lanes = packLanes(r.bars, startMin, endMin);
+            if (lanes.length === 0) {
+                lanesWrap.appendChild(el('div', 'sch-empty-row', '—'));
+            } else {
+                lanes.forEach(function (lane) {
+                    var laneEl = el('div', 'sch-lane');
+                    lane.forEach(function (b) {
+                        var a = el('a', 'sch-bar is-' + b.type + (b.pending ? ' is-pending' : ''));
+                        a.href = 'task.php?id=' + b.id;
+                        a.style.left = (((b._startM - startMin) / totalMin) * 100) + '%';
+                        a.style.width = Math.max(5.5, ((b._endM - b._startM) / totalMin) * 100) + '%';
+                        a.appendChild(el('span', 'sch-bar-time', b.time));
+                        a.appendChild(el('span', 'sch-bar-title', b.label));
+                        if (b.plate) { a.appendChild(el('span', 'plate', b.plate)); }
+
+                        a.addEventListener('mouseenter', function () { showPop(b, a); });
+                        a.addEventListener('focus', function () { showPop(b, a); });
+                        a.addEventListener('mouseleave', hidePop);
+                        a.addEventListener('blur', hidePop);
+                        laneEl.appendChild(a);
+                    });
+                    lanesWrap.appendChild(laneEl);
+                });
             }
 
-            var shown = 0;
-            r.bars.forEach(function (b) {
-                var sM = Math.max(startMin, b.startM);
-                var eM = Math.min(endH * 60, b.endM);
-                if (eM <= sM) { return; }
-                shown++;
-                var a = document.createElement('a');
-                a.href = 'task.php?id=' + b.id;
-                a.className = barCls(b.source, b.pending);
-                a.style.left = (((sM - startMin) / totalMin) * 100) + '%';
-                a.style.width = Math.max(5, ((eM - sM) / totalMin) * 100) + '%';
-                a.title = b.label + ' (' + b.time + ')' + (b.plate ? ' · ' + b.plate : '') + (b.dest ? ' · ' + b.dest : '');
-
-                var row1 = document.createElement('div');
-                row1.className = 'flex items-center gap-1.5 truncate font-semibold';
-                row1.textContent = b.time + ' · ' + b.label;
-                var row2 = document.createElement('div');
-                row2.className = 'truncate text-[11px] text-base-content/70';
-                row2.textContent = [b.plate, b.dest].filter(Boolean).join(' · ');
-                a.appendChild(row1);
-                if (row2.textContent) { a.appendChild(row2); }
-                track.appendChild(a);
-            });
-
-            if (shown === 0) {
-                var emptyMsg = document.createElement('span');
-                emptyMsg.className = 'flex h-full items-center px-3 text-xs text-base-content/50';
-                emptyMsg.textContent = t('No task in this time range');
-                track.appendChild(emptyMsg);
-            }
-
-            tr.appendChild(leftCol);
-            tr.appendChild(track);
-            body.appendChild(tr);
+            rowEl.appendChild(dateCol);
+            rowEl.appendChild(lanesWrap);
+            bodyEl.appendChild(rowEl);
         });
     }
 
-    if (toggle) { toggle.addEventListener('change', render); }
+    earlyBtn.addEventListener('click', function () {
+        showEarly = !showEarly;
+        render();
+    });
+
+    document.querySelectorAll('#typeFilters .sch-type-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var tp = btn.dataset.type;
+            activeTypes[tp] = !activeTypes[tp];
+            btn.classList.toggle('is-off', !activeTypes[tp]);
+            btn.setAttribute('aria-pressed', activeTypes[tp] ? 'true' : 'false');
+            render();
+        });
+    });
+
     render();
 })();
 </script>
 
-<?php elseif ($tasks): ?>
+<?php elseif (!$tasks): ?>
+<div class="dash-empty"><i class="fas fa-inbox"></i>No record is found.</div>
+<?php else: ?>
 <div class="card border border-base-300 bg-base-100"><div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Date and time</th><th>Task</th><th>Vehicle</th><th>Driver</th><th>Destination</th><th>Status</th></tr></thead><tbody>
 <?php $last = ''; foreach ($tasks as $t): $d = substr($t['start_datetime'], 0, 10); if ($d !== $last): $last = $d; ?>
 <tr class="bg-base-200"><td colspan="6" class="font-semibold"><?= h(date('l, d M Y', strtotime($d))) ?></td></tr><?php endif; ?>
@@ -314,5 +361,6 @@ if ($view === 'replace'):
 <?php endforeach; ?>
 </tbody></table></div></div>
 <?php endif; ?>
+</div>
 <?php endif; ?>
 <?php adminPageEnd(); ?>
