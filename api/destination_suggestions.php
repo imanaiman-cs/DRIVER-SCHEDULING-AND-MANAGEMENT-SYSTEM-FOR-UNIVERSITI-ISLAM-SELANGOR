@@ -1,7 +1,7 @@
 <?php
 // ============================================================
 // api/destination_suggestions.php  -  place suggestions for the Destination field (staff/request_vehicle.php)
-//   GET ?q=<text>  ->  {"ok":true,"items":[{"name":"...","address":"..."}]}
+//   GET ?q=<text>  ->  {"ok":true,"items":[{"name":"...","address":"...","lat":3.1,"lon":101.6}]}
 //                      {"ok":false,"error":"..."} on failure
 // Uses OpenStreetMap Nominatim (free, no key). Results are limited to Malaysia and cached in the
 // session so repeated typing does not hit Nominatim again (its usage policy allows 1 request/second).
@@ -29,9 +29,9 @@ if (mb_strlen($q) < 3) {
 $q = mb_substr($q, 0, 150);
 
 $key = mb_strtolower($q);
-$_SESSION['dest_suggest_cache'] ??= [];
-if (isset($_SESSION['dest_suggest_cache'][$key])) {
-    suggestOut(200, ['ok' => true, 'items' => $_SESSION['dest_suggest_cache'][$key]]);
+$_SESSION['dest_suggest_v2'] ??= [];
+if (isset($_SESSION['dest_suggest_v2'][$key])) {
+    suggestOut(200, ['ok' => true, 'items' => $_SESSION['dest_suggest_v2'][$key]]);
 }
 
 $url = 'https://nominatim.openstreetmap.org/search?' . http_build_query([
@@ -75,10 +75,12 @@ foreach ((array)json_decode($raw, true) as $row) {
     if (!is_array($row) || empty($row['display_name'])) { continue; }
     $full = (string)$row['display_name'];
     $name = trim((string)($row['name'] ?? '')) ?: trim(explode(',', $full)[0]);
-    $items[] = ['name' => mb_substr($name, 0, 150), 'address' => mb_substr($full, 0, 255)];
+    $lat = isset($row['lat']) ? (float)$row['lat'] : null;
+    $lon = isset($row['lon']) ? (float)$row['lon'] : null;
+    $items[] = ['name' => mb_substr($name, 0, 150), 'address' => mb_substr($full, 0, 255), 'lat' => $lat, 'lon' => $lon];
 }
 
-if (count($_SESSION['dest_suggest_cache']) > 50) { $_SESSION['dest_suggest_cache'] = []; }
-$_SESSION['dest_suggest_cache'][$key] = $items;
+if (count($_SESSION['dest_suggest_v2']) > 50) { $_SESSION['dest_suggest_v2'] = []; }
+$_SESSION['dest_suggest_v2'][$key] = $items;
 
 suggestOut(200, ['ok' => true, 'items' => $items]);
