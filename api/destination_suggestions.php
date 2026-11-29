@@ -26,6 +26,41 @@ if (!isLoggedIn()) {
     suggestOut(401, ['ok' => false, 'error' => 'Please log in again.']);
 }
 
+// Handle reverse geocoding when dragging map pin
+if (isset($_GET['lat'], $_GET['lon'])) {
+    $lat = (float)$_GET['lat'];
+    $lon = (float)$_GET['lon'];
+    if ($lat >= -90 && $lat <= 90 && $lon >= -180 && $lon <= 180) {
+        $rKey = 'rev_' . round($lat, 5) . '_' . round($lon, 5);
+        if (isset($_SESSION['dest_suggest_v3'][$rKey])) {
+            suggestOut(200, $_SESSION['dest_suggest_v3'][$rKey]);
+        }
+        $url = 'https://nominatim.openstreetmap.org/reverse?' . http_build_query([
+            'format'          => 'jsonv2',
+            'lat'             => $lat,
+            'lon'             => $lon,
+            'accept-language' => 'en,ms',
+        ]);
+        $raw = fetchHttp($url);
+        $data = $raw ? json_decode($raw, true) : null;
+        if (is_array($data) && !empty($data['display_name'])) {
+            $full = (string)$data['display_name'];
+            $name = trim((string)($data['name'] ?? '')) ?: trim(explode(',', $full)[0]);
+            $res = [
+                'ok'      => true,
+                'reverse' => true,
+                'name'    => mb_substr($name, 0, 150),
+                'address' => mb_substr($full, 0, 255),
+                'lat'     => $lat,
+                'lon'     => $lon,
+            ];
+            $_SESSION['dest_suggest_v3'][$rKey] = $res;
+            suggestOut(200, $res);
+        }
+    }
+    suggestOut(200, ['ok' => true, 'reverse' => false, 'lat' => $lat, 'lon' => $lon]);
+}
+
 $q = trim((string)($_GET['q'] ?? ''));
 if (mb_strlen($q) < 3) {
     suggestOut(200, ['ok' => true, 'items' => []]);
