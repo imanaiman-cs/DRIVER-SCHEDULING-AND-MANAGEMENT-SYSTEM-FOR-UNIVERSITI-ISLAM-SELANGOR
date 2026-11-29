@@ -208,9 +208,9 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     });
     refresh();
     // Destination suggestions (api/destination_suggestions.php, OpenStreetMap). Picking one fills the
-    // destination name and, when it is still empty, the full address.
+    // destination name and the full address (unless the user has typed their own address).
     var dest = document.getElementById('destination'), list = document.getElementById('destSuggest'), dHint = document.getElementById('destHint');
-    var addr = document.getElementById('address'), dTimer = null, dCtrl = null, dItems = [], dActive = -1;
+    var addr = document.getElementById('address'), dTimer = null, dCtrl = null, dItems = [], dActive = -1, dFilled = null;
     var dDefault = dHint.textContent;
     function dClose() { list.classList.add('hidden'); list.innerHTML = ''; dest.setAttribute('aria-expanded', 'false'); dest.removeAttribute('aria-activedescendant'); dActive = -1; }
     function dMark(i) {
@@ -223,7 +223,8 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     function dPick(i) {
         var it = dItems[i]; if (!it) { return; }
         dest.value = it.name.slice(0, 150);
-        if (addr && !addr.value.trim()) { addr.value = it.address.slice(0, 255); }
+        // Replace the address when it is empty or still the one we filled in; keep it if the user edited it
+        if (addr && (!addr.value.trim() || addr.value === dFilled)) { addr.value = dFilled = it.address.slice(0, 255); }
         dClose(); dHint.textContent = dDefault; dest.focus();
     }
     function dRender() {
