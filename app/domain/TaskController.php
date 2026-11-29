@@ -75,30 +75,15 @@ class TaskController
     {
         [$errors, $d] = $this->checkInternal($f);
         if ($errors) { return wfFail('Please fill in all required fields.', ['errors' => $errors]); }
-        $repeat = in_array($f['repeat'] ?? 'once', ['once', 'daily', 'weekly'], true) ? $f['repeat'] : 'once';
-        $count = $repeat === 'once' ? 1 : max(1, min(12, (int)($f['repeat_count'] ?? 1)));
-        $step = $repeat === 'daily' ? 'day' : 'week';
-
         Database::beginTransaction();
         $v = Vehicle::findByID($d['vehicle_id'], true);
-        if (!$v) {
+        if (!$v || !$this->vehicleFree($v, $d['start_datetime'], $d['end_datetime'])) {
             Database::rollback();
             return wfFail('The vehicle is not available for that period.', ['errors' => ['vehicle_id' => 'Not available for that period.']]);
         }
-        $ids = [];
-        for ($i = 0; $i < $count; $i++) {
-            $s = $i === 0 ? $d['start_datetime'] : date('Y-m-d H:i:s', strtotime($d['start_datetime'] . " +$i $step"));
-            $e = $i === 0 ? $d['end_datetime'] : date('Y-m-d H:i:s', strtotime($d['end_datetime'] . " +$i $step"));
-            if (!$this->vehicleFree($v, $s, $e)) {
-                Database::rollback();
-                $dayLbl = date('d M Y', strtotime($s));
-                return wfFail("The vehicle is not available on $dayLbl for that period.", ['errors' => ['vehicle_id' => "Not available on $dayLbl."]]);
-            }
-            $ids[] = Task::create(['task_source' => Task::INTERNAL, 'status' => Task::WAITING] + array_merge($d, ['start_datetime' => $s, 'end_datetime' => $e]));
-        }
+        $id = Task::create(['task_source' => Task::INTERNAL, 'status' => Task::WAITING] + $d);
         Database::commit();
-        $msg = $count > 1 ? "$count recurring tasks were added with the Waiting for Driver status." : 'The task was added with the Waiting for Driver status and the vehicle was reserved.';
-        return wfOk($msg, ['task_id' => $ids[0]]);
+        return wfOk('The task was added with the Waiting for Driver status and the vehicle was reserved.', ['task_id' => $id]);
     }
 
     /** UC004C: updates an internal task that is not completed; the assigned driver is notified. */
