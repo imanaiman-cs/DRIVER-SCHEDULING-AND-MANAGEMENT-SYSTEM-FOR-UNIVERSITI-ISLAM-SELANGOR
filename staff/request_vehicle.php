@@ -47,6 +47,10 @@ $options = [];
 foreach (Vehicle::TYPES as $t) { $options[$t] = $rc->driverOptionsFor($me, $t); }
 
 adminPageStart('New Request');
+?>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin=""></script>
+<?php
 pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, select a vehicle type from the vehicles still available, then fill in the trip details.');
 ?>
 <?php if ($formError): ?><div class="alert alert-soft alert-error mb-5" role="alert"><i class="fas fa-circle-exclamation"></i><span><?= h($formError) ?></span></div><?php endif; ?>
@@ -149,8 +153,11 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
                 <span class="text-sm font-medium"><i class="fas fa-location-dot me-1 text-primary" aria-hidden="true"></i>Location on the map</span>
                 <a class="link link-primary text-xs" id="destMapLink" href="#" target="_blank" rel="noopener">Open in Google Maps <i class="fas fa-arrow-up-right-from-square ms-0.5" aria-hidden="true"></i></a>
             </div>
-            <iframe id="destMap" title="Map of the selected destination" class="h-64 w-full rounded-box border border-base-300 bg-base-200 md:h-72" loading="lazy" referrerpolicy="no-referrer"></iframe>
-            <div class="mt-1 text-xs text-base-content/60">Check that the pin is the right place. Map data &copy; OpenStreetMap contributors.</div>
+            <div id="destMap" class="h-72 w-full rounded-box border border-base-300 bg-base-200 md:h-80 relative z-0"></div>
+            <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/65">
+                <span id="pinStatus"><i class="fas fa-hand-pointer me-1 text-primary" aria-hidden="true"></i>Tarik pin atau klik peta untuk alih ke lokasi tepat.</span>
+                <span>Data peta &copy; OpenStreetMap contributors</span>
+            </div>
         </div>
         <div class="col-span-12 md:col-span-6">
             <label class="mb-1 block text-sm font-medium" for="waiting_location">Waiting location</label>
@@ -239,15 +246,73 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         dMap(it);
         dClose(); dHint.textContent = dDefault; dest.focus();
     }
-    // Map preview of the picked place (OpenStreetMap embed, no key needed)
-    var mapBox = document.getElementById('destMapBox'), mapFrame = document.getElementById('destMap'), mapLink = document.getElementById('destMapLink');
+    // Interactive map with draggable marker using Leaflet
+    var mapBox = document.getElementById('destMapBox'), mapDiv = document.getElementById('destMap'), mapLink = document.getElementById('destMapLink'), pinStatus = document.getElementById('pinStatus');
+    var lMap = null, lMarker = null;
+
+    function onPinMoved(lat, lon) {
+        mapLink.href = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
+        if (pinStatus) {
+            pinStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-primary"></i>Mengemas kini alamat dari pin... (' + lat.toFixed(5) + ', ' + lon.toFixed(5) + ')';
+        }
+        fetch('../api/destination_suggestions.php?lat=' + encodeURIComponent(lat.toFixed(6)) + '&lon=' + encodeURIComponent(lon.toFixed(6)), { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d && d.ok && d.address) {
+                    addr.value = dFilled = d.address.slice(0, 255);
+                    if (pinStatus) {
+                        pinStatus.innerHTML = '<i class="fas fa-check-circle me-1 text-success"></i>Pin dilaraskan: <strong>' + (d.name || lat.toFixed(5) + ', ' + lon.toFixed(5)) + '</strong>';
+                    }
+                    if (lMarker) {
+                        lMarker.setPopupContent('<b>' + (d.name || 'Lokasi dilaraskan') + '</b><br><span class="text-xs text-base-content/70">' + d.address + '</span>');
+                    }
+                } else if (pinStatus) {
+                    pinStatus.innerHTML = '<i class="fas fa-location-dot me-1 text-primary"></i>Pin dilaraskan ke: ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
+                }
+            })
+            .catch(function () {
+                if (pinStatus) {
+                    pinStatus.innerHTML = '<i class="fas fa-location-dot me-1 text-primary"></i>Pin dilaraskan ke: ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
+                }
+            });
+    }
+
     function dMap(it) {
         var lat = parseFloat(it && it.lat), lon = parseFloat(it && it.lon);
         if (!isFinite(lat) || !isFinite(lon)) { mapBox.classList.add('hidden'); return; }
-        var d = 0.006, bbox = [lon - d, lat - d, lon + d, lat + d].map(function (n) { return n.toFixed(5); }).join(',');
-        mapFrame.src = 'https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + lat.toFixed(6) + ',' + lon.toFixed(6);
         mapLink.href = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
         mapBox.classList.remove('hidden');
+        if (pinStatus) {
+            pinStatus.innerHTML = '<i class="fas fa-hand-pointer me-1 text-primary" aria-hidden="true"></i>Tarik pin atau klik peta untuk alih ke lokasi tepat.';
+        }
+        if (window.L) {
+            if (!lMap) {
+                lMap = L.map('destMap', { scrollWheelZoom: false }).setView([lat, lon], 16);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(lMap);
+                lMap.on('click', function (e) {
+                    if (lMarker) {
+                        lMarker.setLatLng(e.latlng);
+                        onPinMoved(e.latlng.lat, e.latlng.lng);
+                    }
+                });
+            } else {
+                lMap.setView([lat, lon], 16);
+            }
+            if (lMarker) {
+                lMarker.setLatLng([lat, lon]);
+            } else {
+                lMarker = L.marker([lat, lon], { draggable: true, autoPan: true }).addTo(lMap);
+                lMarker.on('dragend', function () {
+                    var p = lMarker.getLatLng();
+                    onPinMoved(p.lat, p.lng);
+                });
+            }
+            lMarker.bindPopup('<b>' + (it.name || 'Destinasi') + '</b><br><span class="text-xs text-base-content/70">Tarik pin ini untuk alih ke lokasi sebenar.</span>').openPopup();
+            setTimeout(function () { lMap.invalidateSize(); }, 120);
+        }
     }
     function dRender() {
         list.innerHTML = '';
