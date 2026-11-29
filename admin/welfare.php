@@ -40,11 +40,19 @@ $rs = new RecommendationService();
 adminPageStart('Welfare Duty');
 pageHeader('Welfare Duty', 'moon', '24-hour standby duty with a car or van, from 12:00 am each day. Welfare duty is counted in each driver\'s task count, so it rotates among drivers.');
 ?>
-<div class="mb-5 flex flex-wrap items-center gap-2">
+$todayStr = date('Y-m-d');
+$initials = function (string $name): string {
+    $parts = preg_split('/\s+/', trim($name)) ?: [];
+    $out = '';
+    foreach (array_slice($parts, 0, 2) as $p) { $out .= mb_strtoupper(mb_substr($p, 0, 1)); }
+    return $out ?: '?';
+};
+?>
+<div class="wf-toolbar">
     <a class="btn btn-sm btn-outline" href="?week=<?= $prev ?>"><i class="fas fa-chevron-left"></i>Previous week</a>
     <form method="get" class="flex items-center gap-1"><label class="sr-only" for="week">Week</label><input type="date" class="input input-sm" id="week" name="week" value="<?= h($monday) ?>"><button class="btn btn-sm">Go</button></form>
     <a class="btn btn-sm btn-outline" href="?week=<?= $next ?>">Next week<i class="fas fa-chevron-right"></i></a>
-    <span class="ms-2 font-semibold">Week of <?= h(date('d M Y', strtotime($monday))) ?> - <?= h(date('d M Y', strtotime("$monday +6 days"))) ?></span>
+    <span class="ms-1 font-semibold">Week of <?= h(date('d M Y', strtotime($monday))) ?> – <?= h(date('d M Y', strtotime("$monday +6 days"))) ?></span>
     <?php if ($week): ?><span class="badge <?= ['Approved' => 'badge-success', 'Waiting for Driver' => 'badge-warning', 'Rejected' => 'badge-error'][$week['status']] ?? 'badge-primary badge-outline' ?>"><?= h($week['status']) ?></span>
     <?php if (strtotime($week['week_start_date']) > time()): ?><form method="post" class="ms-auto"><input type="hidden" name="action" value="delete_week"><input type="hidden" name="week" value="<?= h($monday) ?>"><button class="btn btn-sm btn-outline btn-error" type="submit" data-confirm="Every day of this week is deleted and the vehicles are released. The drivers are notified." data-confirm-title="Delete this week?" data-confirm-button="Delete" data-confirm-tone="danger"><i class="fas fa-trash"></i>Delete week</button></form><?php endif; ?>
     <?php endif; ?>
@@ -72,35 +80,81 @@ pageHeader('Welfare Duty', 'moon', '24-hour standby duty with a car or van, from
     <?php cardEnd(); endif; ?>
 <?php else: ?>
 <form method="post" data-outside-check novalidate id="assignForm"><input type="hidden" name="action" value="assign"><input type="hidden" name="week" value="<?= h($monday) ?>"></form>
-<div class="card mb-5 border border-base-300 bg-base-100"><div class="overflow-x-auto"><table class="table">
-<thead><tr><th>Day</th><th>Vehicle</th><th>Driver</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
-<?php foreach ($days as $d => $t): $passed = $tc->dayPassed($d); ?>
-<tr>
-    <td class="whitespace-nowrap font-medium"><?= h(date('l, d M', strtotime($d))) ?><?= isWeekend($d) ? ' <span class="badge badge-ghost badge-xs">weekend</span>' : '' ?></td>
-    <td>
-    <?php if ($editDay === $d && !$passed): $vs = $tc->welfareVehicles($d, $t ? (int)$t['task_id'] : 0); ?>
-        <form method="post" class="flex gap-1"><input type="hidden" name="action" value="update"><input type="hidden" name="week" value="<?= h($monday) ?>"><input type="hidden" name="date" value="<?= h($d) ?>">
-            <select class="select select-sm" name="vehicle_id" required aria-label="Vehicle"><?php foreach ($vs as $v): ?><option value="<?= (int)$v['vehicle_id'] ?>" <?= $t && (int)$t['vehicle_id'] === (int)$v['vehicle_id'] ? 'selected' : '' ?>><?= h($v['plate_no'] . ' ' . $v['type']) ?></option><?php endforeach; ?></select>
-            <button class="btn btn-sm btn-primary" type="submit">Save</button><a class="btn btn-sm btn-ghost" href="<?= h($self) ?>">Cancel</a></form>
-    <?php elseif ($t): ?><?= plate($t['plate_no']) ?> <span class="text-xs text-base-content/60"><?= h($t['vehicle_type']) ?></span>
-    <?php else: ?><span class="text-base-content/50">No duty</span><?php endif; ?>
-    </td>
-    <td class="min-w-72">
-    <?php if ($t && in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && !$passed):
-        $rec = $rs->recommendDrivers($t['licence_required'], $t['start_datetime'], $t['end_datetime'], ['except_task' => [(int)$t['task_id']]]); ?>
-        <select class="select select-sm w-full" name="driver[<?= (int)$t['task_id'] ?>]" form="assignForm" aria-label="Driver for <?= h($d) ?>"><?= driverOptionsHtml($rec, (int)$t['driver_id']) ?></select>
-        <?php if (!$rec['ranked']): ?><div class="text-xs text-error">No driver is available on that day.</div><?php endif; ?>
-    <?php elseif ($t): ?><?= h($t['driver_name'] ?? '-') ?><?php endif; ?>
-    </td>
-    <td><?= $t ? taskStatusBadge($t['status']) : '' ?></td>
-    <td class="text-end whitespace-nowrap"><?php if (!$passed && $editDay !== $d): ?>
-        <a class="btn btn-sm btn-outline" href="<?= h($self) ?>&edit=<?= $d ?>"><i class="fas fa-pen"></i><?= $t ? 'Edit' : 'Add' ?></a>
-        <?php if ($t): ?><form method="post" class="inline"><input type="hidden" name="action" value="delete"><input type="hidden" name="week" value="<?= h($monday) ?>"><input type="hidden" name="task_id" value="<?= (int)$t['task_id'] ?>">
-            <button class="btn btn-sm btn-outline btn-error" type="submit" aria-label="Delete" data-confirm="The duty on <?= h(date('l, d M', strtotime($d))) ?> is deleted and the vehicle reservation released<?= $t['driver_id'] ? '; the driver is notified' : '' ?>." data-confirm-title="Delete this duty?" data-confirm-button="Confirm" data-confirm-tone="danger"><i class="fas fa-trash"></i></button></form><?php endif; ?>
-    <?php endif; ?></td>
-</tr>
+<div class="wf-grid">
+<?php foreach ($days as $d => $t):
+    $passed = $tc->dayPassed($d);
+    $isToday = $d === $todayStr;
+    $statusCls = !$t ? '' : match ($t['status']) {
+        Task::APPROVED => 'is-approved',
+        Task::WAITING  => 'is-waiting',
+        Task::REJECTED => 'is-rejected',
+        default        => 'is-assigned',
+    };
+?>
+    <article class="wf-card <?= $statusCls ?><?= $isToday ? ' is-today' : '' ?><?= $passed ? ' is-passed' : '' ?>">
+        <header class="wf-card-head">
+            <div>
+                <div class="wf-card-day"><?= h(date('l', strtotime($d))) ?></div>
+                <div class="wf-card-date">
+                    <?= h(date('d M Y', strtotime($d))) ?>
+                    <?php if ($isToday): ?><span class="badge badge-primary badge-xs ms-1">Today</span><?php endif; ?>
+                    <?php if (isWeekend($d)): ?><span class="badge badge-ghost badge-xs ms-1">weekend</span><?php endif; ?>
+                </div>
+            </div>
+            <div><?= $t ? taskStatusBadge($t['status']) : '<span class="badge badge-ghost badge-sm">No duty</span>' ?></div>
+        </header>
+
+        <div class="wf-card-body">
+        <?php if ($editDay === $d && !$passed): $vs = $tc->welfareVehicles($d, $t ? (int)$t['task_id'] : 0); ?>
+            <form method="post" class="flex flex-col gap-2">
+                <input type="hidden" name="action" value="update"><input type="hidden" name="week" value="<?= h($monday) ?>"><input type="hidden" name="date" value="<?= h($d) ?>">
+                <div class="wf-meta-lbl">Vehicle</div>
+                <select class="select select-sm w-full" name="vehicle_id" required aria-label="Vehicle">
+                    <?php foreach ($vs as $v): ?><option value="<?= (int)$v['vehicle_id'] ?>" <?= $t && (int)$t['vehicle_id'] === (int)$v['vehicle_id'] ? 'selected' : '' ?>><?= h($v['plate_no'] . ' ' . $v['type']) ?></option><?php endforeach; ?>
+                </select>
+                <div class="flex items-center gap-1.5 pt-1">
+                    <button class="btn btn-sm btn-primary flex-1" type="submit">Save</button>
+                    <a class="btn btn-sm btn-ghost" href="<?= h($self) ?>">Cancel</a>
+                </div>
+            </form>
+        <?php elseif ($t): ?>
+            <div>
+                <div class="wf-meta-lbl">Vehicle</div>
+                <div class="flex items-center gap-2"><?= plate($t['plate_no']) ?> <span class="text-xs text-base-content/65"><?= h($t['vehicle_type']) ?></span></div>
+            </div>
+            <div>
+                <div class="wf-meta-lbl">Driver</div>
+                <?php if (in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && !$passed):
+                    $rec = $rs->recommendDrivers($t['licence_required'], $t['start_datetime'], $t['end_datetime'], ['except_task' => [(int)$t['task_id']]]); ?>
+                    <select class="select select-sm w-full" name="driver[<?= (int)$t['task_id'] ?>]" form="assignForm" aria-label="Driver for <?= h($d) ?>"><?= driverOptionsHtml($rec, (int)$t['driver_id']) ?></select>
+                    <?php if (!$rec['ranked']): ?><div class="mt-1 text-xs text-error">No driver is available on that day.</div><?php endif; ?>
+                <?php else: $dName = (string)($t['driver_name'] ?? '-'); ?>
+                    <div class="wf-driver"><span class="wf-av"><?= h($initials($dName)) ?></span><span class="truncate"><?= h($dName) ?></span></div>
+                <?php endif; ?>
+            </div>
+        <?php else: ?>
+            <div class="wf-empty-day">
+                <i class="fas fa-moon text-base opacity-60" aria-hidden="true"></i>
+                <span>No duty</span>
+            </div>
+        <?php endif; ?>
+        </div>
+
+        <?php if (!$passed && $editDay !== $d): ?>
+        <footer class="wf-card-foot">
+            <a class="btn btn-xs btn-outline" href="<?= h($self) ?>&edit=<?= $d ?>"><i class="fas fa-<?= $t ? 'pen' : 'plus' ?>"></i><?= $t ? 'Edit' : 'Add' ?></a>
+            <?php if ($t): ?>
+            <form method="post" class="inline"><input type="hidden" name="action" value="delete"><input type="hidden" name="week" value="<?= h($monday) ?>"><input type="hidden" name="task_id" value="<?= (int)$t['task_id'] ?>">
+                <button class="btn btn-xs btn-outline btn-error" type="submit" aria-label="Delete" data-confirm="The duty on <?= h(date('l, d M', strtotime($d))) ?> is deleted and the vehicle reservation released<?= $t['driver_id'] ? '; the driver is notified' : '' ?>." data-confirm-title="Delete this duty?" data-confirm-button="Confirm" data-confirm-tone="danger"><i class="fas fa-trash"></i></button>
+            </form>
+            <?php endif; ?>
+        </footer>
+        <?php elseif ($passed): ?>
+        <footer class="wf-card-foot text-xs text-base-content/50"><span>Passed</span></footer>
+        <?php endif; ?>
+    </article>
 <?php endforeach; ?>
-</tbody></table></div></div>
+</div>
 <?php if ($assignable): ?>
 <div class="flex flex-wrap items-center gap-3"><button class="btn btn-primary" type="submit" form="assignForm"><i class="fas fa-paper-plane"></i>Submit to the Head of Admin</button>
 <span class="text-sm text-base-content/65">Every day waiting for a driver needs a driver. Drivers are ranked per day by tasks this month, weekend tasks and experience; drivers with an approved schedule change are not offered.</span></div>
