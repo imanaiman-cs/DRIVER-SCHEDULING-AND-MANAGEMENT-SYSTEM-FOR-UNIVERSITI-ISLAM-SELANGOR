@@ -43,10 +43,64 @@ if (!$id) {
            . '<td>' . h($r['requester_name']) . '<div class="text-xs text-base-content/60">' . h($r['department_name']) . '</div></td>'
            . '<td>' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . ($r['purpose_type'] === Request::PERSONAL ? ' <span class="badge badge-sm badge-secondary">Personal</span>' : '') . '</td>'
            . '<td class="whitespace-nowrap">' . h(fmtDT($r['depart_datetime'])) . '</td><td>' . h($r['destination']) . '</td>'
-           . '<td class="text-end"><a class="btn btn-sm btn-primary" href="?id=' . (int)$r['request_id'] . '">' . ($r['driver_option'] === Request::SELF_DRIVE ? 'Confirm charge' : 'Assign') . '</a></td></tr>';
+           . '<td class="text-end"><a class="btn btn-sm btn-primary" href="?id=' . (int)$r['request_id'] . '" data-assign-drawer="' . (int)$r['request_id'] . '">' . ($r['driver_option'] === Request::SELF_DRIVE ? 'Confirm charge' : 'Assign') . '</a></td></tr>';
     }
     if (!$rows) { echo emptyRow(6, 'No request is waiting for driver assignment.'); }
     echo '</tbody></table></div></div>';
+    ?>
+    <div class="ad-backdrop" id="adBackdrop" aria-hidden="true"></div>
+    <aside class="ad-drawer" id="adDrawer" role="dialog" aria-modal="true" aria-label="Assign Request Task" aria-hidden="true"></aside>
+    <script>
+    (function () {
+        var bd = document.getElementById('adBackdrop');
+        var dr = document.getElementById('adDrawer');
+        function closeDrawer() {
+            bd.classList.remove('is-open');
+            dr.classList.remove('is-open');
+            dr.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+        async function loadDrawer(url) {
+            bd.classList.add('is-open');
+            dr.classList.add('is-open');
+            dr.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            dr.innerHTML = '<div class="flex flex-1 items-center justify-center gap-2 text-sm text-base-content/65"><span class="loading loading-spinner loading-md text-primary"></span><span>Loading...</span></div>';
+            try {
+                var res = await fetch(url, { cache: 'no-store' });
+                if (!res.ok) { throw new Error('HTTP ' + res.status); }
+                dr.innerHTML = await res.text();
+                dr.querySelectorAll('script').forEach(function (old) {
+                    var s = document.createElement('script');
+                    s.textContent = old.textContent;
+                    old.replaceWith(s);
+                });
+                dr.querySelectorAll('[data-drawer-close]').forEach(function (el) { el.addEventListener('click', closeDrawer); });
+                var durForm = dr.querySelector('#drawerHoursForm');
+                if (durForm) {
+                    durForm.addEventListener('submit', function (e) {
+                        e.preventDefault();
+                        var qs = new URLSearchParams(new FormData(durForm)).toString();
+                        loadDrawer('assign_driver.php?' + qs + '&drawer=1');
+                    });
+                }
+            } catch (err) {
+                dr.innerHTML = '<div class="p-6 text-sm text-error">Unable to load assignment form. <button type="button" class="btn btn-xs ms-2" data-drawer-close>Close</button></div>';
+                dr.querySelectorAll('[data-drawer-close]').forEach(function (el) { el.addEventListener('click', closeDrawer); });
+            }
+        }
+        document.querySelectorAll('[data-assign-drawer]').forEach(function (a) {
+            a.addEventListener('click', function (e) {
+                if (e.metaKey || e.ctrlKey || e.shiftKey) { return; }
+                e.preventDefault();
+                loadDrawer('assign_driver.php?id=' + encodeURIComponent(a.dataset.assignDrawer) + '&drawer=1');
+            });
+        });
+        bd.addEventListener('click', closeDrawer);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dr.classList.contains('is-open')) { closeDrawer(); } });
+    })();
+    </script>
+    <?php
     adminPageEnd();
     exit();
 }
@@ -69,11 +123,44 @@ $recRet = $selfDrive ? null : $rs->recommendDrivers($licence, $win['Return'][0],
 $returned = '';
 foreach (array_reverse($r['history']) as $hst) { if (str_starts_with((string)$hst['remark'], 'Driver assignment returned')) { $returned = $hst['remark']; break; } }
 
-adminPageStart('Assign Request Task');
-pageHeader('Assign request #' . $id, 'user-plus', $r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option'] . ' to ' . $r['destination'],
-    '<a class="btn btn-ghost" href="assign_driver.php"><i class="fas fa-arrow-left"></i>Back</a><a class="btn btn-outline" href="../staff/request.php?id=' . $id . '">Request details</a>');
-if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="alert alert-soft alert-warning mb-5"><i class="fas fa-rotate-left"></i><span>' . h($returned) . '</span></div>'; }
+$isDrawer = !empty($_GET['drawer']);
+if (!$isDrawer) {
+    adminPageStart('Assign Request Task');
+    pageHeader('Assign request #' . $id, 'user-plus', $r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option'] . ' to ' . $r['destination'],
+        '<a class="btn btn-ghost" href="assign_driver.php"><i class="fas fa-arrow-left"></i>Back</a><a class="btn btn-outline" href="../staff/request.php?id=' . $id . '">Request details</a>');
+    if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="alert alert-soft alert-warning mb-5"><i class="fas fa-rotate-left"></i><span>' . h($returned) . '</span></div>'; }
+}
 ?>
+<?php if ($isDrawer): ?>
+<div class="flex items-start justify-between gap-3 border-b border-base-300 bg-base-200/70 px-5 py-4 shrink-0">
+    <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-lg font-extrabold">Assign request #<?= $id ?></h2>
+            <?= urgentBadge($r) ?>
+            <span class="badge badge-sm badge-ghost"><?= h($r['vehicle_type'] . ' x ' . $r['quantity']) ?></span>
+        </div>
+        <div class="mt-1 text-xs text-base-content/75">
+            <strong><?= h($r['requester_name']) ?></strong> (<?= h($r['department_name']) ?>) &middot; <?= h(fmtDT($r['depart_datetime'])) ?> &rarr; <?= h(fmtDT($r['return_datetime'])) ?>
+        </div>
+        <div class="mt-0.5 text-xs text-base-content/65 truncate"><i class="fas fa-location-dot me-1 text-primary"></i><?= h($r['destination']) ?> &middot; <?= (int)$r['no_of_passengers'] ?> pax</div>
+        <?php if (!$selfDrive): ?>
+        <form method="get" id="drawerHoursForm" class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+            <input type="hidden" name="id" value="<?= $id ?>">
+            <label class="font-medium text-base-content/70" for="hours">Task duration (hours):</label>
+            <input type="number" class="input input-xs w-20" id="hours" name="hours" min="0.5" max="24" step="0.5" value="<?= h($hours) ?>">
+            <button class="btn btn-xs btn-outline" type="submit">Update</button>
+            <span class="text-base-content/60">Out <?= h(fmtPeriod($win['Outbound'][0], $win['Outbound'][1])) ?> · Ret <?= h(fmtPeriod($win['Return'][0], $win['Return'][1])) ?></span>
+        </form>
+        <?php endif; ?>
+    </div>
+    <div class="flex items-center gap-1 shrink-0">
+        <a class="btn btn-xs btn-outline" href="../staff/request.php?id=<?= $id ?>" title="Full request details">Details</a>
+        <button type="button" class="btn btn-sm btn-ghost btn-square" data-drawer-close aria-label="Close">&times;</button>
+    </div>
+</div>
+<?php if ($returned && $r['status'] === Request::APPROVED_BY_HOD): ?><div class="alert alert-soft alert-warning mx-5 mt-4 mb-0 text-xs"><i class="fas fa-rotate-left"></i><span><?= h($returned) ?></span></div><?php endif; ?>
+<div class="flex-1 overflow-y-auto p-5">
+<?php else: ?>
 <div class="grid grid-cols-12 gap-5 items-start">
 <div class="col-span-12 xl:order-2 xl:col-span-4 xl:sticky xl:top-4 space-y-4">
 <?php cardStart('Request', 'file-lines'); ?>
@@ -123,7 +210,8 @@ if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="
 </div>
 
 <div class="col-span-12 xl:order-1 xl:col-span-8">
-<form method="post" id="assignPlanForm" data-outside-check novalidate>
+<?php endif; ?>
+<form method="post" action="assign_driver.php" id="assignPlanForm" data-outside-check novalidate>
     <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="task_hours" value="<?= h($hours) ?>">
     <?php if ($personal): ?>
     <?php cardStart('Distance and charge (Personal)', 'calculator'); ?>
@@ -257,10 +345,19 @@ if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="
     <?php endif; ?>
 
     <?php if (!$units && !$selfDrive): ?><div class="alert alert-soft alert-error mb-5"><i class="fas fa-circle-exclamation"></i><span>No vehicle is reserved for this request.</span></div><?php endif; ?>
+    <?php if (!$isDrawer): ?>
     <div class="flex gap-2 xl:hidden"><button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i>Submit</button><a class="btn btn-ghost" href="assign_driver.php">Cancel</a></div>
+    <?php endif; ?>
 </form>
 </div>
+<?php if ($isDrawer): ?>
+<div class="flex items-center justify-end gap-2 border-t border-base-300 bg-base-200/70 px-5 py-3.5 shrink-0">
+    <button type="button" class="btn btn-ghost" data-drawer-close>Cancel</button>
+    <button class="btn btn-primary" type="submit" form="assignPlanForm"><i class="fas fa-paper-plane"></i>Submit</button>
 </div>
+<?php else: ?>
+</div>
+<?php endif; ?>
 <script>
 (function () {
     var activeUnitEl = document.getElementById('activeUnitSel');
@@ -351,4 +448,4 @@ if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="
     syncSummary();
 })();
 </script>
-<?php adminPageEnd(); ?>
+<?php if (!$isDrawer) { adminPageEnd(); } ?>
