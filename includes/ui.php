@@ -5,10 +5,23 @@
 // ============================================================
 require_once __DIR__ . '/admin_page.php';
 
-/** The page title row: icon, title, a short line, and buttons on the right. */
+/** The page title row: Back link (if any) on the left above the title, and forward/action buttons on the right. */
 function pageHeader(string $title, string $icon, string $sub = '', string $actions = ''): void
 {
-    echo '<div class="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h1 class="text-2xl font-extrabold tracking-tight"><i class="fas fa-' . h($icon) . ' me-2 text-[0.8em] text-primary" aria-hidden="true"></i>'
+    $back = '';
+    if ($actions !== '') {
+        $actions = (string)preg_replace_callback(
+            '/<a\b[^>]*>.*?fa-arrow-left.*?<\/a>/is',
+            function (array $m) use (&$back) {
+                if ($back === '') { $back = $m[0]; return ''; }
+                return $m[0];
+            },
+            $actions
+        );
+        $actions = trim($actions);
+    }
+    echo ($back !== '' ? '<div class="mb-2 -ms-2">' . $back . '</div>' : '')
+       . '<div class="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h1 class="text-2xl font-extrabold tracking-tight"><i class="fas fa-' . h($icon) . ' me-2 text-[0.8em] text-primary" aria-hidden="true"></i>'
        . h($title) . '</h1>' . ($sub !== '' ? '<p class="mt-1 text-sm text-base-content/65">' . h($sub) . '</p>' : '') . '</div>'
        . ($actions !== '' ? '<div class="flex flex-wrap gap-2">' . $actions . '</div>' : '') . '</div>';
 }
