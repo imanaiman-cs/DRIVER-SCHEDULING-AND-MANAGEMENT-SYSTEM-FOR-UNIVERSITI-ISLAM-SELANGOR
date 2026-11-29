@@ -621,25 +621,23 @@
     border-top: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent); }
 }
 
-/* ---------- Login Page (login.php): Interactive Ambient Grid & Spotlight ---------- */
+/* ---------- Login Page (login.php): Interactive Route-Network Canvas & Aurora ---------- */
 @layer utilities {
   .login-bg { position: relative; overflow-x: hidden;
     background-color: var(--uis-page);
     background-image:
-      radial-gradient(circle at 15% 20%, color-mix(in oklab, var(--color-primary) 18%, transparent) 0, transparent 42%),
-      radial-gradient(circle at 85% 80%, color-mix(in oklab, var(--color-secondary) 14%, transparent) 0, transparent 40%),
-      radial-gradient(color-mix(in oklab, var(--color-base-content) 11%, transparent) 1px, transparent 1px);
-    background-size: auto, auto, 26px 26px; }
+      radial-gradient(ellipse 75% 55% at 15% 15%, color-mix(in oklab, var(--color-primary) 22%, transparent), transparent 60%),
+      radial-gradient(ellipse 65% 55% at 85% 85%, color-mix(in oklab, var(--color-secondary) 18%, transparent), transparent 60%),
+      radial-gradient(ellipse 50% 45% at 80% 15%, color-mix(in oklab, var(--color-accent) 12%, transparent), transparent 55%); }
   [data-theme=uis] .login-bg {
     background-image:
-      radial-gradient(circle at 18% 18%, rgb(16 185 129 / .22) 0, transparent 44%),
-      radial-gradient(circle at 84% 82%, rgb(212 160 23 / .14) 0, transparent 42%),
-      radial-gradient(rgb(255 255 255 / .08) 1px, transparent 1px);
-    background-size: auto, auto, 26px 26px; }
+      radial-gradient(ellipse 75% 55% at 15% 15%, rgb(16 185 129 / .26), transparent 60%),
+      radial-gradient(ellipse 65% 55% at 85% 85%, rgb(212 160 23 / .18), transparent 60%),
+      radial-gradient(ellipse 50% 45% at 80% 15%, rgb(52 211 153 / .12), transparent 55%); }
+  .login-canvas { pointer-events: none; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
   .login-spotlight { pointer-events: none; position: fixed; inset: 0; z-index: 0;
-    background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 40%), color-mix(in oklab, var(--color-primary) 16%, transparent), transparent 70%);
-    transition: opacity .3s ease; }
-  .login-bg > *:not(.login-spotlight) { position: relative; z-index: 1; }
+    background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 40%), color-mix(in oklab, var(--color-primary) 16%, transparent), transparent 70%); }
+  .login-bg > *:not(.login-spotlight):not(.login-canvas) { position: relative; z-index: 1; }
 }
 
 
