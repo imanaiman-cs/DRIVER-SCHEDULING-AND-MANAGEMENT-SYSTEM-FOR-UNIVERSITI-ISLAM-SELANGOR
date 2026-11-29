@@ -19,7 +19,7 @@ $ac = new AssignmentController();
 $editId = (int)($_GET['edit'] ?? 0);
 $assignId = (int)($_GET['assign'] ?? 0);
 $errors = []; $formError = null;
-$form = ['task_type' => 'Workshop', 'task_date' => date('Y-m-d', strtotime('+1 day')), 'start_time' => '09:00', 'end_time' => '10:00', 'description' => '', 'vehicle_id' => 0];
+$form = ['task_type' => 'Workshop', 'task_date' => date('Y-m-d', strtotime('+1 day')), 'start_time' => '09:00', 'end_time' => '10:00', 'description' => '', 'vehicle_id' => 0, 'repeat' => 'once', 'repeat_count' => 1];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
@@ -37,12 +37,129 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $editId = $id;
     }
 }
+
+$renderAssignCards = function (array $rec): string {
+    $ranked = $rec['ranked'] ?? [];
+    if (!$ranked) {
+        return '<div class="alert alert-soft alert-warning text-sm"><i class="fas fa-triangle-exclamation"></i><span>No suitable driver is available for this period.</span></div>';
+    }
+    $top3 = array_slice($ranked, 0, 3);
+    $rest = array_slice($ranked, 3);
+    $h = '<div class="ad-grid">';
+    foreach ($top3 as $c) {
+        $did = (int)$c['driver_id'];
+        $pct = number_format($c['score'] * 100, 0) . '%';
+        $h .= '<button type="button" class="ad-card" data-pick-driver="' . $did . '">'
+            . '<div class="flex items-center justify-between gap-2">'
+            . '<span class="text-xs font-bold text-base-content/60">#' . (int)$c['rank'] . ($c['recommended'] ? ' · Recommended' : '') . '</span>'
+            . '<span class="ad-score">' . $pct . '</span>'
+            . '</div>'
+            . '<div class="mt-1.5 font-bold leading-snug">' . h($c['name']) . '</div>'
+            . ($c['on_welfare'] ? '<div class="mt-1"><span class="badge badge-warning badge-xs">Welfare duty</span></div>' : '')
+            . '<div class="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-base-content/65">'
+            . '<span>' . (int)$c['tasks'] . ' tasks/mo</span>'
+            . '<span>' . (int)$c['weekend'] . ' wknd</span>'
+            . '<span>' . h($c['years']) . ' yrs</span>'
+            . '</div>'
+            . '</button>';
+    }
+    $h .= '</div>';
+    if ($rest) {
+        $h .= '<details class="mt-3"><summary class="cursor-pointer text-xs font-semibold text-primary">Show all drivers (' . count($rest) . ' more)</summary>'
+            . '<div class="mt-2 overflow-x-auto"><table class="table table-sm"><thead><tr><th>#</th><th>Driver</th><th class="text-end">Tasks</th><th class="text-end">Wknd</th><th class="text-end">Exp</th><th class="text-end">Score</th><th></th></tr></thead><tbody>';
+        foreach ($rest as $c) {
+            $did = (int)$c['driver_id'];
+            $h .= '<tr><td>' . (int)$c['rank'] . '</td><td>' . h($c['name'])
+                . ($c['on_welfare'] ? ' <span class="badge badge-warning badge-xs">Welfare duty</span>' : '')
+                . '<div class="text-xs text-base-content/60">' . (int)$c['request'] . ' req, ' . (int)$c['internal'] . ' int, ' . (int)$c['welfare'] . ' wel</div></td>'
+                . '<td class="text-end">' . (int)$c['tasks'] . '</td><td class="text-end">' . (int)$c['weekend'] . '</td><td class="text-end">' . h($c['years']) . ' yrs</td>'
+                . '<td class="text-end font-semibold">' . number_format($c['score'] * 100, 0) . '%</td>'
+                . '<td class="text-end"><button type="button" class="btn btn-xs btn-outline btn-primary" data-pick-driver="' . $did . '">Select</button></td></tr>';
+        }
+        $h .= '</tbody></table></div></details>';
+    }
+    if (!empty($rec['excluded'])) {
+        $h .= '<details class="mt-2 text-xs text-base-content/70"><summary class="cursor-pointer">' . count($rec['excluded']) . ' driver(s) not available</summary><ul class="ms-4 mt-1 list-disc">';
+        foreach ($rec['excluded'] as $x) { $h .= '<li>' . h($x['name']) . ': ' . h($x['reason']) . '</li>'; }
+        $h .= '</ul></details>';
+    }
+    return $h;
+};
+
+if (!empty($_GET['drawer']) && $assignId) {
+    $at = $tc->getTask($assignId);
+    if (!$at || $at['task_source'] !== Task::INTERNAL || !in_array($at['status'], [Task::WAITING, Task::REJECTED], true)) {
+        echo '<div class="p-6 text-sm text-error">This task is not waiting for driver assignment. <button type="button" class="btn btn-xs ms-2" data-drawer-close>Close</button></div>';
+        exit();
+    }
+    $rec = (new RecommendationService())->recommendDrivers($at['licence_required'], $at['start_datetime'], $at['end_datetime'], ['except_task' => [$assignId]]);
+    ?>
+    <div class="flex items-start justify-between gap-3 border-b border-base-300 bg-base-200/70 px-5 py-4 shrink-0">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-lg font-extrabold">Assign Driver</h2>
+                <span class="badge badge-sm badge-ghost"><?= h($at['task_type']) ?></span>
+                <span class="badge badge-sm badge-outline"><?= h($at['plate_no']) ?></span>
+            </div>
+            <div class="mt-1 text-xs text-base-content/75"><?= h(fmtPeriod($at['start_datetime'], $at['end_datetime'])) ?></div>
+            <div class="mt-0.5 text-xs text-base-content/65 truncate"><?= h($at['description']) ?></div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm btn-circle" data-drawer-close aria-label="Close"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="post" class="flex min-h-0 flex-1 flex-col" data-outside-check>
+        <input type="hidden" name="action" value="assign">
+        <input type="hidden" name="task_id" value="<?= $assignId ?>">
+        <div class="flex-1 space-y-4 overflow-y-auto p-5">
+            <?php if ($at['reject_reason']): ?>
+            <div class="alert alert-soft alert-warning text-sm"><i class="fas fa-rotate-left"></i><span>Returned by the Head of Admin: <?= h($at['reject_reason']) ?></span></div>
+            <?php endif; ?>
+            <div>
+                <label class="mb-1 block text-sm font-medium" for="driver_id">Driver</label>
+                <select class="select w-full" id="driver_id" name="driver_id" required><?= driverOptionsHtml($rec) ?></select>
+            </div>
+            <div>
+                <div class="mb-2 flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-base-content/65"><i class="fas fa-ranking-star me-1 text-primary"></i>Recommended drivers (licence <?= h($at['licence_required']) ?>)</span>
+                </div>
+                <?= $renderAssignCards($rec) ?>
+                <p class="mt-3 text-xs text-base-content/60">Click any driver card to select immediately.</p>
+            </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 border-t border-base-300 bg-base-100 px-5 py-3 shrink-0">
+            <button type="button" class="btn btn-ghost" data-drawer-close>Cancel</button>
+            <button class="btn btn-primary" type="submit" <?= $rec['ranked'] ? '' : 'disabled' ?>><i class="fas fa-paper-plane"></i>Submit</button>
+        </div>
+    </form>
+    <script>
+    (function () {
+        var sel = document.getElementById('driver_id');
+        if (!sel) { return; }
+        function syncCards() {
+            document.querySelectorAll('#adDrawer [data-pick-driver]').forEach(function (btn) {
+                btn.classList.toggle('is-selected', btn.dataset.pickDriver === sel.value);
+            });
+        }
+        document.querySelectorAll('#adDrawer [data-pick-driver]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                sel.value = btn.dataset.pickDriver;
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+                syncCards();
+            });
+        });
+        sel.addEventListener('change', syncCards);
+        syncCards();
+    })();
+    </script>
+    <?php
+    exit();
+}
+
 if ($editId && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     $et = $tc->getTask($editId);
     if (!$et || $et['task_source'] !== Task::INTERNAL || in_array($et['status'], [Task::COMPLETED, Task::CANCELLED], true)) { setFlash('warning', 'This task can no longer be updated.'); header('Location: internal_tasks.php'); exit(); }
-    $form = ['task_type' => $et['task_type'], 'task_date' => substr($et['start_datetime'], 0, 10), 'start_time' => substr($et['start_datetime'], 11, 5), 'end_time' => substr($et['end_datetime'], 11, 5), 'description' => $et['description'], 'vehicle_id' => $et['vehicle_id']];
+    $form = ['task_type' => $et['task_type'], 'task_date' => substr($et['start_datetime'], 0, 10), 'start_time' => substr($et['start_datetime'], 11, 5), 'end_time' => substr($et['end_datetime'], 11, 5), 'description' => $et['description'], 'vehicle_id' => $et['vehicle_id'], 'repeat' => 'once', 'repeat_count' => 1];
 }
-$vehicles = (new VehicleController())->listVehicles(['status' => Vehicle::ACTIVE]);
+$vehicles = (new VehicleController())->listVehicles(['status' => Vehicle::ACTIVE, 'ownership' => 'uis']);
 $fDate = isValidDate((string)($_GET['date'] ?? '')) ? $_GET['date'] : '';
 $fType = in_array($_GET['type'] ?? '', Task::INTERNAL_TYPES, true) ? $_GET['type'] : '';
 $statuses = [Task::WAITING, Task::DRIVER_ASSIGNED, Task::APPROVED, Task::REJECTED, Task::COMPLETED, Task::CANCELLED];
@@ -50,7 +167,12 @@ $fStatus = in_array($_GET['status'] ?? '', $statuses, true) ? $_GET['status'] : 
 $tasks = $tc->listInternalTasks(['date' => $fDate, 'task_type' => $fType, 'status' => $fStatus]);
 
 adminPageStart('Internal Task');
-pageHeader('Internal Task', 'wrench', 'Workshop runs, refuelling and test drives. They are counted in the driver\'s task count.');
+pageHeader(
+    'Internal Task',
+    'wrench',
+    'Workshop runs, refuelling and test drives. They are counted in the driver\'s task count.',
+    '<button type="button" class="btn btn-primary" id="openAddTaskModal"><i class="fas fa-plus"></i>Add Task</button>'
+);
 if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class="fas fa-circle-exclamation"></i><span>' . h($formError) . '</span></div>'; }
 
 if ($assignId && ($at = $tc->getTask($assignId)) && $at['task_source'] === Task::INTERNAL && in_array($at['status'], [Task::WAITING, Task::REJECTED], true)):
@@ -64,29 +186,10 @@ if ($assignId && ($at = $tc->getTask($assignId)) && $at['task_source'] === Task:
         <div><label class="mb-1 block text-sm font-medium" for="driver_id">Driver</label><select class="select w-96 max-w-full" id="driver_id" name="driver_id" required><?= driverOptionsHtml($rec) ?></select></div>
         <button class="btn btn-primary" type="submit" <?= $rec['ranked'] ? '' : 'disabled' ?>><i class="fas fa-paper-plane"></i>Submit</button><a class="btn btn-ghost" href="internal_tasks.php">Cancel</a>
     </form>
-    <?= recommendationTableHtml($rec) ?>
+    <?= $renderAssignCards($rec) ?>
     <?php cardEnd();
 endif;
 ?>
-<?php cardStart($editId ? 'Edit task' : 'Add Task', $editId ? 'pen' : 'plus'); ?>
-<form method="post" class="grid grid-cols-12 gap-4" id="taskForm" novalidate>
-    <input type="hidden" name="action" value="save"><input type="hidden" name="task_id" value="<?= $editId ?>">
-    <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="task_type">Task type</label>
-        <select class="select w-full<?= errClass($errors, 'task_type', 'select') ?>" id="task_type" name="task_type"><?php foreach (Task::INTERNAL_TYPES as $k): ?><option <?= $form['task_type'] === $k ? 'selected' : '' ?>><?= $k ?></option><?php endforeach; ?></select><?= fieldError($errors, 'task_type') ?></div>
-    <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="task_date">Date</label>
-        <input type="date" class="input w-full<?= errClass($errors, 'task_date') ?>" id="task_date" name="task_date" min="<?= date('Y-m-d') ?>" value="<?= h($form['task_date']) ?>" required><?= fieldError($errors, 'task_date') ?></div>
-    <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="start_time">Start time</label>
-        <input type="time" class="input w-full<?= errClass($errors, 'start_time') ?>" id="start_time" name="start_time" value="<?= h($form['start_time']) ?>" required><?= fieldError($errors, 'start_time') ?></div>
-    <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="end_time">End time</label>
-        <input type="time" class="input w-full<?= errClass($errors, 'end_time') ?>" id="end_time" name="end_time" value="<?= h($form['end_time']) ?>" required><?= fieldError($errors, 'end_time') ?></div>
-    <div class="col-span-12 md:col-span-5"><label class="mb-1 block text-sm font-medium" for="vehicle_id">Vehicle</label>
-        <select class="select w-full<?= errClass($errors, 'vehicle_id', 'select') ?>" id="vehicle_id" name="vehicle_id" required><option value="">Select the vehicle</option>
-            <?php foreach ($vehicles as $v): ?><option value="<?= (int)$v['vehicle_id'] ?>" <?= (int)$form['vehicle_id'] === (int)$v['vehicle_id'] ? 'selected' : '' ?>><?= h($v['plate_no'] . ' - ' . $v['type'] . ' ' . $v['brand'] . ' ' . $v['model']) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'vehicle_id') ?></div>
-    <div class="col-span-12 md:col-span-7"><label class="mb-1 block text-sm font-medium" for="description">Description</label>
-        <input class="input w-full<?= errClass($errors, 'description') ?>" id="description" name="description" maxlength="255" required value="<?= h($form['description']) ?>" placeholder="e.g. Service at Auto Service Klang, 20,000 km"><?= fieldError($errors, 'description') ?></div>
-    <div class="col-span-12 flex gap-2"><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button><?php if ($editId): ?><a class="btn btn-ghost" href="internal_tasks.php">Cancel</a><?php endif; ?></div>
-</form>
-<?php cardEnd(); ?>
 
 <form method="get" class="mb-4 flex flex-wrap items-end gap-2">
     <div><label class="mb-1 block text-xs font-medium" for="f_date">Date</label><input type="date" class="input input-sm" id="f_date" name="date" value="<?= h($fDate) ?>"></div>
@@ -103,8 +206,8 @@ endif;
     <td><?= taskStatusBadge($t['status']) ?><?php if ($t['status'] === Task::REJECTED && $t['reject_reason']): ?><div class="text-xs text-error">Returned: <?= h($t['reject_reason']) ?></div><?php endif; ?><div class="max-w-56 truncate text-xs text-base-content/60" title="<?= h($t['description']) ?>"><?= h($t['description']) ?></div></td>
     <td class="text-end whitespace-nowrap">
         <a class="btn btn-sm btn-ghost" href="task.php?id=<?= $tid ?>">View</a>
-        <?php if (in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && strtotime($t['start_datetime']) > time()): ?><a class="btn btn-sm btn-primary" href="?assign=<?= $tid ?>"><i class="fas fa-user-plus"></i>Assign Driver</a><?php endif; ?>
-        <?php if ($open): ?><a class="btn btn-sm btn-outline" href="?edit=<?= $tid ?>#taskForm" aria-label="Edit"><i class="fas fa-pen"></i></a>
+        <?php if (in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && strtotime($t['start_datetime']) > time()): ?><a class="btn btn-sm btn-primary" href="?assign=<?= $tid ?>" data-assign-modal="<?= $tid ?>"><i class="fas fa-user-plus"></i>Assign Driver</a><?php endif; ?>
+        <?php if ($open): ?><a class="btn btn-sm btn-outline" href="?edit=<?= $tid ?>" aria-label="Edit"><i class="fas fa-pen"></i></a>
         <form method="post" class="inline"><input type="hidden" name="action" value="delete"><input type="hidden" name="task_id" value="<?= $tid ?>">
             <button class="btn btn-sm btn-outline btn-error" type="submit" aria-label="Delete" data-confirm="<?= h($t['task_type'] . ', ' . fmtPeriod($t['start_datetime'], $t['end_datetime'])) ?>. The vehicle reservation is released<?= $t['driver_id'] ? ' and the driver is notified' : '' ?>." data-confirm-title="Delete this task?" data-confirm-button="Confirm" data-confirm-tone="danger"><i class="fas fa-trash"></i></button></form><?php endif; ?>
     </td>
@@ -112,4 +215,132 @@ endif;
 <?php endforeach; ?>
 <?php if (!$tasks): ?><?= emptyRow(6) ?><?php endif; ?>
 </tbody></table></div></div>
+
+<?php $taskModalOpen = ($editId > 0 || $formError !== null); ?>
+<div class="ad-backdrop<?= $taskModalOpen ? ' is-open' : '' ?>" id="taskBackdrop" aria-hidden="<?= $taskModalOpen ? 'false' : 'true' ?>"></div>
+<aside class="ad-drawer<?= $taskModalOpen ? ' is-open' : '' ?>" id="taskModal" role="dialog" aria-modal="true" aria-label="<?= $editId ? 'Edit task' : 'Add Task' ?>" aria-hidden="<?= $taskModalOpen ? 'false' : 'true' ?>">
+    <div class="flex items-center justify-between gap-3 border-b border-base-300 bg-base-200/70 px-5 py-4 shrink-0">
+        <h2 class="text-lg font-extrabold"><i class="fas fa-<?= $editId ? 'pen' : 'plus' ?> me-2 text-primary"></i><?= $editId ? 'Edit task' : 'Add Task' ?></h2>
+        <button type="button" class="btn btn-ghost btn-sm btn-circle" data-task-close aria-label="Close"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="post" class="flex min-h-0 flex-1 flex-col" id="taskForm" novalidate>
+        <input type="hidden" name="action" value="save"><input type="hidden" name="task_id" value="<?= $editId ?>">
+        <div class="grid flex-1 grid-cols-12 gap-4 overflow-y-auto p-5 content-start">
+            <?php if ($formError): ?>
+            <div class="col-span-12"><div class="alert alert-soft alert-error text-sm"><i class="fas fa-circle-exclamation"></i><span><?= h($formError) ?></span></div></div>
+            <?php endif; ?>
+            <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="task_type">Task type</label>
+                <select class="select w-full<?= errClass($errors, 'task_type', 'select') ?>" id="task_type" name="task_type"><?php foreach (Task::INTERNAL_TYPES as $k): ?><option <?= $form['task_type'] === $k ? 'selected' : '' ?>><?= $k ?></option><?php endforeach; ?></select><?= fieldError($errors, 'task_type') ?></div>
+            <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="task_date">Date</label>
+                <input type="date" class="input w-full<?= errClass($errors, 'task_date') ?>" id="task_date" name="task_date" min="<?= date('Y-m-d') ?>" value="<?= h($form['task_date']) ?>" required><?= fieldError($errors, 'task_date') ?></div>
+            <div class="col-span-6"><label class="mb-1 block text-sm font-medium" for="start_time">Start time</label>
+                <input type="time" class="input w-full<?= errClass($errors, 'start_time') ?>" id="start_time" name="start_time" value="<?= h($form['start_time']) ?>" required><?= fieldError($errors, 'start_time') ?></div>
+            <div class="col-span-6"><label class="mb-1 block text-sm font-medium" for="end_time">End time</label>
+                <input type="time" class="input w-full<?= errClass($errors, 'end_time') ?>" id="end_time" name="end_time" value="<?= h($form['end_time']) ?>" required><?= fieldError($errors, 'end_time') ?></div>
+            <div class="col-span-12"><label class="mb-1 block text-sm font-medium" for="vehicle_id">Vehicle</label>
+                <select class="select w-full<?= errClass($errors, 'vehicle_id', 'select') ?>" id="vehicle_id" name="vehicle_id" required><option value="">Select the vehicle</option>
+                    <?php foreach ($vehicles as $v): ?><option value="<?= (int)$v['vehicle_id'] ?>" <?= (int)$form['vehicle_id'] === (int)$v['vehicle_id'] ? 'selected' : '' ?>><?= h($v['plate_no'] . ' - ' . $v['type'] . ' ' . $v['brand'] . ' ' . $v['model']) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'vehicle_id') ?></div>
+            <div class="col-span-12"><label class="mb-1 block text-sm font-medium" for="description">Description</label>
+                <input class="input w-full<?= errClass($errors, 'description') ?>" id="description" name="description" maxlength="255" required value="<?= h($form['description']) ?>" placeholder="e.g. Service at Auto Service Klang, 20,000 km"><?= fieldError($errors, 'description') ?></div>
+            <?php if (!$editId): ?>
+            <div class="col-span-6"><label class="mb-1 block text-sm font-medium" for="repeat">Repeat</label>
+                <select class="select w-full" id="repeat" name="repeat">
+                    <option value="once" <?= $form['repeat'] === 'once' ? 'selected' : '' ?>>Once</option>
+                    <option value="daily" <?= $form['repeat'] === 'daily' ? 'selected' : '' ?>>Daily</option>
+                    <option value="weekly" <?= $form['repeat'] === 'weekly' ? 'selected' : '' ?>>Weekly</option>
+                </select></div>
+            <div class="col-span-6" id="repeatCountWrap"><label class="mb-1 block text-sm font-medium" for="repeat_count">Times</label>
+                <input type="number" class="input w-full" id="repeat_count" name="repeat_count" min="1" max="12" value="<?= (int)$form['repeat_count'] ?>"></div>
+            <?php endif; ?>
+        </div>
+        <div class="flex items-center justify-end gap-2 border-t border-base-300 bg-base-100 px-5 py-3 shrink-0">
+            <?php if ($editId): ?><a class="btn btn-ghost" href="internal_tasks.php">Cancel</a><?php else: ?><button type="button" class="btn btn-ghost" data-task-close>Cancel</button><?php endif; ?>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button>
+        </div>
+    </form>
+</aside>
+
+<div class="ad-backdrop" id="adBackdrop" aria-hidden="true"></div>
+<aside class="ad-drawer" id="adDrawer" role="dialog" aria-modal="true" aria-label="Assign Driver" aria-hidden="true"></aside>
+
+<script>
+(function () {
+    var tbd = document.getElementById('taskBackdrop');
+    var tm = document.getElementById('taskModal');
+    var openBtn = document.getElementById('openAddTaskModal');
+    var rep = document.getElementById('repeat');
+    var repWrap = document.getElementById('repeatCountWrap');
+    var repCnt = document.getElementById('repeat_count');
+
+    function syncRepeat() {
+        if (!rep || !repWrap) { return; }
+        var isOnce = rep.value === 'once';
+        repWrap.classList.toggle('opacity-50', isOnce);
+        if (repCnt) { repCnt.disabled = isOnce; }
+    }
+    if (rep) { rep.addEventListener('change', syncRepeat); syncRepeat(); }
+
+    function openTaskModal() {
+        if (!tbd || !tm) { return; }
+        tbd.classList.add('is-open');
+        tm.classList.add('is-open');
+        tm.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeTaskModal() {
+        if (!tbd || !tm) { return; }
+        tbd.classList.remove('is-open');
+        tm.classList.remove('is-open');
+        tm.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+    if (openBtn) { openBtn.addEventListener('click', openTaskModal); }
+    if (tbd) { tbd.addEventListener('click', closeTaskModal); }
+    document.querySelectorAll('[data-task-close]').forEach(function (el) { el.addEventListener('click', closeTaskModal); });
+
+    var bd = document.getElementById('adBackdrop');
+    var dr = document.getElementById('adDrawer');
+    function closeDrawer() {
+        bd.classList.remove('is-open');
+        dr.classList.remove('is-open');
+        dr.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+    async function loadDrawer(url) {
+        bd.classList.add('is-open');
+        dr.classList.add('is-open');
+        dr.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        dr.innerHTML = '<div class="flex flex-1 items-center justify-center gap-2 text-sm text-base-content/65"><span class="loading loading-spinner loading-md text-primary"></span><span>Loading...</span></div>';
+        try {
+            var res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) { throw new Error('HTTP ' + res.status); }
+            dr.innerHTML = await res.text();
+            dr.querySelectorAll('script').forEach(function (old) {
+                var s = document.createElement('script');
+                s.textContent = old.textContent;
+                old.replaceWith(s);
+            });
+            dr.querySelectorAll('[data-drawer-close]').forEach(function (el) { el.addEventListener('click', closeDrawer); });
+        } catch (err) {
+            dr.innerHTML = '<div class="p-6 text-sm text-error">Unable to load assignment form. <button type="button" class="btn btn-xs ms-2" data-drawer-close>Close</button></div>';
+            dr.querySelectorAll('[data-drawer-close]').forEach(function (el) { el.addEventListener('click', closeDrawer); });
+        }
+    }
+    document.querySelectorAll('[data-assign-modal]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            if (e.metaKey || e.ctrlKey || e.shiftKey) { return; }
+            e.preventDefault();
+            loadDrawer('internal_tasks.php?assign=' + encodeURIComponent(a.dataset.assignModal) + '&drawer=1');
+        });
+    });
+    bd.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            if (dr.classList.contains('is-open')) { closeDrawer(); }
+            if (tm && tm.classList.contains('is-open')) { closeTaskModal(); }
+        }
+    });
+})();
+</script>
 <?php adminPageEnd(); ?>
