@@ -53,6 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php uisThemeHead(); ?>
 </head>
 <body class="uis-page login-bg flex min-h-screen flex-col">
+    <canvas class="login-canvas" id="loginNet" aria-hidden="true"></canvas>
     <div class="login-spotlight" id="loginSpotlight" aria-hidden="true"></div>
 
     <div class="flex justify-end gap-2 px-4 pt-4">
@@ -139,13 +140,137 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     (function () {
         'use strict';
 
-        /* Interactive background spotlight */
+        /* Interactive background: spotlight + route-network constellation + click ripple */
         const spot = document.getElementById('loginSpotlight');
-        if (spot && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const canvas = document.getElementById('loginNet');
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const mouse = { x: -9999, y: -9999, active: false };
+        const ripples = [];
+
+        if (!reduced) {
             window.addEventListener('mousemove', function (e) {
-                spot.style.setProperty('--mx', e.clientX + 'px');
-                spot.style.setProperty('--my', e.clientY + 'px');
+                mouse.x = e.clientX;
+                mouse.y = e.clientY;
+                mouse.active = true;
+                if (spot) {
+                    spot.style.setProperty('--mx', e.clientX + 'px');
+                    spot.style.setProperty('--my', e.clientY + 'px');
+                }
             }, { passive: true });
+            window.addEventListener('mouseleave', function () { mouse.active = false; });
+            window.addEventListener('click', function (e) {
+                if (e.target.closest('a, button, input, label, form')) { return; }
+                ripples.push({ x: e.clientX, y: e.clientY, r: 6, alpha: 0.65 });
+            });
+        }
+
+        if (canvas && canvas.getContext) {
+            const ctx = canvas.getContext('2d');
+            let w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const nodes = [];
+
+            function palette() {
+                const dark = document.documentElement.getAttribute('data-theme') === 'uis';
+                return dark
+                    ? { node: '16, 185, 129', gold: '212, 160, 23', line: '52, 211, 153', nodeA: 0.72, lineA: 0.22 }
+                    : { node: '11, 93, 59',   gold: '184, 134, 11', line: '11, 93, 59',   nodeA: 0.45, lineA: 0.14 };
+            }
+
+            function resize() {
+                w = window.innerWidth;
+                h = window.innerHeight;
+                canvas.width = Math.floor(w * dpr);
+                canvas.height = Math.floor(h * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                const target = Math.min(68, Math.max(26, Math.floor((w * h) / 22000)));
+                while (nodes.length < target) {
+                    nodes.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        vx: (Math.random() - 0.5) * 0.45,
+                        vy: (Math.random() - 0.5) * 0.45,
+                        r: 1.6 + Math.random() * 1.9,
+                        gold: Math.random() < 0.22
+                    });
+                }
+                if (nodes.length > target) { nodes.length = target; }
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, w, h);
+                const pal = palette();
+                const linkDist = 145;
+                const mouseDist = 185;
+
+                for (let i = 0; i < nodes.length; i++) {
+                    const n = nodes[i];
+                    if (!reduced) {
+                        n.x += n.vx;
+                        n.y += n.vy;
+                        if (n.x < 0 || n.x > w) { n.vx *= -1; n.x = Math.max(0, Math.min(w, n.x)); }
+                        if (n.y < 0 || n.y > h) { n.vy *= -1; n.y = Math.max(0, Math.min(h, n.y)); }
+                    }
+
+                    // Connect nearby nodes
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        const m = nodes[j];
+                        const dx = n.x - m.x, dy = n.y - m.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < linkDist) {
+                            ctx.strokeStyle = 'rgba(' + pal.line + ',' + ((1 - dist / linkDist) * pal.lineA).toFixed(3) + ')';
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.moveTo(n.x, n.y);
+                            ctx.lineTo(m.x, m.y);
+                            ctx.stroke();
+                        }
+                    }
+
+                    // Connect to cursor & gently pull
+                    if (mouse.active) {
+                        const mdx = mouse.x - n.x, mdy = mouse.y - n.y;
+                        const mdist = Math.hypot(mdx, mdy);
+                        if (mdist < mouseDist) {
+                            const strength = 1 - mdist / mouseDist;
+                            ctx.strokeStyle = 'rgba(' + (n.gold ? pal.gold : pal.node) + ',' + (strength * 0.55).toFixed(3) + ')';
+                            ctx.lineWidth = 1.25;
+                            ctx.beginPath();
+                            ctx.moveTo(n.x, n.y);
+                            ctx.lineTo(mouse.x, mouse.y);
+                            ctx.stroke();
+                            if (!reduced && mdist > 28) {
+                                n.x += mdx * 0.004 * strength;
+                                n.y += mdy * 0.004 * strength;
+                            }
+                        }
+                    }
+
+                    // Draw node
+                    ctx.fillStyle = 'rgba(' + (n.gold ? pal.gold : pal.node) + ',' + pal.nodeA + ')';
+                    ctx.beginPath();
+                    ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Click ripples
+                for (let k = ripples.length - 1; k >= 0; k--) {
+                    const rp = ripples[k];
+                    rp.r += 4.5;
+                    rp.alpha *= 0.94;
+                    ctx.strokeStyle = 'rgba(' + pal.node + ',' + rp.alpha.toFixed(3) + ')';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                    ctx.stroke();
+                    if (rp.alpha < 0.03) { ripples.splice(k, 1); }
+                }
+
+                if (!reduced) { requestAnimationFrame(draw); }
+            }
+
+            resize();
+            window.addEventListener('resize', resize);
+            draw();
         }
 
         /* Password show/hide */
