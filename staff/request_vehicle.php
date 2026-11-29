@@ -235,8 +235,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     function dPick(i) {
         var it = dItems[i]; if (!it) { return; }
         dest.value = it.name.slice(0, 150);
-        // Replace the address when it is empty or still the one we filled in; keep it if the user edited it
-        if (addr && (!addr.value.trim() || addr.value === dFilled)) { addr.value = dFilled = it.address.slice(0, 255); }
+        if (addr) { addr.value = dFilled = it.address.slice(0, 255); }
         dMap(it);
         dClose(); dHint.textContent = dDefault; dest.focus();
     }
@@ -259,7 +258,10 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             var b = document.createElement('div'); b.className = 'font-medium'; b.textContent = it.name;
             var s = document.createElement('div'); s.className = 'truncate text-xs text-base-content/60'; s.textContent = it.address;
             li.appendChild(b); li.appendChild(s);
-            li.addEventListener('mousedown', function (e) { e.preventDefault(); dPick(i); });
+            function choose(e) { e.preventDefault(); e.stopPropagation(); dPick(i); }
+            li.addEventListener('mousedown', choose);
+            li.addEventListener('pointerdown', choose);
+            li.addEventListener('click', choose);
             list.appendChild(li);
         });
         list.classList.remove('hidden'); dest.setAttribute('aria-expanded', 'true');
@@ -289,20 +291,24 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         else if (e.key === 'Enter' && open && dActive >= 0) { e.preventDefault(); dPick(dActive); }
         else if (e.key === 'Escape' && open) { e.preventDefault(); dClose(); }
     });
-    dest.addEventListener('blur', function () { setTimeout(dClose, 120); });
+    dest.addEventListener('blur', function () { setTimeout(dClose, 250); });
 
     // "Find on map" for manually typed addresses when the destination name was not in the suggestions.
-    // Tries the full address first, then progressively broader comma-separated parts (street/area/town).
+    // Tries the current destination first, then full address and comma-separated parts (street/area/town).
     var addrBtn = document.getElementById('addrMapBtn'), addrHint = document.getElementById('addrHint');
     function aHint(msg) { addrHint.textContent = msg; addrHint.classList.toggle('hidden', !msg); }
     function aQueries() {
-        var raw = (addr.value.trim() || dest.value.trim()).replace(/\s+/g, ' ');
-        if (raw.length < 3) { return []; }
-        var parts = raw.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-        var out = [raw];
-        for (var i = 1; i < parts.length; i++) {
-            var sub = parts.slice(i).join(', ');
-            if (sub.length >= 3 && out.indexOf(sub) < 0) { out.push(sub); }
+        var dVal = dest.value.trim().replace(/\s+/g, ' ');
+        var aVal = addr.value.trim().replace(/\s+/g, ' ');
+        var out = [];
+        if (dVal.length >= 3) { out.push(dVal); }
+        if (aVal.length >= 3 && aVal !== dVal) {
+            out.push(aVal);
+            var parts = aVal.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+            for (var i = 1; i < parts.length; i++) {
+                var sub = parts.slice(i).join(', ');
+                if (sub.length >= 3 && out.indexOf(sub) < 0) { out.push(sub); }
+            }
         }
         return out.slice(0, 4);
     }
@@ -324,7 +330,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
                     if (items.length && items[0].lat && items[0].lon) {
                         addrBtn.disabled = false;
                         dMap(items[0]);
-                        if (!addr.value.trim()) { addr.value = dFilled = items[0].address.slice(0, 255); }
+                        addr.value = dFilled = items[0].address.slice(0, 255);
                         aHint(idx === 0 ? 'Pinned: ' + items[0].name : 'Pinned nearby area: ' + items[0].name);
                         return;
                     }
