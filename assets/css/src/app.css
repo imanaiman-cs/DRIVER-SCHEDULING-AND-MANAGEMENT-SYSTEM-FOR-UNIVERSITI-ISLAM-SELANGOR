@@ -653,14 +653,16 @@
     font-variant-numeric: tabular-nums; background: color-mix(in oklab, var(--color-primary) 14%, transparent); color: var(--color-primary); }
   [data-theme=uis] .ad-score { color: #6ee7b7; }
 
-  .ad-backdrop { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .5); backdrop-filter: blur(2px);
+  .ad-backdrop { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .55); backdrop-filter: blur(3px);
     opacity: 0; pointer-events: none; transition: opacity .2s ease; }
   .ad-backdrop.is-open { opacity: 1; pointer-events: auto; }
-  .ad-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: min(100vw, 48rem);
-    background: var(--color-base-100); border-inline-start: 1px solid var(--color-base-300);
-    box-shadow: -20px 0 50px -15px rgb(0 0 0 / .45); display: flex; flex-direction: column;
-    transform: translateX(100%); transition: transform .22s cubic-bezier(.22, 1, .36, 1); }
-  .ad-drawer.is-open { transform: translateX(0); }
+  .ad-drawer { position: fixed; inset: 0; margin: auto; z-index: 61; width: min(calc(100vw - 2rem), 48rem);
+    max-height: min(90vh, 52rem); height: fit-content; border-radius: 16px; overflow: hidden;
+    background: var(--color-base-100); border: 1px solid var(--color-base-300);
+    box-shadow: 0 25px 60px -15px rgb(0 0 0 / .55); display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none; transform: scale(.96) translateY(8px);
+    transition: opacity .2s ease, transform .22s cubic-bezier(.22, 1, .36, 1); }
+  .ad-drawer.is-open { opacity: 1; pointer-events: auto; transform: scale(1) translateY(0); }
 }
 
 
