@@ -30,22 +30,57 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
         <option value="uis" <?= $own === 'uis' ? 'selected' : '' ?>>UIS</option><option value="vendor" <?= $own === 'vendor' ? 'selected' : '' ?>>Vendor</option></select></div>
     <button class="btn btn-sm btn-primary" type="submit"><i class="fas fa-filter"></i>Filter</button><a class="btn btn-sm btn-ghost" href="vehicles.php">Reset</a>
 </form>
-<div class="card border border-base-300 bg-base-100"><div class="overflow-x-auto"><table class="table [&_tbody_tr:hover]:bg-base-200/60">
-<thead><tr><th>Plate number</th><th>Vehicle</th><th>Type</th><th class="text-end">Seats</th><th>Licence</th><th class="text-end">Mileage</th><th>Fuel</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
-<?php foreach ($rows as $v): $id = (int)$v['vehicle_id']; ?>
-<tr>
-    <td><a href="view_vehicle.php?id=<?= $id ?>"><?= plate($v['plate_no']) ?></a>
-        <?php if (!empty($v['is_vendor'])): ?><span class="badge badge-warning badge-soft badge-xs ms-1">Vendor</span><?php endif; ?></td>
-    <td><?= h($v['brand'] . ' ' . $v['model']) ?><div class="text-xs text-base-content/60"><?= !empty($v['is_vendor']) && !empty($v['vendor_name']) ? h($v['vendor_name']) : h($v['fuel_type']) ?></div></td>
-    <td><?= h($v['type']) ?></td><td class="text-end"><?= (int)$v['capacity'] ?></td><td><?= h($v['licence_required']) ?></td>
-    <td class="text-end tabular-nums"><?= !empty($v['is_vendor']) ? '—' : number_format((int)$v['current_mileage']) . ' km' ?></td><td><?= !empty($v['is_vendor']) ? '—' : h($v['fuel_level']) ?></td>
-    <td><?= vehicleStatusBadge($v['status']) ?></td>
-    <td class="text-end whitespace-nowrap"><a class="btn btn-sm btn-outline" href="view_vehicle.php?id=<?= $id ?>">View</a>
-        <?php if ($v['status'] !== Vehicle::INACTIVE): ?><a class="btn btn-sm btn-outline" href="edit_vehicle.php?id=<?= $id ?>"><i class="fas fa-pen"></i><span class="hidden md:inline">Edit</span></a>
-        <form method="post" class="inline"><input type="hidden" name="action" value="deactivate"><input type="hidden" name="vehicle_id" value="<?= $id ?>">
-        <button class="btn btn-sm btn-outline btn-error" type="submit" data-confirm="<?= h($v['plate_no']) ?> will no longer be offered for requests. Its records remain." data-confirm-title="Deactivate this vehicle?" data-confirm-button="Confirm" data-confirm-tone="danger"><i class="fas fa-ban"></i><span class="hidden md:inline">Deactivate</span></button></form><?php endif; ?></td>
-</tr>
+<?php if (!$rows): ?>
+<div class="card border border-base-300 bg-base-100 p-8 text-center text-sm text-base-content/60">No record is found.</div>
+<?php else: ?>
+<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+<?php foreach ($rows as $v): $id = (int)$v['vehicle_id']; $isVendor = !empty($v['is_vendor']); ?>
+    <div class="card border border-base-300 bg-base-100 shadow-xs transition hover:border-primary/40">
+        <div class="card-body gap-3 p-4">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <a href="view_vehicle.php?id=<?= $id ?>"><?= plate($v['plate_no']) ?></a>
+                    <?php if ($isVendor): ?><span class="badge badge-warning badge-soft badge-xs">Vendor</span><?php endif; ?>
+                </div>
+                <?= vehicleStatusBadge($v['status']) ?>
+            </div>
+
+            <div>
+                <a href="view_vehicle.php?id=<?= $id ?>" class="text-base font-bold leading-snug hover:text-primary"><?= h($v['brand'] . ' ' . $v['model']) ?></a>
+                <div class="mt-0.5 text-xs text-base-content/65">
+                    <?= h($v['type']) ?> &middot; <?= (int)$v['capacity'] ?> seats &middot; Licence <?= h($v['licence_required']) ?>
+                    <?php if (!$isVendor && !empty($v['fuel_type'])): ?> &middot; <?= h($v['fuel_type']) ?><?php endif; ?>
+                </div>
+            </div>
+
+            <?php if ($isVendor): ?>
+            <div class="rounded-lg bg-base-200/60 px-3 py-2 text-xs text-base-content/75">
+                <span class="text-base-content/55">Vendor:</span> <strong><?= h($v['vendor_name'] ?: '-') ?></strong>
+            </div>
+            <?php else: ?>
+            <div class="grid grid-cols-2 gap-2 rounded-lg bg-base-200/60 p-2.5 text-xs">
+                <div>
+                    <div class="text-base-content/55">Mileage</div>
+                    <div class="mt-0.5 font-semibold tabular-nums"><?= number_format((int)$v['current_mileage']) ?> km</div>
+                </div>
+                <div>
+                    <div class="text-base-content/55">Fuel</div>
+                    <div class="mt-0.5 font-semibold"><?= h($v['fuel_level']) ?></div>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <div class="mt-auto flex flex-wrap items-center justify-end gap-1.5 border-t border-base-200 pt-3">
+                <a class="btn btn-sm btn-outline" href="view_vehicle.php?id=<?= $id ?>">View</a>
+                <?php if ($v['status'] !== Vehicle::INACTIVE): ?>
+                <a class="btn btn-sm btn-outline" href="edit_vehicle.php?id=<?= $id ?>"><i class="fas fa-pen"></i>Edit</a>
+                <form method="post" class="inline"><input type="hidden" name="action" value="deactivate"><input type="hidden" name="vehicle_id" value="<?= $id ?>">
+                    <button class="btn btn-sm btn-outline btn-error" type="submit" data-confirm="<?= h($v['plate_no']) ?> will no longer be offered for requests. Its records remain." data-confirm-title="Deactivate this vehicle?" data-confirm-button="Confirm" data-confirm-tone="danger"><i class="fas fa-ban"></i>Deactivate</button></form>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
 <?php endforeach; ?>
-<?php if (!$rows): ?><?= emptyRow(9) ?><?php endif; ?>
-</tbody></table></div></div>
+</div>
+<?php endif; ?>
 <?php adminPageEnd(); ?>
