@@ -640,10 +640,6 @@
     background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 40%), color-mix(in oklab, var(--color-primary) 16%, transparent), transparent 70%);
     transition: opacity .3s ease; }
   .login-bg > *:not(.login-spotlight) { position: relative; z-index: 1; }
-  .fleet-type-btn { width: 100%; text-align: start; padding: .4rem .55rem; border-radius: 8px; border: 1px solid transparent;
-    transition: background-color .15s, border-color .15s, transform .12s; cursor: pointer; }
-  .fleet-type-btn:hover { background: color-mix(in oklab, var(--color-primary) 8%, transparent); border-color: color-mix(in oklab, var(--color-primary) 25%, transparent); }
-  .fleet-type-btn.is-selected { background: color-mix(in oklab, var(--color-primary) 14%, transparent); border-color: var(--color-primary); }
 }
 
 
