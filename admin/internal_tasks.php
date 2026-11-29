@@ -19,7 +19,7 @@ $ac = new AssignmentController();
 $editId = (int)($_GET['edit'] ?? 0);
 $assignId = (int)($_GET['assign'] ?? 0);
 $errors = []; $formError = null;
-$form = ['task_type' => 'Workshop', 'task_date' => date('Y-m-d', strtotime('+1 day')), 'start_time' => '09:00', 'end_time' => '10:00', 'description' => '', 'vehicle_id' => 0, 'repeat' => 'once', 'repeat_count' => 1];
+$form = ['task_type' => 'Workshop', 'task_date' => date('Y-m-d', strtotime('+1 day')), 'start_time' => '09:00', 'end_time' => '10:00', 'description' => '', 'vehicle_id' => 0];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
@@ -157,7 +157,7 @@ if (!empty($_GET['drawer']) && $assignId) {
 if ($editId && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     $et = $tc->getTask($editId);
     if (!$et || $et['task_source'] !== Task::INTERNAL || in_array($et['status'], [Task::COMPLETED, Task::CANCELLED], true)) { setFlash('warning', 'This task can no longer be updated.'); header('Location: internal_tasks.php'); exit(); }
-    $form = ['task_type' => $et['task_type'], 'task_date' => substr($et['start_datetime'], 0, 10), 'start_time' => substr($et['start_datetime'], 11, 5), 'end_time' => substr($et['end_datetime'], 11, 5), 'description' => $et['description'], 'vehicle_id' => $et['vehicle_id'], 'repeat' => 'once', 'repeat_count' => 1];
+    $form = ['task_type' => $et['task_type'], 'task_date' => substr($et['start_datetime'], 0, 10), 'start_time' => substr($et['start_datetime'], 11, 5), 'end_time' => substr($et['end_datetime'], 11, 5), 'description' => $et['description'], 'vehicle_id' => $et['vehicle_id']];
 }
 $vehicles = (new VehicleController())->listVehicles(['status' => Vehicle::ACTIVE, 'ownership' => 'uis']);
 $fDate = isValidDate((string)($_GET['date'] ?? '')) ? $_GET['date'] : '';
@@ -242,16 +242,6 @@ endif;
                     <?php foreach ($vehicles as $v): ?><option value="<?= (int)$v['vehicle_id'] ?>" <?= (int)$form['vehicle_id'] === (int)$v['vehicle_id'] ? 'selected' : '' ?>><?= h($v['plate_no'] . ' - ' . $v['type'] . ' ' . $v['brand'] . ' ' . $v['model']) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'vehicle_id') ?></div>
             <div class="col-span-12"><label class="mb-1 block text-sm font-medium" for="description">Description</label>
                 <input class="input w-full<?= errClass($errors, 'description') ?>" id="description" name="description" maxlength="255" required value="<?= h($form['description']) ?>" placeholder="e.g. Service at Auto Service Klang, 20,000 km"><?= fieldError($errors, 'description') ?></div>
-            <?php if (!$editId): ?>
-            <div class="col-span-6"><label class="mb-1 block text-sm font-medium" for="repeat">Repeat</label>
-                <select class="select w-full" id="repeat" name="repeat">
-                    <option value="once" <?= $form['repeat'] === 'once' ? 'selected' : '' ?>>Once</option>
-                    <option value="daily" <?= $form['repeat'] === 'daily' ? 'selected' : '' ?>>Daily</option>
-                    <option value="weekly" <?= $form['repeat'] === 'weekly' ? 'selected' : '' ?>>Weekly</option>
-                </select></div>
-            <div class="col-span-6" id="repeatCountWrap"><label class="mb-1 block text-sm font-medium" for="repeat_count">Times</label>
-                <input type="number" class="input w-full" id="repeat_count" name="repeat_count" min="1" max="12" value="<?= (int)$form['repeat_count'] ?>"></div>
-            <?php endif; ?>
         </div>
         <div class="flex items-center justify-end gap-2 border-t border-base-300 bg-base-100 px-5 py-3 shrink-0">
             <?php if ($editId): ?><a class="btn btn-ghost" href="internal_tasks.php">Cancel</a><?php else: ?><button type="button" class="btn btn-ghost" data-task-close>Cancel</button><?php endif; ?>
@@ -268,17 +258,6 @@ endif;
     var tbd = document.getElementById('taskBackdrop');
     var tm = document.getElementById('taskModal');
     var openBtn = document.getElementById('openAddTaskModal');
-    var rep = document.getElementById('repeat');
-    var repWrap = document.getElementById('repeatCountWrap');
-    var repCnt = document.getElementById('repeat_count');
-
-    function syncRepeat() {
-        if (!rep || !repWrap) { return; }
-        var isOnce = rep.value === 'once';
-        repWrap.classList.toggle('opacity-50', isOnce);
-        if (repCnt) { repCnt.disabled = isOnce; }
-    }
-    if (rep) { rep.addEventListener('change', syncRepeat); syncRepeat(); }
 
     function openTaskModal() {
         if (!tbd || !tm) { return; }
