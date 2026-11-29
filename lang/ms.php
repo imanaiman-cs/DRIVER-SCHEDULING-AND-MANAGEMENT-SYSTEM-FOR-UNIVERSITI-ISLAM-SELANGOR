@@ -56,6 +56,11 @@ $exact = [
     'Your account' => 'Akaun anda',
     'Start again' => 'Mula semula',
     'At least 8 characters with letters and numbers.' => 'Sekurang-kurangnya 8 aksara dengan huruf dan nombor.',
+    'Ownership' => 'Pemilikan',
+    'Vendor' => 'Vendor',
+    'Vendor name' => 'Nama vendor',
+    'Saved vendor bus (optional)' => 'Bas vendor tersimpan (pilihan)',
+    '-- Enter manually or pick saved vendor bus --' => '-- Masukkan secara manual atau pilih bas vendor tersimpan --',
     'Internal Task' => 'Tugasan Dalaman',
     'User Account' => 'Akaun Pengguna',
     'My Task' => 'Tugasan Saya',
@@ -998,6 +1003,7 @@ $patterns = array_merge($patterns, [
     ['^Pinned: ', 'Ditanda: '],
     ['^Pinned nearby area: ', 'Kawasan berhampiran ditanda: '],
     ['^(\d+) task\(s\)$', '$1 tugasan'],
+    ['^Only (\d+) bus\(es\) left for this slot\. You may still submit — the Vehicle Section will review and arrange the remaining (\d+) bus\(es\)\.$', 'Hanya $1 bas tinggal untuk slot ini. Anda masih boleh menghantar permohonan — Seksyen Kenderaan akan menyemak dan menguruskan baki $2 bas.'],
 ]);
 
 return ['exact' => $exact, 'patterns' => $patterns];
