@@ -83,6 +83,8 @@ CREATE TABLE `vehicle` (
   `current_mileage` INT NOT NULL DEFAULT 0,
   `fuel_level` ENUM('Full','3/4','1/2','1/4','Empty') NOT NULL DEFAULT 'Full',
   `status` ENUM('Active','Under Maintenance','Inactive') NOT NULL DEFAULT 'Active',
+  `is_vendor` TINYINT NOT NULL DEFAULT 0,
+  `vendor_name` VARCHAR(150) DEFAULT NULL,
   PRIMARY KEY (`vehicle_id`),
   UNIQUE KEY `uq_vehicle_plate` (`plate_no`),
   KEY `idx_vehicle_type` (`type`,`status`),

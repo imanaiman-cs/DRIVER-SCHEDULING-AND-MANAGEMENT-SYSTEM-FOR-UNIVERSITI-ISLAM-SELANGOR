@@ -22,6 +22,11 @@ if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class=
 cardStart();
 ?>
 <form method="post" class="grid grid-cols-12 gap-4" novalidate>
+    <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="is_vendor">Ownership</label>
+        <select class="select w-full" id="is_vendor" name="is_vendor"><option value="0" <?= $sel('is_vendor', '0') ?>>UIS</option><option value="1" <?= $sel('is_vendor', '1') ?>>Vendor</option></select></div>
+    <div class="col-span-6 md:col-span-5 <?= ($_POST['is_vendor'] ?? '0') === '1' ? '' : 'hidden' ?>" id="vendorNameWrap"><label class="mb-1 block text-sm font-medium" for="vendor_name">Vendor name</label>
+        <input class="input w-full<?= errClass($errors, 'vendor_name') ?>" id="vendor_name" name="vendor_name" maxlength="150" value="<?= $v('vendor_name') ?>" placeholder="e.g. Syarikat Bas Maju"><?= fieldError($errors, 'vendor_name') ?></div>
+    <div class="col-span-12 hidden md:block" id="vendorBreak"></div>
     <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="plate_number">Plate number</label>
         <input class="input w-full uppercase<?= errClass($errors, 'plate_no') ?>" id="plate_number" name="plate_no" maxlength="15" required value="<?= $v('plate_no') ?>"><?= fieldError($errors, 'plate_no') ?></div>
     <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="vehicle_type">Vehicle type</label>
@@ -50,6 +55,18 @@ cardStart();
 document.getElementById('vehicle_type').addEventListener('change', function () {
     var m = { Car: 'D', MPV: 'D', Van: 'D', Bus: 'PSV', Lorry: 'GDL' }, l = document.getElementById('licence_required');
     if (m[this.value]) { l.value = m[this.value]; }
+});
+document.getElementById('is_vendor').addEventListener('change', function () {
+    var isV = this.value === '1';
+    document.getElementById('vendorNameWrap').classList.toggle('hidden', !isV);
+    document.getElementById('vendor_name').required = isV;
+    if (isV) {
+        var vt = document.getElementById('vehicle_type');
+        if (!vt.value) { vt.value = 'Bus'; vt.dispatchEvent(new Event('change')); }
+        var cm = document.getElementById('current_mileage'); if (!cm.value) { cm.value = '0'; }
+        var ft = document.getElementById('fuel_type'); if (!ft.value) { ft.value = 'Diesel'; }
+        var fl = document.getElementById('fuel_level'); if (!fl.value) { fl.value = 'Full'; }
+    }
 });
 </script>
 <?php cardEnd(); adminPageEnd(); ?>
