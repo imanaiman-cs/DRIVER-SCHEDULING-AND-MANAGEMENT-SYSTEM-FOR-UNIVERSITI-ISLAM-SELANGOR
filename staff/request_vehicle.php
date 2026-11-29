@@ -239,12 +239,34 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             if (on) { dest.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
         });
     }
+    function resolveItem(it, cb) {
+        if (it && it.lat != null && it.lon != null) { cb(it); return; }
+        if (!it || !it.magicKey) { cb(null); return; }
+        fetch('../api/destination_suggestions.php?magicKey=' + encodeURIComponent(it.magicKey) + '&text=' + encodeURIComponent(it.rawText || it.address || it.name), { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { cb(d && d.ok && d.lat != null ? d : null); })
+            .catch(function () { cb(null); });
+    }
     function dPick(i) {
         var it = dItems[i]; if (!it) { return; }
         dest.value = it.name.slice(0, 150);
         if (addr) { addr.value = dFilled = it.address.slice(0, 255); }
-        dMap(it);
-        dClose(); dHint.textContent = dDefault; dest.focus();
+        dClose();
+        if (it.lat != null && it.lon != null) {
+            dMap(it);
+            dHint.textContent = dDefault;
+        } else {
+            dHint.textContent = 'Loading map…';
+            resolveItem(it, function (res) {
+                if (res) {
+                    dest.value = res.name.slice(0, 150);
+                    if (addr) { addr.value = dFilled = res.address.slice(0, 255); }
+                    dMap(res);
+                }
+                dHint.textContent = dDefault;
+            });
+        }
+        dest.focus();
     }
     // Interactive map with draggable marker using Leaflet
     var mapBox = document.getElementById('destMapBox'), mapDiv = document.getElementById('destMap'), mapLink = document.getElementById('destMapLink'), pinStatus = document.getElementById('pinStatus');
@@ -399,11 +421,17 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
                 .then(function (r) { return r.json(); })
                 .then(function (d) {
                     var items = (d && d.ok && d.items) || [];
-                    if (items.length && items[0].lat && items[0].lon) {
-                        addrBtn.disabled = false;
-                        dMap(items[0]);
-                        addr.value = dFilled = items[0].address.slice(0, 255);
-                        aHint(idx === 0 ? 'Pinned: ' + items[0].name : 'Pinned nearby area: ' + items[0].name);
+                    if (items.length) {
+                        resolveItem(items[0], function (res) {
+                            if (res && res.lat != null && res.lon != null) {
+                                addrBtn.disabled = false;
+                                dMap(res);
+                                addr.value = dFilled = res.address.slice(0, 255);
+                                aHint(idx === 0 ? 'Pinned: ' + res.name : 'Pinned nearby area: ' + res.name);
+                            } else {
+                                next(idx + 1);
+                            }
+                        });
                         return;
                     }
                     next(idx + 1);
