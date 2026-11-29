@@ -640,6 +640,20 @@
   .login-bg > *:not(.login-spotlight):not(.login-canvas) { position: relative; z-index: 1; }
 }
 
+/* ---------- Assign Driver (admin/assign_driver.php): Click-to-Assign cards ---------- */
+@layer utilities {
+  .ad-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: .75rem; }
+  @media (min-width: 768px) { .ad-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ad-card { text-align: start; border-radius: 12px; padding: .85rem .95rem; border: 1.5px solid var(--color-base-300);
+    background: var(--color-base-100); cursor: pointer; transition: border-color .15s, background-color .15s, transform .12s, box-shadow .15s; }
+  .ad-card:hover { border-color: var(--color-primary); transform: translateY(-2px); box-shadow: 0 8px 20px -12px color-mix(in oklab, var(--color-primary) 50%, transparent); }
+  .ad-card.is-picked { border-color: var(--color-primary); background: color-mix(in oklab, var(--color-primary) 10%, var(--color-base-100));
+    box-shadow: 0 0 0 1px var(--color-primary); }
+  .ad-score { display: inline-flex; align-items: center; border-radius: 999px; padding: .1rem .5rem; font-size: .72rem; font-weight: 800;
+    font-variant-numeric: tabular-nums; background: color-mix(in oklab, var(--color-primary) 14%, transparent); color: var(--color-primary); }
+  [data-theme=uis] .ad-score { color: #6ee7b7; }
+}
+
 
 @media print {
   .no-print, .drawer-side, .navbar { display: none !important; }
