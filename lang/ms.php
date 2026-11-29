@@ -832,6 +832,13 @@ $exact = [
     'Type the address or destination first.' => 'Taip alamat atau destinasi terlebih dahulu.',
     'Could not pin this address on OpenStreetMap. You can still submit the request.' => 'Tidak dapat menanda alamat ini di peta. Anda masih boleh menghantar permohonan.',
     'Map lookup is not available right now. You can still submit the request.' => 'Carian peta tidak tersedia buat masa ini. Anda masih boleh menghantar permohonan.',
+
+    // ---- driver schedule timeline ----
+    'Day' => 'Hari',
+    'Show 12:00 AM – 08:00 AM' => 'Tunjuk 12:00 PG – 08:00 PG',
+    'View hourly timeline' => 'Lihat garis masa mengikut jam',
+    'No task in this time range' => 'Tiada tugasan dalam julat masa ini',
+    'Pending' => 'Menunggu',
 ];
 
 // role names inside longer texts ("Requests this month · Head of Admin")
@@ -959,6 +966,7 @@ $patterns = array_merge($patterns, [
     ['^(\d+) suggestion\(s\)\. Use the arrow keys, then Enter\.$', '$1 cadangan. Guna kekunci anak panah, kemudian Enter.'],
     ['^Pinned: ', 'Ditanda: '],
     ['^Pinned nearby area: ', 'Kawasan berhampiran ditanda: '],
+    ['^(\d+) task\(s\)$', '$1 tugasan'],
 ]);
 
 return ['exact' => $exact, 'patterns' => $patterns];
