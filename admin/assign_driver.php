@@ -74,8 +74,8 @@ pageHeader('Assign request #' . $id, 'user-plus', $r['vehicle_type'] . ' x ' . $
     '<a class="btn btn-ghost" href="assign_driver.php"><i class="fas fa-arrow-left"></i>Back</a><a class="btn btn-outline" href="../staff/request.php?id=' . $id . '">Request details</a>');
 if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="alert alert-soft alert-warning mb-5"><i class="fas fa-rotate-left"></i><span>' . h($returned) . '</span></div>'; }
 ?>
-<div class="grid grid-cols-12 gap-5">
-<div class="col-span-12 xl:col-span-4">
+<div class="grid grid-cols-12 gap-5 items-start">
+<div class="col-span-12 xl:col-span-4 xl:sticky xl:top-4 space-y-4">
 <?php cardStart('Request', 'file-lines'); ?>
 <dl>
     <?= dlRow('Requester', h($r['requester_name']) . '<div class="text-xs text-base-content/60">' . h($r['department_name']) . ' &middot; ' . h($r['requester_phone']) . '</div>') ?>
@@ -95,9 +95,35 @@ if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="
 <p class="mt-2 text-xs text-base-content/60">Outbound task <?= h(fmtPeriod($win['Outbound'][0], $win['Outbound'][1])) ?>; return task <?= h(fmtPeriod($win['Return'][0], $win['Return'][1])) ?>. The driver is free between them. Increase the duration for a long-distance trip.</p>
 <?php endif; ?>
 <?php cardEnd(); ?>
+
+<?php if ($units || $selfDrive): ?>
+<?php cardStart('Assignment summary', 'clipboard-check'); ?>
+    <div id="assignSummary" class="space-y-2 text-xs mb-4">
+        <?php if ($selfDrive): ?>
+            <div class="text-base-content/75">Self Drive: requester drives the lorry.</div>
+        <?php else: $sn = 0; foreach ($units as $u): $rid = (int)$u['reservation_id']; $sn++; ?>
+            <div class="rounded-lg border border-base-300 bg-base-200/50 p-2.5 space-y-1" data-sum-unit="<?= $rid ?>">
+                <div class="font-bold">Unit <?= $sn ?>: <?= h($u['vehicle_type']) ?><?= $u['is_vendor'] ? ' (Vendor)' : '' ?></div>
+                <?php if ($u['is_vendor']): ?>
+                <div class="text-base-content/70">Vendor: <span data-sum-vname="<?= $rid ?>">—</span> (<span data-sum-vplate="<?= $rid ?>">—</span>)</div>
+                <?php else: ?>
+                <div class="text-base-content/70">Vehicle: <strong data-sum-veh="<?= $rid ?>">—</strong></div>
+                <div class="text-base-content/70">Outbound: <strong data-sum-out="<?= $rid ?>">Not selected</strong></div>
+                <div class="text-base-content/70">Return: <strong data-sum-ret="<?= $rid ?>">Not selected</strong></div>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; endif; ?>
+    </div>
+    <div class="flex gap-2">
+        <button class="btn btn-primary flex-1" type="submit" form="assignPlanForm"><i class="fas fa-paper-plane"></i>Submit</button>
+        <a class="btn btn-ghost" href="assign_driver.php">Cancel</a>
+    </div>
+<?php cardEnd(); ?>
+<?php endif; ?>
 </div>
+
 <div class="col-span-12 xl:col-span-8">
-<form method="post" data-outside-check novalidate>
+<form method="post" id="assignPlanForm" data-outside-check novalidate>
     <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="task_hours" value="<?= h($hours) ?>">
     <?php if ($personal): ?>
     <?php cardStart('Distance and charge (Personal)', 'calculator'); ?>
@@ -113,14 +139,14 @@ if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="
 
     <?php if ($selfDrive): ?>
         <div class="alert alert-soft alert-info mb-5"><i class="fas fa-circle-info"></i><span>Self Drive: the requester drives the lorry. No driver is assigned. Confirm the distance and the charge, then Submit to send the request to the Head of Admin.</span></div>
-    <?php else: $n = 0; foreach ($units as $u): $rid = (int)$u['reservation_id']; $n++; ?>
+    <?php else: $n = 0; $uisUnits = []; foreach ($units as $u): $rid = (int)$u['reservation_id']; $n++; ?>
         <?php if ($u['is_vendor']): $savedVendors = Vehicle::findVendors('Bus'); ?>
             <?php cardStart('Unit ' . $n . ': vendor bus', 'bus'); ?>
             <p class="mb-3 text-sm text-base-content/65">Not enough UIS buses were left, so this bus is hired from a vendor. The vendor provides the driver. Select a saved vendor bus or enter the details.</p>
             <?php if ($savedVendors): ?>
             <div class="mb-3">
                 <label class="mb-1 block text-sm font-medium" for="sv<?= $rid ?>">Saved vendor bus (optional)</label>
-                <select class="select w-full" id="sv<?= $rid ?>" onchange="var o=this.options[this.selectedIndex];if(o.value){document.getElementById('vn<?= $rid ?>').value=o.dataset.vn;document.getElementById('vp<?= $rid ?>').value=o.dataset.vp;}">
+                <select class="select w-full" id="sv<?= $rid ?>" onchange="var o=this.options[this.selectedIndex];if(o.value){var vn=document.getElementById('vn<?= $rid ?>'),vp=document.getElementById('vp<?= $rid ?>');vn.value=o.dataset.vn;vp.value=o.dataset.vp;vn.dispatchEvent(new Event('input'));vp.dispatchEvent(new Event('input'));}">
                     <option value="">-- Enter manually or pick saved vendor bus --</option>
                     <?php foreach ($savedVendors as $sv): ?>
                     <option value="<?= (int)$sv['vehicle_id'] ?>" data-vn="<?= h($sv['vendor_name'] ?? '') ?>" data-vp="<?= h($sv['plate_no']) ?>"><?= h(($sv['vendor_name'] ?: 'Vendor') . ' · ' . $sv['plate_no'] . ' (' . $sv['brand'] . ' ' . $sv['model'] . ', ' . $sv['capacity'] . ' seats)') ?></option>
@@ -129,16 +155,16 @@ if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="
             </div>
             <?php endif; ?>
             <div class="grid grid-cols-2 gap-3">
-                <div><label class="mb-1 block text-sm font-medium" for="vn<?= $rid ?>">Vendor name</label><input class="input w-full" id="vn<?= $rid ?>" name="plan[<?= $rid ?>][vendor_name]" maxlength="150" required></div>
-                <div><label class="mb-1 block text-sm font-medium" for="vp<?= $rid ?>">Bus plate number</label><input class="input w-full uppercase" id="vp<?= $rid ?>" name="plan[<?= $rid ?>][vendor_plate_no]" maxlength="15" required></div>
+                <div><label class="mb-1 block text-sm font-medium" for="vn<?= $rid ?>">Vendor name</label><input class="input w-full" id="vn<?= $rid ?>" name="plan[<?= $rid ?>][vendor_name]" maxlength="150" required data-vname-for="<?= $rid ?>"></div>
+                <div><label class="mb-1 block text-sm font-medium" for="vp<?= $rid ?>">Bus plate number</label><input class="input w-full uppercase" id="vp<?= $rid ?>" name="plan[<?= $rid ?>][vendor_plate_no]" maxlength="15" required data-vplate-for="<?= $rid ?>"></div>
             </div>
             <?php cardEnd(); ?>
-        <?php else: $free = (new VehicleController())->freeForReservation($u); ?>
+        <?php else: $uisUnits[] = ['rid' => $rid, 'num' => $n, 'type' => $u['vehicle_type']]; $free = (new VehicleController())->freeForReservation($u); ?>
             <?php cardStart('Unit ' . $n . ': ' . $u['vehicle_type'], 'car-side'); ?>
             <div class="grid grid-cols-12 gap-4">
                 <div class="col-span-12">
                     <label class="mb-1 block text-sm font-medium" for="v<?= $rid ?>">Vehicle</label>
-                    <select class="select w-full" id="v<?= $rid ?>" name="plan[<?= $rid ?>][vehicle_id]" required>
+                    <select class="select w-full" id="v<?= $rid ?>" name="plan[<?= $rid ?>][vehicle_id]" data-veh-for="<?= $rid ?>" required>
                         <option value="">Select the vehicle</option>
                         <?php foreach ($free as $i => $fv): ?><option value="<?= (int)$fv['vehicle_id'] ?>" <?= ((int)$u['vehicle_id'] === (int)$fv['vehicle_id'] || (!$u['vehicle_id'] && $i === $n - 1)) ? 'selected' : '' ?>><?= h($fv['plate_no'] . ' ' . $fv['brand'] . ' ' . $fv['model'] . ' (' . $fv['capacity'] . ' seats, ' . number_format((int)$fv['current_mileage']) . ' km, fuel ' . $fv['fuel_level'] . ')') ?></option><?php endforeach; ?>
                     </select>
@@ -146,33 +172,183 @@ if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="
                 </div>
                 <div class="col-span-12 md:col-span-6">
                     <label class="mb-1 block text-sm font-medium" for="o<?= $rid ?>">Outbound trip driver</label>
-                    <select class="select w-full" id="o<?= $rid ?>" name="plan[<?= $rid ?>][outbound]" required><?= driverOptionsHtml($recOut) ?></select>
+                    <select class="select w-full" id="o<?= $rid ?>" name="plan[<?= $rid ?>][outbound]" data-out-for="<?= $rid ?>" required><?= driverOptionsHtml($recOut) ?></select>
                     <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox checkbox-sm" name="same[<?= $rid ?>]" value="1" data-same="<?= $rid ?>">Same Driver for Return Trip</label>
                 </div>
                 <div class="col-span-12 md:col-span-6" data-ret="<?= $rid ?>">
                     <label class="mb-1 block text-sm font-medium" for="r<?= $rid ?>">Return trip driver</label>
-                    <select class="select w-full" id="r<?= $rid ?>" name="plan[<?= $rid ?>][return]"><?= driverOptionsHtml($recRet) ?></select>
+                    <select class="select w-full" id="r<?= $rid ?>" name="plan[<?= $rid ?>][return]" data-ret-for="<?= $rid ?>"><?= driverOptionsHtml($recRet) ?></select>
                 </div>
             </div>
             <?php cardEnd(); ?>
         <?php endif; ?>
     <?php endforeach; endif; ?>
-    <?php if (!$selfDrive && $recOut): ?>
-    <?php cardStart('Recommended drivers (licence ' . $licence . ')', 'ranking-star'); ?>
-        <details open><summary class="cursor-pointer text-sm font-medium">Outbound task</summary><div class="mt-2"><?= recommendationTableHtml($recOut) ?></div></details>
-        <details class="mt-2"><summary class="cursor-pointer text-sm font-medium">Return task</summary><div class="mt-2"><?= recommendationTableHtml($recRet) ?></div></details>
-        <p class="mt-2 text-xs text-base-content/60">Ranking: tasks this month <?= h(setting('W_TASKS') * 100) ?>%, weekend tasks <?= h(setting('W_WEEKEND') * 100) ?>%, experience <?= h(setting('W_EXPERIENCE') * 100) ?>%. The recommendation supports your decision; you make the final choice.</p>
+
+    <?php if (!$selfDrive && $recOut && !empty($uisUnits)):
+        $renderPickPanel = function (string $tripKey, array $rec) {
+            $ranked = $rec['ranked'] ?? [];
+            if (!$ranked) {
+                return '<div class="alert alert-soft alert-warning text-sm"><i class="fas fa-triangle-exclamation"></i><span>No suitable driver is available for this period.</span></div>';
+            }
+            $top3 = array_slice($ranked, 0, 3);
+            $rest = array_slice($ranked, 3);
+            $h = '<div class="ad-grid">';
+            foreach ($top3 as $c) {
+                $did = (int)$c['driver_id'];
+                $pct = number_format($c['score'] * 100, 0) . '%';
+                $h .= '<button type="button" class="ad-card" data-pick-trip="' . $tripKey . '" data-pick-driver="' . $did . '">'
+                    . '<div class="flex items-center justify-between gap-2">'
+                    . '<span class="text-xs font-bold text-base-content/60">#' . (int)$c['rank'] . ($c['recommended'] ? ' · Recommended' : '') . '</span>'
+                    . '<span class="ad-score">' . $pct . '</span>'
+                    . '</div>'
+                    . '<div class="mt-1.5 font-bold leading-snug">' . h($c['name']) . '</div>'
+                    . ($c['on_welfare'] ? '<div class="mt-1"><span class="badge badge-warning badge-xs">Welfare duty</span></div>' : '')
+                    . '<div class="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-base-content/65">'
+                    . '<span>' . (int)$c['tasks'] . ' tasks/mo</span>'
+                    . '<span>' . (int)$c['weekend'] . ' wknd</span>'
+                    . '<span>' . h($c['years']) . ' yrs</span>'
+                    . '</div>'
+                    . '</button>';
+            }
+            $h .= '</div>';
+            if ($rest) {
+                $h .= '<details class="mt-3"><summary class="cursor-pointer text-xs font-semibold text-primary">Show all drivers (' . count($rest) . ' more)</summary>'
+                    . '<div class="mt-2 overflow-x-auto"><table class="table table-sm"><thead><tr><th>#</th><th>Driver</th><th class="text-end">Tasks</th><th class="text-end">Wknd</th><th class="text-end">Exp</th><th class="text-end">Score</th><th></th></tr></thead><tbody>';
+                foreach ($rest as $c) {
+                    $did = (int)$c['driver_id'];
+                    $h .= '<tr><td>' . (int)$c['rank'] . '</td><td>' . h($c['name'])
+                        . ($c['on_welfare'] ? ' <span class="badge badge-warning badge-xs">Welfare duty</span>' : '')
+                        . '<div class="text-xs text-base-content/60">' . (int)$c['request'] . ' req, ' . (int)$c['internal'] . ' int, ' . (int)$c['welfare'] . ' wel</div></td>'
+                        . '<td class="text-end">' . (int)$c['tasks'] . '</td><td class="text-end">' . (int)$c['weekend'] . '</td><td class="text-end">' . h($c['years']) . ' yrs</td>'
+                        . '<td class="text-end font-semibold">' . number_format($c['score'] * 100, 0) . '%</td>'
+                        . '<td class="text-end"><button type="button" class="btn btn-xs btn-outline btn-primary" data-pick-trip="' . $tripKey . '" data-pick-driver="' . $did . '">Select</button></td></tr>';
+                }
+                $h .= '</tbody></table></div></details>';
+            }
+            if (!empty($rec['excluded'])) {
+                $h .= '<details class="mt-2 text-xs text-base-content/70"><summary class="cursor-pointer">' . count($rec['excluded']) . ' driver(s) not available</summary><ul class="ms-4 mt-1 list-disc">';
+                foreach ($rec['excluded'] as $x) { $h .= '<li>' . h($x['name']) . ': ' . h($x['reason']) . '</li>'; }
+                $h .= '</ul></details>';
+            }
+            return $h;
+        };
+    ?>
+    <?php cardStart('Click to assign driver (licence ' . $licence . ')', 'ranking-star'); ?>
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div role="tablist" class="tabs tabs-boxed bg-base-200 p-1">
+                <button type="button" role="tab" class="tab tab-sm tab-active" data-trip-tab="out">Outbound</button>
+                <button type="button" role="tab" class="tab tab-sm" data-trip-tab="ret">Return</button>
+            </div>
+            <?php if (count($uisUnits) > 1): ?>
+            <div class="flex items-center gap-2 text-xs">
+                <span class="font-semibold text-base-content/65">Assigning for:</span>
+                <select class="select select-xs" id="activeUnitSel">
+                    <?php foreach ($uisUnits as $uu): ?><option value="<?= (int)$uu['rid'] ?>">Unit <?= (int)$uu['num'] ?>: <?= h($uu['type']) ?></option><?php endforeach; ?>
+                </select>
+            </div>
+            <?php else: ?>
+            <input type="hidden" id="activeUnitSel" value="<?= (int)$uisUnits[0]['rid'] ?>">
+            <?php endif; ?>
+        </div>
+        <div id="tripPanelOut"><?= $renderPickPanel('out', $recOut) ?></div>
+        <div id="tripPanelRet" class="hidden"><?= $renderPickPanel('ret', $recRet) ?></div>
+        <p class="mt-3 text-xs text-base-content/60">Click any driver card to assign immediately. Ranking: tasks this month <?= h(setting('W_TASKS') * 100) ?>%, weekend tasks <?= h(setting('W_WEEKEND') * 100) ?>%, experience <?= h(setting('W_EXPERIENCE') * 100) ?>%.</p>
     <?php cardEnd(); ?>
     <?php endif; ?>
+
     <?php if (!$units && !$selfDrive): ?><div class="alert alert-soft alert-error mb-5"><i class="fas fa-circle-exclamation"></i><span>No vehicle is reserved for this request.</span></div><?php endif; ?>
-    <div class="flex gap-2"><button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i>Submit</button><a class="btn btn-ghost" href="assign_driver.php">Cancel</a></div>
+    <div class="flex gap-2 xl:hidden"><button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i>Submit</button><a class="btn btn-ghost" href="assign_driver.php">Cancel</a></div>
 </form>
 </div>
 </div>
 <script>
-document.querySelectorAll('[data-same]').forEach(function (cb) {
-    function sync() { var box = document.querySelector('[data-ret="' + cb.dataset.same + '"]'); box.classList.toggle('opacity-40', cb.checked); box.querySelector('select').disabled = cb.checked; }
-    cb.addEventListener('change', sync); sync();
-});
+(function () {
+    var activeUnitEl = document.getElementById('activeUnitSel');
+    function activeRid() { return activeUnitEl ? activeUnitEl.value : ''; }
+
+    function syncSummary() {
+        document.querySelectorAll('[data-sum-unit]').forEach(function (box) {
+            var rid = box.dataset.sumUnit;
+            var vSel = document.querySelector('[data-veh-for="' + rid + '"]');
+            var oSel = document.querySelector('[data-out-for="' + rid + '"]');
+            var rSel = document.querySelector('[data-ret-for="' + rid + '"]');
+            var same = document.querySelector('[data-same="' + rid + '"]');
+            var vSum = box.querySelector('[data-sum-veh="' + rid + '"]');
+            var oSum = box.querySelector('[data-sum-out="' + rid + '"]');
+            var rSum = box.querySelector('[data-sum-ret="' + rid + '"]');
+            if (vSel && vSum) {
+                var vo = vSel.options[vSel.selectedIndex];
+                vSum.textContent = (vo && vo.value) ? vo.text.split(' (')[0] : '—';
+            }
+            if (oSel && oSum) {
+                var oo = oSel.options[oSel.selectedIndex];
+                oSum.textContent = (oo && oo.value) ? oo.text.split(' (')[0] : 'Not selected';
+            }
+            if (rSum) {
+                if (same && same.checked) {
+                    rSum.textContent = oSum ? oSum.textContent + ' (Same)' : 'Same';
+                } else if (rSel) {
+                    var ro = rSel.options[rSel.selectedIndex];
+                    rSum.textContent = (ro && ro.value) ? ro.text.split(' (')[0] : 'Not selected';
+                }
+            }
+            var vn = document.querySelector('[data-vname-for="' + rid + '"]');
+            var vp = document.querySelector('[data-vplate-for="' + rid + '"]');
+            var svn = box.querySelector('[data-sum-vname="' + rid + '"]');
+            var svp = box.querySelector('[data-sum-vplate="' + rid + '"]');
+            if (vn && svn) { svn.textContent = vn.value.trim() || '—'; }
+            if (vp && svp) { svp.textContent = vp.value.trim().toUpperCase() || '—'; }
+        });
+
+        var rid = activeRid();
+        var oSel = rid ? document.querySelector('[data-out-for="' + rid + '"]') : null;
+        var rSel = rid ? document.querySelector('[data-ret-for="' + rid + '"]') : null;
+        document.querySelectorAll('[data-pick-trip]').forEach(function (btn) {
+            var isOut = btn.dataset.pickTrip === 'out';
+            var sel = isOut ? oSel : rSel;
+            btn.classList.toggle('is-picked', !!(sel && sel.value === btn.dataset.pickDriver));
+        });
+    }
+
+    document.querySelectorAll('[data-same]').forEach(function (cb) {
+        function sync() {
+            var box = document.querySelector('[data-ret="' + cb.dataset.same + '"]');
+            if (box) { box.classList.toggle('opacity-40', cb.checked); box.querySelector('select').disabled = cb.checked; }
+            syncSummary();
+        }
+        cb.addEventListener('change', sync); sync();
+    });
+
+    document.querySelectorAll('[data-veh-for], [data-out-for], [data-ret-for]').forEach(function (el) {
+        el.addEventListener('change', syncSummary);
+    });
+    document.querySelectorAll('[data-vname-for], [data-vplate-for]').forEach(function (el) {
+        el.addEventListener('input', syncSummary);
+    });
+    if (activeUnitEl) { activeUnitEl.addEventListener('change', syncSummary); }
+
+    document.querySelectorAll('[data-trip-tab]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            var t = tab.dataset.tripTab;
+            document.querySelectorAll('[data-trip-tab]').forEach(function (b) { b.classList.toggle('tab-active', b === tab); });
+            document.getElementById('tripPanelOut').classList.toggle('hidden', t !== 'out');
+            document.getElementById('tripPanelRet').classList.toggle('hidden', t !== 'ret');
+        });
+    });
+
+    document.querySelectorAll('[data-pick-trip]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var rid = activeRid();
+            if (!rid) { return; }
+            var sel = document.querySelector('[data-' + (btn.dataset.pickTrip === 'out' ? 'out' : 'ret') + '-for="' + rid + '"]');
+            if (sel) {
+                sel.value = btn.dataset.pickDriver;
+                sel.dispatchEvent(new Event('change'));
+            }
+        });
+    });
+
+    syncSummary();
+})();
 </script>
 <?php adminPageEnd(); ?>
