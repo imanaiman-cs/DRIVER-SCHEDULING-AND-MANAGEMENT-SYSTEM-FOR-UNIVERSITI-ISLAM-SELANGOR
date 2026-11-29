@@ -140,6 +140,14 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             <textarea class="textarea w-full<?= errClass($errors, 'address', 'textarea') ?>" id="address" name="address" rows="2" maxlength="255" required><?= $v('address') ?></textarea>
             <?= fieldError($errors, 'address') ?>
         </div>
+        <div class="col-span-12 hidden" id="destMapBox">
+            <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-medium"><i class="fas fa-location-dot me-1 text-primary" aria-hidden="true"></i>Location on the map</span>
+                <a class="link link-primary text-xs" id="destMapLink" href="#" target="_blank" rel="noopener">Open in Google Maps <i class="fas fa-arrow-up-right-from-square ms-0.5" aria-hidden="true"></i></a>
+            </div>
+            <iframe id="destMap" title="Map of the selected destination" class="h-64 w-full rounded-box border border-base-300 bg-base-200 md:h-72" loading="lazy" referrerpolicy="no-referrer"></iframe>
+            <div class="mt-1 text-xs text-base-content/60">Check that the pin is the right place. Map data &copy; OpenStreetMap contributors.</div>
+        </div>
         <div class="col-span-12 md:col-span-6">
             <label class="mb-1 block text-sm font-medium" for="waiting_location">Waiting location</label>
             <input class="input w-full<?= errClass($errors, 'waiting_location') ?>" id="waiting_location" name="waiting_location" maxlength="150" required value="<?= $v('waiting_location') ?>" placeholder="Where the driver picks you up, e.g. Main entrance, Block A">
@@ -225,7 +233,18 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         dest.value = it.name.slice(0, 150);
         // Replace the address when it is empty or still the one we filled in; keep it if the user edited it
         if (addr && (!addr.value.trim() || addr.value === dFilled)) { addr.value = dFilled = it.address.slice(0, 255); }
+        dMap(it);
         dClose(); dHint.textContent = dDefault; dest.focus();
+    }
+    // Map preview of the picked place (OpenStreetMap embed, no key needed)
+    var mapBox = document.getElementById('destMapBox'), mapFrame = document.getElementById('destMap'), mapLink = document.getElementById('destMapLink');
+    function dMap(it) {
+        var lat = parseFloat(it && it.lat), lon = parseFloat(it && it.lon);
+        if (!isFinite(lat) || !isFinite(lon)) { mapBox.classList.add('hidden'); return; }
+        var d = 0.006, bbox = [lon - d, lat - d, lon + d, lat + d].map(function (n) { return n.toFixed(5); }).join(',');
+        mapFrame.src = 'https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + lat.toFixed(6) + ',' + lon.toFixed(6);
+        mapLink.href = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
+        mapBox.classList.remove('hidden');
     }
     function dRender() {
         list.innerHTML = '';
@@ -258,7 +277,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             })
             .catch(function (e) { if (e.name !== 'AbortError') { dClose(); dHint.textContent = 'Suggestions are not available. Type the destination manually.'; } });
     }
-    dest.addEventListener('input', function () { clearTimeout(dTimer); dTimer = setTimeout(dLookup, 350); });
+    dest.addEventListener('input', function () { mapBox.classList.add('hidden'); clearTimeout(dTimer); dTimer = setTimeout(dLookup, 350); });
     dest.addEventListener('keydown', function (e) {
         var open = !list.classList.contains('hidden');
         if (e.key === 'ArrowDown' && open) { e.preventDefault(); dMark((dActive + 1) % dItems.length); }
