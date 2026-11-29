@@ -75,7 +75,7 @@ pageHeader('Assign request #' . $id, 'user-plus', $r['vehicle_type'] . ' x ' . $
 if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="alert alert-soft alert-warning mb-5"><i class="fas fa-rotate-left"></i><span>' . h($returned) . '</span></div>'; }
 ?>
 <div class="grid grid-cols-12 gap-5 items-start">
-<div class="col-span-12 xl:col-span-4 xl:sticky xl:top-4 space-y-4">
+<div class="col-span-12 xl:order-2 xl:col-span-4 xl:sticky xl:top-4 space-y-4">
 <?php cardStart('Request', 'file-lines'); ?>
 <dl>
     <?= dlRow('Requester', h($r['requester_name']) . '<div class="text-xs text-base-content/60">' . h($r['department_name']) . ' &middot; ' . h($r['requester_phone']) . '</div>') ?>
@@ -114,15 +114,15 @@ if ($returned && $r['status'] === Request::APPROVED_BY_HOD) { echo '<div class="
             </div>
         <?php endforeach; endif; ?>
     </div>
-    <div class="flex gap-2">
-        <button class="btn btn-primary flex-1" type="submit" form="assignPlanForm"><i class="fas fa-paper-plane"></i>Submit</button>
+    <div class="hidden xl:flex gap-2">
         <a class="btn btn-ghost" href="assign_driver.php">Cancel</a>
+        <button class="btn btn-primary flex-1" type="submit" form="assignPlanForm"><i class="fas fa-paper-plane"></i>Submit</button>
     </div>
 <?php cardEnd(); ?>
 <?php endif; ?>
 </div>
 
-<div class="col-span-12 xl:col-span-8">
+<div class="col-span-12 xl:order-1 xl:col-span-8">
 <form method="post" id="assignPlanForm" data-outside-check novalidate>
     <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="task_hours" value="<?= h($hours) ?>">
     <?php if ($personal): ?>
