@@ -106,10 +106,10 @@ if (!empty($_GET['drawer']) && $assignId) {
         </div>
         <button type="button" class="btn btn-ghost btn-sm btn-circle" data-drawer-close aria-label="Close"><i class="fas fa-xmark"></i></button>
     </div>
-    <form method="post" class="flex min-h-0 flex-1 flex-col" data-outside-check>
+    <form method="post" class="flex min-h-0 flex-1 flex-col overflow-hidden" data-outside-check>
         <input type="hidden" name="action" value="assign">
         <input type="hidden" name="task_id" value="<?= $assignId ?>">
-        <div class="flex-1 space-y-4 overflow-y-auto p-5">
+        <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5" style="max-height: calc(90vh - 10rem);">
             <?php if ($at['reject_reason']): ?>
             <div class="alert alert-soft alert-warning text-sm"><i class="fas fa-rotate-left"></i><span>Returned by the Head of Admin: <?= h($at['reject_reason']) ?></span></div>
             <?php endif; ?>
@@ -223,9 +223,9 @@ endif;
         <h2 class="text-lg font-extrabold"><i class="fas fa-<?= $editId ? 'pen' : 'plus' ?> me-2 text-primary"></i><?= $editId ? 'Edit task' : 'Add Task' ?></h2>
         <button type="button" class="btn btn-ghost btn-sm btn-circle" data-task-close aria-label="Close"><i class="fas fa-xmark"></i></button>
     </div>
-    <form method="post" class="flex min-h-0 flex-1 flex-col" id="taskForm" novalidate>
+    <form method="post" class="flex min-h-0 flex-1 flex-col overflow-hidden" id="taskForm" novalidate>
         <input type="hidden" name="action" value="save"><input type="hidden" name="task_id" value="<?= $editId ?>">
-        <div class="grid flex-1 grid-cols-12 gap-4 overflow-y-auto p-5 content-start">
+        <div class="grid min-h-0 flex-1 grid-cols-12 gap-4 overflow-y-auto p-5 content-start" style="max-height: calc(90vh - 9.5rem);">
             <?php if ($formError): ?>
             <div class="col-span-12"><div class="alert alert-soft alert-error text-sm"><i class="fas fa-circle-exclamation"></i><span><?= h($formError) ?></span></div></div>
             <?php endif; ?>
