@@ -207,7 +207,7 @@ if ($view === 'replace'):
         return e;
     }
 
-    function showPop(ev, anchor) {
+    function showPop(ev, anchor, clientX) {
         var colMap = { req: 'var(--sch-req)', int: 'var(--sch-int)', wel: 'var(--sch-wel)' };
         var typeName = { req: t('Request task'), int: t('Internal task'), wel: t('Welfare duty') };
         var badge = document.getElementById('popBadge');
@@ -235,17 +235,24 @@ if ($view === 'replace'):
         pop.classList.add('is-open');
         var pw = pop.offsetWidth || 280;
         var ph = pop.offsetHeight || 150;
-        var relX = (r.left + r.width / 2 - calR.left) / Math.max(1, calR.width);
-        var left = relX < 0.33 ? r.left : (relX > 0.67 ? r.right - pw : r.left + r.width / 2 - pw / 2);
-        left = Math.min(window.innerWidth - pw - 12, Math.max(Math.max(12, calR.left), left));
+        var x = typeof clientX === 'number' ? clientX : (r.left + r.width / 2);
+        var left = Math.min(window.innerWidth - pw - 12, Math.max(Math.max(12, calR.left), x - pw / 2));
         var top = r.bottom + 8 + ph > window.innerHeight ? Math.max(12, r.top - ph - 8) : r.bottom + 8;
         pop.style.left = left + 'px';
         pop.style.top = top + 'px';
     }
+    function movePop(clientX, anchor) {
+        if (!pop.classList.contains('is-open')) { return; }
+        var calR = document.getElementById('schCal').getBoundingClientRect();
+        var pw = pop.offsetWidth || 280;
+        var left = Math.min(window.innerWidth - pw - 12, Math.max(Math.max(12, calR.left), clientX - pw / 2));
+        pop.style.left = left + 'px';
+    }
     function hidePop() { pop.classList.remove('is-open'); }
 
     function attachPop(node, ev) {
-        node.addEventListener('mouseenter', function () { showPop(ev, node); });
+        node.addEventListener('mouseenter', function (e) { showPop(ev, node, e.clientX); });
+        node.addEventListener('mousemove', function (e) { movePop(e.clientX, node); });
         node.addEventListener('focus', function () { showPop(ev, node); });
         node.addEventListener('mouseleave', hidePop);
         node.addEventListener('blur', hidePop);
