@@ -51,10 +51,16 @@ adminPageStart('New Request');
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
 <style>
-.uis-map-pin { width: 22px; height: 22px; border-radius: 9999px; background: var(--color-primary, #065f46); border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.28); cursor: grab; position: relative; transition: transform .15s ease; }
+.uis-map-pin { width: 22px; height: 22px; border-radius: 9999px; background: var(--color-primary, #065f46); border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.35); cursor: grab; position: relative; transition: transform .15s ease; }
 .uis-map-pin:active { cursor: grabbing; transform: scale(1.15); }
-.uis-map-pin::after { content: ""; position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid var(--color-primary, #065f46); opacity: .28; pointer-events: none; }
-.maplibregl-popup-content { border-radius: 0.75rem; padding: 0.625rem 0.75rem; box-shadow: 0 10px 25px rgba(0,0,0,.12); font-family: inherit; }
+.uis-map-pin::after { content: ""; position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid var(--color-primary, #065f46); opacity: .35; pointer-events: none; }
+.maplibregl-popup-content { background: var(--color-base-100, #fff); color: var(--color-base-content, #111827); border: 1px solid var(--color-base-300, #e5e7eb); border-radius: 0.75rem; padding: 0.625rem 0.75rem; box-shadow: 0 10px 25px rgba(0,0,0,.25); font-family: inherit; }
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--color-base-100, #fff); }
+.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--color-base-100, #fff); }
+.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--color-base-100, #fff); }
+.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--color-base-100, #fff); }
+[data-theme="uis-dark"] .maplibregl-ctrl-group { background: var(--color-base-200, #1f2937); border: 1px solid var(--color-base-300, #374151); }
+[data-theme="uis-dark"] .maplibregl-ctrl-group button { filter: invert(1) hue-rotate(180deg); }
 </style>
 <?php
 pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, select a vehicle type from the vehicles still available, then fill in the trip details.');
@@ -314,6 +320,12 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             });
     }
 
+    function mapStyleUrl() {
+        return document.documentElement.getAttribute('data-theme') === 'uis-dark'
+            ? 'https://tiles.openfreemap.org/styles/dark'
+            : 'https://tiles.openfreemap.org/styles/bright';
+    }
+
     function dMap(it) {
         var lat = parseFloat(it && it.lat), lon = parseFloat(it && it.lon);
         if (!isFinite(lat) || !isFinite(lon)) { mapBox.classList.add('hidden'); return; }
@@ -326,13 +338,19 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             if (!mlMap) {
                 mlMap = new maplibregl.Map({
                     container: 'destMap',
-                    style: 'https://tiles.openfreemap.org/styles/liberty',
+                    style: mapStyleUrl(),
                     center: [lon, lat],
                     zoom: 15.5,
                     attributionControl: false
                 });
                 mlMap.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
                 mlMap.scrollZoom.disable();
+
+                if (window.MutationObserver) {
+                    new MutationObserver(function () {
+                        if (mlMap) { mlMap.setStyle(mapStyleUrl()); }
+                    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+                }
 
                 var pinEl = document.createElement('div');
                 pinEl.className = 'uis-map-pin';
