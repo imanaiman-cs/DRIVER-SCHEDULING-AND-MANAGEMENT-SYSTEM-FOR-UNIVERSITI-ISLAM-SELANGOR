@@ -52,7 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link href="assets/css/app.css?v=<?= @filemtime(__DIR__ . '/assets/css/app.css') ?>" rel="stylesheet">
     <?php uisThemeHead(); ?>
 </head>
-<body class="uis-page flex min-h-screen flex-col">
+<body class="uis-page login-bg flex min-h-screen flex-col">
+    <div class="login-spotlight" id="loginSpotlight" aria-hidden="true"></div>
 
     <div class="flex justify-end gap-2 px-4 pt-4">
         <?= uisLangSwitch() ?>
@@ -140,6 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="mt-0.5 truncate text-sm font-bold tabular-nums" id="fleetWeekLabel">—</div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" class="btn btn-xs btn-ghost hidden" id="fleetToday" aria-label="Today">Today</button>
                     <button type="button" class="btn btn-xs btn-square btn-outline" id="fleetPrev" aria-label="Previous week"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
                     <button type="button" class="btn btn-xs btn-square btn-outline" id="fleetNext" aria-label="Next week"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
                 </div>
@@ -161,10 +163,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <span>No active vehicles in fleet.</span>
                 </div>
 
-                <div id="fleetData" class="hidden space-y-4">
-                    <div class="rounded-lg border border-primary/25 bg-primary/10 px-4 py-3 text-center">
+                <div id="fleetData" class="hidden space-y-3.5">
+                    <div class="rounded-lg border border-primary/25 bg-primary/10 px-4 py-3 text-center transition-colors">
                         <div class="text-3xl font-extrabold leading-none tabular-nums text-primary" id="fleetAvailable">0</div>
-                        <div class="mt-1 text-xs font-bold uppercase tracking-wider text-base-content/80">Available</div>
+                        <div class="mt-1 text-xs font-bold uppercase tracking-wider text-base-content/80" id="fleetHeroLabel">Available</div>
                         <div class="mt-2 flex items-center justify-center gap-3 text-[11px] tabular-nums text-base-content/65">
                             <span><strong class="text-base-content" id="fleetTotal">0</strong> <span>active</span></span>
                             <span aria-hidden="true">&middot;</span>
@@ -172,13 +174,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     </div>
 
-                    <div id="fleetByType" class="space-y-2.5"></div>
+                    <div id="fleetByType" class="space-y-1"></div>
                 </div>
             </div>
 
             <div class="flex items-center justify-between border-t border-base-300 bg-base-200 px-5 py-2.5 text-[11px] text-base-content/60">
                 <span>Auto-refreshes every 30s</span>
-                <span class="tabular-nums" id="fleetUpdated"></span>
+                <div class="flex items-center gap-2">
+                    <span class="tabular-nums" id="fleetUpdated"></span>
+                    <button type="button" class="btn btn-ghost btn-xs btn-square" id="fleetRefresh" aria-label="Refresh" title="Refresh"><i class="fas fa-rotate-right text-[10px]" id="fleetRefreshIcon" aria-hidden="true"></i></button>
+                </div>
             </div>
         </aside>
         </div>
@@ -191,6 +196,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <script>
     (function () {
         'use strict';
+
+        /* Interactive background spotlight */
+        const spot = document.getElementById('loginSpotlight');
+        if (spot && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            window.addEventListener('mousemove', function (e) {
+                spot.style.setProperty('--mx', e.clientX + 'px');
+                spot.style.setProperty('--my', e.clientY + 'px');
+            }, { passive: true });
+        }
 
         /* Password show/hide */
         const toggleBtn  = document.getElementById('togglePassword');
@@ -227,8 +241,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         /* Live weekly vehicle availability summary */
         let currentWeek = '';
+        let defaultWeek = '';
         let prevWeek = '';
         let nextWeek = '';
+        let selectedType = '';
+        let lastData = null;
         const t = (s) => (window.uisT ? window.uisT(s) : s);
 
         const elLoading   = document.getElementById('fleetLoading');
@@ -237,13 +254,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         const elData      = document.getElementById('fleetData');
         const elWeekLbl   = document.getElementById('fleetWeekLabel');
         const elAvail     = document.getElementById('fleetAvailable');
+        const elHeroLbl   = document.getElementById('fleetHeroLabel');
         const elTotal     = document.getElementById('fleetTotal');
         const elSched     = document.getElementById('fleetScheduled');
         const elByType    = document.getElementById('fleetByType');
         const elUpdated   = document.getElementById('fleetUpdated');
+        const btnToday    = document.getElementById('fleetToday');
         const btnPrev     = document.getElementById('fleetPrev');
         const btnNext     = document.getElementById('fleetNext');
         const btnRetry    = document.getElementById('fleetRetry');
+        const btnRefresh  = document.getElementById('fleetRefresh');
+        const iconRefresh = document.getElementById('fleetRefreshIcon');
 
         function setState(state) {
             elLoading.classList.toggle('hidden', state !== 'loading');
@@ -252,27 +273,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             elData.classList.toggle('hidden', state !== 'data');
         }
 
+        function updateHero(d) {
+            const focus = selectedType ? (d.by_type || []).find(function (x) { return x.type === selectedType; }) : null;
+            if (focus) {
+                elAvail.textContent = focus.available;
+                elHeroLbl.textContent = t(focus.type) + ' ' + t('Available');
+                elTotal.textContent = focus.total;
+                elSched.textContent = focus.scheduled;
+            } else {
+                elAvail.textContent = d.available_vehicles;
+                elHeroLbl.textContent = t('Available');
+                elTotal.textContent = d.total_vehicles;
+                elSched.textContent = d.scheduled_vehicles;
+            }
+        }
+
         function renderSummary(d) {
+            lastData = d;
+            if (!defaultWeek) { defaultWeek = d.week_monday; }
             currentWeek = d.week_monday;
             prevWeek = d.prev_week;
             nextWeek = d.next_week;
             elWeekLbl.textContent = d.week_label;
             elUpdated.textContent = d.updated_at || '';
+            btnToday.classList.toggle('hidden', currentWeek === defaultWeek);
 
             if (!d.total_vehicles) {
                 setState('empty');
                 return;
             }
 
-            elAvail.textContent = d.available_vehicles;
-            elTotal.textContent = d.total_vehicles;
-            elSched.textContent = d.scheduled_vehicles;
+            updateHero(d);
 
             elByType.innerHTML = '';
             (d.by_type || []).forEach(function (item) {
                 const pct = item.total > 0 ? Math.round((item.available / item.total) * 100) : 0;
-                const row = document.createElement('div');
-                row.className = 'space-y-1';
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'fleet-type-btn space-y-1' + (selectedType === item.type ? ' is-selected' : '');
+                row.setAttribute('aria-pressed', selectedType === item.type ? 'true' : 'false');
 
                 const top = document.createElement('div');
                 top.className = 'flex items-center justify-between text-xs';
@@ -288,12 +327,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 const bar = document.createElement('div');
                 bar.className = 'h-1.5 w-full overflow-hidden rounded-full bg-base-200';
                 const fill = document.createElement('div');
-                fill.className = 'h-full rounded-full ' + (item.available > 0 ? 'bg-primary' : 'bg-warning');
+                fill.className = 'h-full rounded-full transition-all duration-500 ' + (item.available > 0 ? 'bg-primary' : 'bg-warning');
                 fill.style.width = pct + '%';
                 bar.appendChild(fill);
 
                 row.appendChild(top);
                 row.appendChild(bar);
+                row.addEventListener('click', function () {
+                    selectedType = selectedType === item.type ? '' : item.type;
+                    renderSummary(lastData);
+                });
                 elByType.appendChild(row);
             });
 
@@ -302,6 +345,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         async function loadSummary(week, showSpinner) {
             if (showSpinner) { setState('loading'); }
+            iconRefresh.classList.add('fa-spin');
             try {
                 const qs = week ? '?week=' + encodeURIComponent(week) : '';
                 const res = await fetch('api/weekly_vehicle_summary.php' + qs, { cache: 'no-store' });
@@ -311,12 +355,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 renderSummary(data);
             } catch (err) {
                 setState('error');
+            } finally {
+                iconRefresh.classList.remove('fa-spin');
             }
         }
 
+        btnToday.addEventListener('click', function () { loadSummary('', true); });
         btnPrev.addEventListener('click', function () { if (prevWeek) { loadSummary(prevWeek, true); } });
         btnNext.addEventListener('click', function () { if (nextWeek) { loadSummary(nextWeek, true); } });
         btnRetry.addEventListener('click', function () { loadSummary(currentWeek, true); });
+        btnRefresh.addEventListener('click', function () { loadSummary(currentWeek, false); });
 
         loadSummary('', true);
         setInterval(function () { loadSummary(currentWeek, false); }, 30000);
