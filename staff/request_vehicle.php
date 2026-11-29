@@ -136,8 +136,12 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             <?= fieldError($errors, 'destination') ?>
         </div>
         <div class="col-span-12 md:col-span-7">
-            <label class="mb-1 block text-sm font-medium" for="address">Full address of the destination</label>
+            <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <label class="text-sm font-medium" for="address">Full address of the destination</label>
+                <button type="button" class="btn btn-ghost btn-xs" id="addrMapBtn"><i class="fas fa-map-location-dot" aria-hidden="true"></i>Find on map</button>
+            </div>
             <textarea class="textarea w-full<?= errClass($errors, 'address', 'textarea') ?>" id="address" name="address" rows="2" maxlength="255" required><?= $v('address') ?></textarea>
+            <div class="mt-1 hidden text-xs text-base-content/60" id="addrHint" aria-live="polite"></div>
             <?= fieldError($errors, 'address') ?>
         </div>
         <div class="col-span-12 hidden" id="destMapBox">
@@ -286,6 +290,53 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         else if (e.key === 'Escape' && open) { e.preventDefault(); dClose(); }
     });
     dest.addEventListener('blur', function () { setTimeout(dClose, 120); });
+
+    // "Find on map" for manually typed addresses when the destination name was not in the suggestions.
+    // Tries the full address first, then progressively broader comma-separated parts (street/area/town).
+    var addrBtn = document.getElementById('addrMapBtn'), addrHint = document.getElementById('addrHint');
+    function aHint(msg) { addrHint.textContent = msg; addrHint.classList.toggle('hidden', !msg); }
+    function aQueries() {
+        var raw = (addr.value.trim() || dest.value.trim()).replace(/\s+/g, ' ');
+        if (raw.length < 3) { return []; }
+        var parts = raw.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+        var out = [raw];
+        for (var i = 1; i < parts.length; i++) {
+            var sub = parts.slice(i).join(', ');
+            if (sub.length >= 3 && out.indexOf(sub) < 0) { out.push(sub); }
+        }
+        return out.slice(0, 4);
+    }
+    function aFind() {
+        var qs = aQueries();
+        if (!qs.length) { aHint('Type the address or destination first.'); return; }
+        addrBtn.disabled = true;
+        aHint('Locating on map…');
+        (function next(idx) {
+            if (idx >= qs.length) {
+                addrBtn.disabled = false;
+                aHint('Could not pin this address on OpenStreetMap. You can still submit the request.');
+                return;
+            }
+            fetch('../api/destination_suggestions.php?q=' + encodeURIComponent(qs[idx]), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    var items = (d && d.ok && d.items) || [];
+                    if (items.length && items[0].lat && items[0].lon) {
+                        addrBtn.disabled = false;
+                        dMap(items[0]);
+                        aHint(idx === 0 ? 'Pinned: ' + items[0].name : 'Pinned nearby area: ' + items[0].name);
+                        return;
+                    }
+                    next(idx + 1);
+                })
+                .catch(function () {
+                    addrBtn.disabled = false;
+                    aHint('Map lookup is not available right now. You can still submit the request.');
+                });
+        })(0);
+    }
+    addrBtn.addEventListener('click', aFind);
+    addr.addEventListener('input', function () { aHint(''); });
 })();
 </script>
 <?php endif; ?>
