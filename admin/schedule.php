@@ -231,11 +231,14 @@ if ($view === 'replace'):
         else { destRow.style.display = 'none'; }
 
         var r = anchor.getBoundingClientRect();
+        var calR = document.getElementById('schCal').getBoundingClientRect();
         pop.classList.add('is-open');
         var pw = pop.offsetWidth || 280;
         var ph = pop.offsetHeight || 150;
-        var left = r.right + 10 + pw <= window.innerWidth ? r.right + 10 : Math.max(12, r.left - pw - 10);
-        var top = Math.min(window.innerHeight - ph - 12, Math.max(12, r.top));
+        var relX = (r.left + r.width / 2 - calR.left) / Math.max(1, calR.width);
+        var left = relX < 0.33 ? r.left : (relX > 0.67 ? r.right - pw : r.left + r.width / 2 - pw / 2);
+        left = Math.min(window.innerWidth - pw - 12, Math.max(Math.max(12, calR.left), left));
+        var top = r.bottom + 8 + ph > window.innerHeight ? Math.max(12, r.top - ph - 8) : r.bottom + 8;
         pop.style.left = left + 'px';
         pop.style.top = top + 'px';
     }
@@ -283,7 +286,7 @@ if ($view === 'replace'):
         var startMin = startH * 60;
         var endMin = endH * 60;
         var totalMin = endMin - startMin;
-        var pxPerHour = 34;
+        var pxPerHour = 40;
         var bodyHeight = (endH - startH) * pxPerHour;
 
         earlyBtn.setAttribute('aria-pressed', showEarly ? 'true' : 'false');
