@@ -39,7 +39,6 @@ $rs = new RecommendationService();
 
 adminPageStart('Welfare Duty');
 pageHeader('Welfare Duty', 'moon', '24-hour standby duty with a car or van, from 12:00 am each day. Welfare duty is counted in each driver\'s task count, so it rotates among drivers.');
-?>
 $todayStr = date('Y-m-d');
 $initials = function (string $name): string {
     $parts = preg_split('/\s+/', trim($name)) ?: [];
