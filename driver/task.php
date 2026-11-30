@@ -82,9 +82,10 @@ pageHeader(taskTypeLabel($t), 'route', fmtPeriod($t['start_datetime'], $t['end_d
 if ($pendingChange) { echo '<div class="alert alert-soft alert-warning mb-5"><i class="fas fa-hourglass-half"></i><span>You asked to be removed from this task. Waiting for the Head of Admin.</span></div>'; }
 if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class="fas fa-circle-exclamation"></i><span>' . h($formError) . '</span></div>'; }
 ?>
+<?php $hasMap = $t['task_source'] === Task::REQUEST;   // details and map side by side, the same height on large screens ?>
 <div class="grid grid-cols-12 gap-5">
 <div class="col-span-12 lg:col-span-6">
-<?php cardStart('Task details', 'circle-info'); ?>
+<?php cardStart('Task details', 'circle-info', $hasMap ? 'lg:h-full lg:mb-0' : ''); ?>
 <dl>
     <?= dlRow('Status', taskStatusBadge($t['status'])) ?>
     <?= dlRow('Date and time', h(fmtPeriod($t['start_datetime'], $t['end_datetime']))) ?>
@@ -116,12 +117,12 @@ if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class=
 </dl>
 <?php cardEnd(); ?>
 </div>
+<?php if ($hasMap): ?>
 <div class="col-span-12 lg:col-span-6">
-<?php if ($t['task_source'] === Task::REQUEST): ?>
-<?php cardStart('Destination on the map', 'location-dot'); ?>
+<?php cardStart('Destination on the map', 'location-dot', 'lg:h-full lg:mb-0'); ?>
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
-    <div id="taskMap" class="relative z-0 grid h-64 w-full place-items-center overflow-hidden rounded-xl border border-base-300 bg-base-200 md:h-80 lg:h-[22rem]"
+    <div id="taskMap" class="relative z-0 grid h-64 w-full place-items-center overflow-hidden rounded-xl border border-base-300 bg-base-200 md:h-80 lg:h-auto lg:min-h-80 lg:flex-1"
          data-lat="<?= $point ? h(sprintf('%.6F', $point['lat'])) : '' ?>" data-lng="<?= $point ? h(sprintf('%.6F', $point['lng'])) : '' ?>"
          data-name="<?= h($t['destination']) ?>" data-address="<?= h($t['address']) ?>"
          role="img" aria-label="Map of <?= h($t['destination']) ?>">
@@ -137,7 +138,7 @@ if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class=
         if (!el) { return; }
         var t = window.uisT || function (s) { return s; };
         function fail(msg) {
-            el.classList.remove('h-64', 'md:h-80', 'lg:h-[22rem]'); el.classList.add('h-auto', 'py-6');
+            el.classList.remove('h-64', 'md:h-80', 'lg:min-h-80', 'lg:flex-1'); el.classList.add('h-auto', 'py-6');
             status.innerHTML = '<i class="fas fa-map-location-dot text-base-content/40"></i><span></span>';
             status.lastChild.textContent = msg;
         }
@@ -175,8 +176,9 @@ if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class=
     })();
     </script>
 <?php cardEnd(); ?>
+</div>
 <?php endif; ?>
-<div id="report">
+<div class="col-span-12<?= $hasMap ? '' : ' lg:col-span-6' ?>" id="report">
 <?php if ($creating || $editing): ?>
     <?php cardStart($editing ? 'Update Report' : 'Create Report', 'clipboard-check'); ?>
     <form method="post" enctype="multipart/form-data" class="grid grid-cols-2 gap-4" novalidate>
@@ -235,7 +237,6 @@ if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class=
 <?php elseif ($t['status'] === Task::APPROVED): ?>
     <div class="alert alert-soft alert-info"><i class="fas fa-circle-info"></i><span><?= strtotime($t['start_datetime']) > time() ? 'You can create the report after the departure time.' : 'Create the report after the trip.' ?></span></div>
 <?php endif; ?>
-</div>
 </div>
 </div>
 <?php adminPageEnd(); ?>
