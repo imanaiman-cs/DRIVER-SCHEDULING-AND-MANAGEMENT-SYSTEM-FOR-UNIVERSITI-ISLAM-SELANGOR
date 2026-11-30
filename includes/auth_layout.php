@@ -45,7 +45,7 @@ function authPageEnd(): void
             <div class="border-t border-base-300 bg-base-200 px-6 py-3.5 text-center text-sm"><a class="link link-primary" href="login.php"><i class="fas fa-arrow-left me-1"></i>Back to Sign In</a></div>
         </div>
     </main>
-    <footer class="pb-6 text-center text-xs text-base-content/65">&copy; <?= date('Y') ?> Universiti Islam Selangor. All rights reserved.</footer>
+    <footer class="pb-6 text-center text-xs"><span class="login-footer">&copy; <?= date('Y') ?> Universiti Islam Selangor. All rights reserved.</span></footer>
     <script src="assets/js/ui.js"></script>
     <script src="assets/js/login-bg.js"></script>
 </body>
