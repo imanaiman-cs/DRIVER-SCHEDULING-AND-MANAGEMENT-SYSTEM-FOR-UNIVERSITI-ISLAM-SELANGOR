@@ -27,8 +27,12 @@ echo '<div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">'
 echo '<section class="dash-card mb-6"><h2><span><i class="fas fa-route"></i>My next tasks</span><a href="tasks.php">See all</a></h2>';
 if (!$next) { echo dashEmpty('No task is assigned.', 'mug-hot'); }
 foreach ($next as $t) {
-    echo '<a class="dash-row" href="task.php?id=' . (int)$t['task_id'] . '"><span><strong>' . h(taskTypeLabel($t)) . '</strong>' . ($t['destination'] ? ' &rarr; ' . h($t['destination']) : '')
-       . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($t['start_datetime'], $t['end_datetime'])) . '</span></span><span>' . plate($t['plate_no']) . '</span></a>';
+    $sub = $t['task_source'] === Task::REQUEST
+        ? ($t['destination'] ?: '')
+        : ($t['task_source'] === Task::INTERNAL ? trim((string)$t['description'] . (!empty($t['waiting_point']) ? ' · ' . $t['waiting_point'] : '')) : '24-hour welfare standby');
+    echo '<a class="dash-row" href="task.php?id=' . (int)$t['task_id'] . '"><span><strong>' . h(taskTypeLabel($t)) . '</strong>' . ($sub ? ' &rarr; ' . h($sub) : '')
+       . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($t['start_datetime'], $t['end_datetime'])) . '</span></span>'
+       . '<span class="flex items-center gap-2 shrink-0">' . plate($t['plate_no']) . taskStatusBadge($t['status']) . '</span></a>';
 }
 echo '</section><h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
 dashMyRequestsSection($me);
