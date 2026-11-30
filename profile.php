@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
     $ac = new AccountController();
     if ($act === 'profile') {
-        $res = $ac->updateProfile($uid, $_POST);
+        $res = $ac->updateProfile($uid, $_POST, $_FILES['photo'] ?? null);
         if ($res['ok']) { redirectWithResult($res, 'profile.php'); }
         $errors = $res['errors'] ?? [];
         $editing = true;
@@ -69,8 +69,14 @@ pageHeader('My Profile', 'user', 'Your account details. The staff ID, UIS email,
             </dl>
             <div class="mt-3"><a class="btn btn-primary btn-sm" href="profile.php?edit=1"><i class="fas fa-pen"></i>Edit</a></div>
         <?php else: ?>
-            <form method="post" class="grid grid-cols-2 gap-4" novalidate>
+            <form method="post" enctype="multipart/form-data" class="grid grid-cols-2 gap-4" novalidate>
                 <input type="hidden" name="action" value="profile">
+                <div class="col-span-2">
+                    <label class="mb-1 block text-sm font-medium" for="photo">Profile picture <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
+                    <input type="file" class="file-input w-full<?= errClass($errors, 'photo', 'file-input') ?>" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
+                    <?= fieldError($errors, 'photo') ?>
+                    <div class="mt-1 text-xs text-base-content/60">JPG, PNG or WebP, max 2 MB.</div>
+                </div>
                 <div class="col-span-2">
                     <label class="mb-1 block text-sm font-medium" for="full_name">Name</label>
                     <input class="input w-full<?= errClass($errors, 'name') ?>" id="full_name" name="name" maxlength="150" required value="<?= $val('name') ?>">
@@ -86,7 +92,7 @@ pageHeader('My Profile', 'user', 'Your account details. The staff ID, UIS email,
                     <textarea class="textarea w-full<?= errClass($errors, 'address', 'textarea') ?>" id="address" name="address" rows="2" maxlength="255"><?= $val('address') ?></textarea>
                     <?= fieldError($errors, 'address') ?>
                 </div>
-                <div class="col-span-2 flex gap-2"><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button><a class="btn btn-ghost" href="profile.php">Cancel</a></div>
+                <div class="col-span-2 flex justify-end gap-2"><a class="btn btn-ghost" href="profile.php">Cancel</a><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button></div>
             </form>
         <?php endif; ?>
         <?php cardEnd(); ?>
