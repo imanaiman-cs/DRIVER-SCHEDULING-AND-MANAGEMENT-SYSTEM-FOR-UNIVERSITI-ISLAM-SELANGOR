@@ -43,6 +43,15 @@ pageHeader('My Profile', 'user', 'Your account details. The staff ID, UIS email,
 <div class="grid grid-cols-12 gap-5">
     <div class="col-span-12 lg:col-span-7">
         <?php cardStart('Profile', 'id-card'); ?>
+        <?php if (!empty($me['photo'])): ?>
+        <div class="mb-4 flex items-center gap-4 border-b border-base-200 pb-4">
+            <img src="<?= h(SITE_URL . '/' . $me['photo']) ?>" alt="<?= h($me['name']) ?>" class="h-16 w-16 shrink-0 rounded-2xl object-cover object-top ring-2 ring-primary/25">
+            <div>
+                <div class="text-base font-extrabold"><?= h($me['name']) ?></div>
+                <div class="text-xs text-base-content/65"><?= h($me['role']) ?> &middot; <?= h($me['department_name'] ?? '-') ?></div>
+            </div>
+        </div>
+        <?php endif; ?>
         <?php if (!$editing): ?>
             <dl>
                 <?= dlRow('Staff ID', h($me['staff_id'])) ?>
