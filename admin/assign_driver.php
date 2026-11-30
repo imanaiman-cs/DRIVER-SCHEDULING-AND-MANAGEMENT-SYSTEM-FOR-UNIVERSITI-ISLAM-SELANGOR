@@ -28,8 +28,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id) {
     $distance = isset($_POST['distance_km']) && $_POST['distance_km'] !== '' ? (float)$_POST['distance_km'] : null;
     $res = $ac->assignRequestTask($me, $id, $plan, (float)($_POST['task_hours'] ?? 1), $distance);
     if ($res['ok']) { redirectWithResult($res, 'assign_driver.php'); }
-    setFlash('danger', $res['message']);
-    header('Location: assign_driver.php?id=' . $id . '&hours=' . urlencode((string)($_POST['task_hours'] ?? '')));
+    if (!empty($_POST['from_drawer'])) {
+        $_SESSION['assign_drawer_err'] = $res['message'];
+        header('Location: assign_driver.php?open=' . $id . '&hours=' . urlencode((string)($_POST['task_hours'] ?? '')));
+    } else {
+        setFlash('danger', $res['message']);
+        header('Location: assign_driver.php?id=' . $id . '&hours=' . urlencode((string)($_POST['task_hours'] ?? '')));
+    }
     exit();
 }
 
@@ -98,6 +103,9 @@ if (!$id) {
         });
         bd.addEventListener('click', closeDrawer);
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dr.classList.contains('is-open')) { closeDrawer(); } });
+        <?php if (!empty($_GET['open'])): ?>
+        loadDrawer('assign_driver.php?id=<?= (int)$_GET['open'] ?>&hours=<?= urlencode((string)($_GET['hours'] ?? '')) ?>&drawer=1');
+        <?php endif; ?>
     })();
     </script>
     <?php
@@ -159,7 +167,10 @@ if (!$isDrawer) {
     </div>
 </div>
 <?php if ($returned && $r['status'] === Request::APPROVED_BY_HOD): ?><div class="alert alert-soft alert-warning mx-5 mt-4 mb-0 text-xs"><i class="fas fa-rotate-left"></i><span><?= h($returned) ?></span></div><?php endif; ?>
-<div class="flex-1 overflow-y-auto p-5">
+<div class="min-h-0 flex-1 overflow-y-auto p-5" style="max-height: calc(90vh - 11rem);">
+<?php if (!empty($_SESSION['assign_drawer_err'])): $dErr = $_SESSION['assign_drawer_err']; unset($_SESSION['assign_drawer_err']); ?>
+    <div class="alert alert-soft alert-error mb-4 text-sm"><i class="fas fa-circle-exclamation"></i><span><?= h($dErr) ?></span></div>
+<?php endif; ?>
 <?php else: ?>
 <div class="grid grid-cols-12 gap-5 items-start">
 <div class="col-span-12 xl:order-2 xl:col-span-4 xl:sticky xl:top-4 space-y-4">
@@ -212,7 +223,7 @@ if (!$isDrawer) {
 <div class="col-span-12 xl:order-1 xl:col-span-8">
 <?php endif; ?>
 <form method="post" action="assign_driver.php" id="assignPlanForm" data-outside-check novalidate>
-    <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="task_hours" value="<?= h($hours) ?>">
+    <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="task_hours" value="<?= h($hours) ?>"><?php if ($isDrawer): ?><input type="hidden" name="from_drawer" value="1"><?php endif; ?>
     <?php if ($personal): ?>
     <?php cardStart('Distance and charge (Personal)', 'calculator'); ?>
         <div class="flex flex-wrap items-end gap-4">
