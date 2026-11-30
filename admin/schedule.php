@@ -132,9 +132,10 @@ if ($view === 'replace'):
             'day'     => date('d', strtotime($d)),
             'dow'     => date('D', strtotime($d)),
             'mon'     => date('M Y', strtotime($d)),
-            'isToday' => $d === $todayStr,
-            'dayUrl'  => $qs(['view' => 'day', 'date' => $d]),
-            'bars'    => $bars,
+            'isToday'   => $d === $todayStr,
+            'isWeekend' => in_array((int)date('N', strtotime($d)), [6, 7], true),
+            'dayUrl'    => $qs(['view' => 'day', 'date' => $d]),
+            'bars'      => $bars,
         ];
     }
 ?>
@@ -150,7 +151,7 @@ if ($view === 'replace'):
                     </button>
                 </div>
                 <?php foreach ($rows as $r): ?>
-                <a href="<?= h($r['dayUrl']) ?>" class="sch-day-head<?= $r['isToday'] ? ' is-today' : '' ?>" title="View this day">
+                <a href="<?= h($r['dayUrl']) ?>" class="sch-day-head<?= $r['isToday'] ? ' is-today' : '' ?><?= $r['isWeekend'] ? ' is-weekend' : '' ?>" title="View this day">
                     <span class="sch-day-num"><?= h($r['day']) ?></span>
                     <span class="flex flex-col leading-tight">
                         <span class="sch-day-dow"><?= h($r['dow']) ?></span>
@@ -334,14 +335,19 @@ if ($view === 'replace'):
         bodyEl.appendChild(hoursCol);
 
         days.forEach(function (d) {
-            var col = el('div', 'sch-day-col' + (d.isToday ? ' is-today' : ''));
+            var col = el('div', 'sch-day-col' + (d.isToday ? ' is-today' : '') + (d.isWeekend ? ' is-weekend' : ''));
             col.style.height = bodyHeight + 'px';
 
             var lines = el('div', 'sch-hlines');
-            if (showEarly) {
+            if (showEarly && !d.isWeekend) {
                 var band = el('div', 'sch-early-band');
                 band.style.height = ((8 / 24) * 100) + '%';
                 lines.appendChild(band);
+            }
+            if (!d.isWeekend) {
+                var otBand = el('div', 'sch-ot-band');
+                otBand.style.top = (((17 - startH) / (endH - startH)) * 100) + '%';
+                lines.appendChild(otBand);
             }
             for (var h = startH + 1; h < endH; h++) {
                 var ln = el('div', 'sch-hline');
