@@ -83,6 +83,7 @@ if ($view === 'replace'):
         <button type="button" class="sch-type-btn" data-type="int" aria-pressed="true"><span class="sch-dot" style="background:var(--sch-int)"></span>Internal task</button>
         <button type="button" class="sch-type-btn" data-type="wel" aria-pressed="true"><span class="sch-dot" style="background:var(--sch-wel)"></span>Welfare duty</button>
         <span class="text-xs text-base-content/60 ms-1">Dashed = waiting for approval</span>
+        <span class="inline-flex items-center gap-1.5 text-xs text-base-content/60 ms-1"><span class="inline-block h-3 w-3 rounded border border-dashed border-base-content/30 bg-base-content/10"></span>OT (17:00–08:00 &amp; weekend)</span>
     </div>
     <?php endif; ?>
 </div>
