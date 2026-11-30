@@ -85,8 +85,8 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         <input type="time" class="input w-full<?= errClass($errors, 'return') ?>" id="return_time" name="return_time" value="<?= h($p['return_time'] ?: '17:00') ?>" required></div>
     <div class="col-span-6 md:col-span-3 lg:col-span-2"><label class="mb-1 block text-sm font-medium" for="no_of_passengers">Passengers</label>
         <input type="number" class="input w-full<?= errClass($errors, 'no_of_passengers') ?>" id="no_of_passengers" name="no_of_passengers" min="1" max="500" inputmode="numeric" value="<?= h($p['no_of_passengers']) ?>" placeholder="e.g. 3" required></div>
-    <div class="col-span-6 md:col-span-3 md:col-start-10 lg:col-span-3 lg:col-start-10"><button class="btn btn-primary w-full" type="submit"><i class="fas fa-magnifying-glass"></i>Check Availability</button></div>
     <div class="col-span-12"><?= fieldError($errors, 'depart') ?><?= fieldError($errors, 'return') ?><?= fieldError($errors, 'no_of_passengers') ?></div>
+    <div class="col-span-12 flex justify-center"><button class="btn btn-primary w-full sm:w-auto sm:min-w-64" type="submit"><i class="fas fa-magnifying-glass"></i>Check Availability</button></div>
 </form>
 <?php cardEnd(); ?>
 
