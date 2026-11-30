@@ -160,6 +160,7 @@ if ($editId && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     $form = ['task_type' => $et['task_type'], 'task_date' => substr($et['start_datetime'], 0, 10), 'start_time' => substr($et['start_datetime'], 11, 5), 'end_time' => substr($et['end_datetime'], 11, 5), 'description' => $et['description'], 'locations' => (string)($et['locations'] ?? ''), 'waiting_point' => (string)($et['waiting_point'] ?? ''), 'internal_officer_name' => (string)($et['internal_officer_name'] ?? ''), 'internal_officer_phone' => (string)($et['internal_officer_phone'] ?? ''), 'vehicle_id' => $et['vehicle_id']];
 }
 $vehicles = (new VehicleController())->listVehicles(['status' => Vehicle::ACTIVE, 'ownership' => 'uis']);
+$places = $tc->getPlaceSuggestions();
 $fDate = isValidDate((string)($_GET['date'] ?? '')) ? $_GET['date'] : '';
 $fType = in_array($_GET['type'] ?? '', Task::INTERNAL_TYPES, true) ? $_GET['type'] : '';
 $statuses = [Task::WAITING, Task::DRIVER_ASSIGNED, Task::APPROVED, Task::REJECTED, Task::COMPLETED, Task::CANCELLED];
@@ -243,9 +244,24 @@ endif;
             <div class="col-span-12"><label class="mb-1 block text-sm font-medium" for="description">Purpose / Description</label>
                 <input class="input w-full<?= errClass($errors, 'description') ?>" id="description" name="description" maxlength="255" required value="<?= h($form['description']) ?>" placeholder="e.g. Hantar & ambil pelajar ke dobi layan diri / Service 20,000 km"><?= fieldError($errors, 'description') ?></div>
             <div class="col-span-12"><label class="mb-1 block text-sm font-medium" for="locations">Locations <span class="text-xs font-normal text-base-content/55">(optional, one per line)</span></label>
-                <textarea class="textarea w-full" id="locations" name="locations" rows="2" placeholder="1. Cleanpro, BSP&#10;2. Smart Laundry, BSP"><?= h($form['locations']) ?></textarea></div>
+                <div class="relative">
+                    <textarea class="textarea w-full" id="locations" name="locations" rows="2" placeholder="1. Cleanpro, BSP&#10;2. Smart Laundry, BSP"
+                              autocomplete="off" aria-autocomplete="list" aria-controls="locSuggest" aria-expanded="false" aria-describedby="locHint"><?= h($form['locations']) ?></textarea>
+                    <ul id="locSuggest" role="listbox" aria-label="Location suggestions" class="absolute inset-x-0 top-full z-30 mt-1 hidden max-h-56 overflow-y-auto rounded-box border border-base-300 bg-base-100 p-1 shadow-lg"></ul>
+                </div>
+                <?php if ($places['locations']): ?>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5" id="locChips">
+                    <span class="text-xs text-base-content/60">Often used:</span>
+                    <?php foreach (array_slice($places['locations'], 0, 8) as $pl): ?>
+                    <button type="button" class="loc-chip" data-place="<?= h($pl) ?>"><i class="fas fa-plus text-[0.6rem]" aria-hidden="true"></i><?= h($pl) ?></button>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+                <div class="mt-1 text-xs text-base-content/55" id="locHint" aria-live="polite"><?= $places['locations'] ? 'Type 2 letters on a line to see places used before.' : 'Places you type are suggested the next time.' ?></div>
+            </div>
             <div class="col-span-12"><label class="mb-1 block text-sm font-medium" for="waiting_point">Waiting point <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
-                <input class="input w-full" id="waiting_point" name="waiting_point" maxlength="150" value="<?= h($form['waiting_point']) ?>" placeholder="e.g. 1st Cafe"></div>
+                <input class="input w-full" id="waiting_point" name="waiting_point" maxlength="150" value="<?= h($form['waiting_point']) ?>" placeholder="e.g. 1st Cafe" list="waitList" autocomplete="off">
+                <datalist id="waitList"><?php foreach ($places['waiting'] as $pl): ?><option value="<?= h($pl) ?>"></option><?php endforeach; ?></datalist></div>
             <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="internal_officer_name">Officer name <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
                 <input class="input w-full" id="internal_officer_name" name="internal_officer_name" maxlength="120" value="<?= h($form['internal_officer_name']) ?>" placeholder="e.g. En Aiman &amp; MPP"></div>
             <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="internal_officer_phone">Officer phone <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
@@ -262,6 +278,86 @@ endif;
 <aside class="ad-drawer" id="adDrawer" role="dialog" aria-modal="true" aria-label="Assign Driver" aria-hidden="true"></aside>
 
 <script>
+/* Locations: suggestions from earlier internal tasks (TaskController::getPlaceSuggestions) */
+(function () {
+    var places = <?= json_encode($places['locations'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
+    var ta = document.getElementById('locations'), list = document.getElementById('locSuggest'), hint = document.getElementById('locHint');
+    if (!ta || !list) { return; }
+    var items = [], active = -1;
+    var strip = function (t) { return t.replace(/^\s*(\d+\s*[.)]|[-*\u2022])\s*/, '').trim(); };
+
+    function lines() { return ta.value.split('\n'); }
+    function usedKeys() { return lines().map(function (l) { return strip(l).toLowerCase(); }).filter(Boolean); }
+    function lineAtCaret() {
+        var pos = ta.selectionStart, start = ta.value.lastIndexOf('\n', pos - 1) + 1, end = ta.value.indexOf('\n', pos);
+        return { start: start, end: end < 0 ? ta.value.length : end };
+    }
+    function numberFor(start) { return ta.value.slice(0, start).split('\n').filter(function (l) { return strip(l) !== ''; }).length + 1; }
+    function changed() { ta.dispatchEvent(new Event('input', { bubbles: true })); refreshChips(); }
+
+    function close() { list.classList.add('hidden'); list.innerHTML = ''; items = []; active = -1; ta.setAttribute('aria-expanded', 'false'); }
+    function render() {
+        list.innerHTML = '';
+        items.forEach(function (p, i) {
+            var li = document.createElement('li');
+            li.id = 'locOpt' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === active ? 'true' : 'false');
+            li.className = 'cursor-pointer rounded-field px-3 py-2 text-sm' + (i === active ? ' bg-primary text-primary-content' : ' hover:bg-base-200');
+            li.innerHTML = '<i class="fas fa-location-dot me-2 opacity-60" aria-hidden="true"></i>';
+            li.appendChild(document.createTextNode(p));
+            li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(p); });
+            list.appendChild(li);
+        });
+        list.classList.toggle('hidden', !items.length);
+        ta.setAttribute('aria-expanded', items.length ? 'true' : 'false');
+        if (active >= 0) { ta.setAttribute('aria-activedescendant', 'locOpt' + active); } else { ta.removeAttribute('aria-activedescendant'); }
+    }
+    function suggest() {
+        var ln = lineAtCaret(), q = strip(ta.value.slice(ln.start, ln.end)).toLowerCase();
+        if (q.length < 2) { close(); return; }
+        var used = usedKeys();
+        items = places.filter(function (p) { var k = p.toLowerCase(); return k.indexOf(q) !== -1 && k !== q && used.indexOf(k) === -1; }).slice(0, 6);
+        active = items.length ? 0 : -1;
+        render();
+    }
+    function pick(place) {
+        var ln = lineAtCaret(), text = numberFor(ln.start) + '. ' + place;
+        ta.value = ta.value.slice(0, ln.start) + text + ta.value.slice(ln.end);
+        var caret = ln.start + text.length;
+        ta.setSelectionRange(caret, caret);
+        ta.focus(); close(); changed();
+        hint.textContent = place + ' added.';
+    }
+    function addLine(place) {
+        var v = ta.value.replace(/\s+$/, ''), n = v === '' ? 1 : v.split('\n').filter(function (l) { return strip(l) !== ''; }).length + 1;
+        ta.value = (v === '' ? '' : v + '\n') + n + '. ' + place;
+        ta.rows = Math.max(2, Math.min(6, ta.value.split('\n').length));
+        changed();
+        hint.textContent = place + ' added.';
+    }
+    function refreshChips() {
+        var used = usedKeys();
+        document.querySelectorAll('#locChips .loc-chip').forEach(function (b) {
+            var on = used.indexOf(b.dataset.place.toLowerCase()) !== -1;
+            b.disabled = on; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+
+    ta.addEventListener('input', function (e) { if (e.isTrusted) { suggest(); refreshChips(); } });
+    ta.addEventListener('click', suggest);
+    ta.addEventListener('blur', function () { setTimeout(close, 120); });
+    ta.addEventListener('keydown', function (e) {
+        if (!items.length) { return; }
+        if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % items.length; render(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); active = (active - 1 + items.length) % items.length; render(); }
+        else if ((e.key === 'Enter' || e.key === 'Tab') && active >= 0) { e.preventDefault(); pick(items[active]); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+    document.querySelectorAll('#locChips .loc-chip').forEach(function (b) {
+        b.addEventListener('click', function () { addLine(b.dataset.place); });
+    });
+    refreshChips();
+})();
+
 (function () {
     var tbd = document.getElementById('taskBackdrop');
     var tm = document.getElementById('taskModal');

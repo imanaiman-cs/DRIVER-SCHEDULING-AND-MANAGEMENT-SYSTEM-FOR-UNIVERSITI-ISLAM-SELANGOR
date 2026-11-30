@@ -270,4 +270,33 @@ class TaskController
         $this->notifier->notify($drivers, 'Your welfare duty in the week of ' . fmtD($week['week_start_date']) . ' was deleted.', 'driver/tasks.php');
         return wfOk('The welfare duty schedule of the week was deleted.');
     }
+
+    /**
+     * Place suggestions for the internal task form: the locations and waiting points typed in earlier
+     * internal tasks, most used first (ties: most recent first), plus the starter lists of config/settings.php.
+     * Numbering such as "1." or "2)" is removed and the same place in another letter case is counted once.
+     * @return array{locations: string[], waiting: string[]}
+     */
+    public function getPlaceSuggestions(): array
+    {
+        $loc = []; $wait = [];
+        $add = function (array &$bag, string $place, int $weight) {
+            $place = trim(preg_replace('/\s+/u', ' ', preg_replace('/^\s*(\d+\s*[.)]|[-*\x{2022}])\s*/u', '', $place)));
+            if (mb_strlen($place) < 2 || mb_strlen($place) > 150) { return; }
+            $key = mb_strtolower($place);
+            if (!isset($bag[$key])) { $bag[$key] = ['name' => $place, 'n' => 0, 'order' => count($bag)]; }
+            $bag[$key]['n'] += $weight;
+        };
+        foreach (Task::findInternalPlaces() as $row) {
+            foreach (preg_split('/\R/u', (string)($row['locations'] ?? '')) as $line) { $add($loc, $line, 1); }
+            if (!empty($row['waiting_point'])) { $add($wait, (string)$row['waiting_point'], 1); }
+        }
+        foreach ((array)setting('INTERNAL_PLACES') as $p) { $add($loc, (string)$p, 0); }
+        foreach ((array)setting('INTERNAL_WAITING') as $p) { $add($wait, (string)$p, 0); }
+        $rank = function (array $bag, int $max): array {
+            usort($bag, fn($a, $b) => [$b['n'], $a['order']] <=> [$a['n'], $b['order']]);
+            return array_slice(array_column($bag, 'name'), 0, $max);
+        };
+        return ['locations' => $rank($loc, 60), 'waiting' => $rank($wait, 30)];
+    }
 }
