@@ -658,6 +658,9 @@
   .login-spotlight { pointer-events: none; position: fixed; inset: 0; z-index: 0;
     background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 40%), color-mix(in oklab, var(--color-primary) 16%, transparent), transparent 70%); }
   .login-bg > *:not(.login-spotlight):not(.login-canvas) { position: relative; z-index: 1; }
+  /* the 3D road scene can be dark behind the footer, so the footer sits on a small pill */
+  .login-footer { display: inline-block; border-radius: 999px; padding: .3rem .85rem; color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+    background: color-mix(in oklab, var(--color-base-100) 82%, transparent); backdrop-filter: blur(4px); }
 }
 
 /* ---------- Assign Driver (admin/assign_driver.php): Click-to-Assign cards ---------- */

@@ -132,8 +132,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </main>
 
-    <footer class="pb-6 text-center text-xs text-base-content/65">
-        &copy; <?= date('Y') ?> Universiti Islam Selangor. All rights reserved.
+    <footer class="pb-6 text-center text-xs"><span class="login-footer">
+        &copy; <?= date('Y') ?> Universiti Islam Selangor. All rights reserved.</span>
     </footer>
 
     <script src="assets/js/login-bg.js"></script>
