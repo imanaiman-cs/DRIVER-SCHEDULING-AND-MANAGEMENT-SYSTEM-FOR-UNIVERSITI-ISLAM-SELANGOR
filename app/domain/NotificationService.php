@@ -73,6 +73,18 @@ class NotificationService
         Notification::markAllRead($userID);
     }
 
+    /** Removes one of the user's notifications. */
+    public function deleteNotification(int $notificationID, int $userID): bool
+    {
+        return Notification::delete($notificationID, $userID);
+    }
+
+    /** Removes all the notifications the user has read; returns how many. */
+    public function deleteRead(int $userID): int
+    {
+        return Notification::deleteRead($userID);
+    }
+
     /** E-mails of recent notifications that failed are sent again (called by the ScheduledJob). */
     public function retryFailedEmails(): int
     {

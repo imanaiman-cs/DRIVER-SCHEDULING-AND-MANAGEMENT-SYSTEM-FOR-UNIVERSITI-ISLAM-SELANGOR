@@ -45,6 +45,18 @@ class Notification
         Database::execute('UPDATE notification SET is_read = 1 WHERE user_id = ? AND is_read = 0', [$userID]);
     }
 
+    /** Deletes one notification of the user. */
+    public static function delete(int $notificationID, int $userID): bool
+    {
+        return Database::execute('DELETE FROM notification WHERE notification_id = ? AND user_id = ?', [$notificationID, $userID]) > 0;
+    }
+
+    /** Deletes the notifications the user has already read; returns how many. */
+    public static function deleteRead(int $userID): int
+    {
+        return Database::execute('DELETE FROM notification WHERE user_id = ? AND is_read = 1', [$userID]);
+    }
+
     public static function markEmailSent(int $notificationID): void
     {
         Database::execute('UPDATE notification SET email_sent = 1 WHERE notification_id = ?', [$notificationID]);
