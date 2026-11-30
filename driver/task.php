@@ -117,7 +117,7 @@ if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class=
                 <label class="inline-flex items-center gap-2"><input type="radio" class="radio radio-sm" name="can_be_used" value="0" <?= ($src['can_be_used'] ?? '') === '0' ? 'checked' : '' ?>>No (the vehicle is set Under Maintenance)</label>
                 <?= fieldError($errors, 'can_be_used') ?></fieldset>
         </div>
-        <div class="col-span-2 flex gap-2"><button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i><?= $editing ? 'Save' : 'Submit' ?></button><a class="btn btn-ghost" href="task.php?id=<?= $id ?>">Cancel</a></div>
+        <div class="col-span-2 flex justify-end gap-2"><a class="btn btn-ghost" href="task.php?id=<?= $id ?>">Cancel</a><button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i><?= $editing ? 'Save' : 'Submit' ?></button></div>
     </form>
     <script>
     (function () {
