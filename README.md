@@ -47,6 +47,7 @@ Personal (lorry) Pending ─Assistant (driver, or confirm charge)─► Driver A
 Pending ─► Rejected (reason) | Lapsed (no HoD decision in 2 days)      any active status ─► Cancelled (reason)
 ```
 
+- **Passengers first**: Trip period asks for the number of passengers. Each vehicle type has a passenger range (`PASSENGER_RANGES`: car 1-4, MPV 3-6, van 7-13, bus 14-44 each; lorry none), so 2 passengers cannot ask for a van or a bus, and 100 passengers get 3 buses. Types outside the range are greyed out and the server refuses them. The Administrative Assistant and the Head of Admin can still pick one ("Use anyway") with a reason, saved in the request history.
 - **Check availability first**: departure + return date/time, then each vehicle type (car, MPV, van, bus, lorry) with the units left.
 - **Reservation on submit** (first submitted, first served): one `vehicle_reservation` row per unit of the type, from the departure until 1 hour after the return; the Assistant picks the actual vehicle at assignment (UC003). Released when rejected, cancelled or lapsed. Pay and Claim reserves nothing. Missing buses are reserved as vendor buses (vendor name and plate recorded at assignment).
 - **Purpose type**: Official / Unofficial need the supporting letter (PDF/JPG/PNG, 5 MB); Personal (lorry only) needs the round-trip distance, charged RM3/km, and goes to the Assistant instead of the HoD.

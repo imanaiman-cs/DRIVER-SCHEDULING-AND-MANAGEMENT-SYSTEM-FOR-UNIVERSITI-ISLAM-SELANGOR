@@ -87,6 +87,12 @@ $exact = [
     'Locations' => 'Lokasi',
     'Waiting point' => 'Tempat Menunggu',
     'Often used:' => 'Kerap digunakan:',
+    'Goods, any passengers' => 'Barang, sebarang bilangan penumpang',
+    'Use anyway' => 'Guna juga',
+    'Passenger rule override.' => 'Peraturan penumpang diatasi.',
+    'Enter the number of passengers (1 to 500).' => 'Masukkan bilangan penumpang (1 hingga 500).',
+    'Write the reason for using this vehicle outside the passenger rule.' => 'Tulis sebab menggunakan kenderaan ini di luar peraturan penumpang.',
+    'e.g. Carrying equipment for the programme' => 'cth. Membawa peralatan untuk program',
     'Destination on the map' => 'Destinasi di peta',
     'The pin is the exact place chosen by the requester.' => 'Pin ialah lokasi tepat yang dipilih oleh pemohon.',
     'Approximate location, found from the destination and address. Check it before you go.' => 'Lokasi anggaran, dicari daripada destinasi dan alamat. Semak sebelum bertolak.',
@@ -909,6 +915,10 @@ foreach ($roles as $en => $ms) {
 }
 
 $patterns = array_merge([
+    ['^(\d+)–(\d+) passengers each$', '$1–$2 penumpang setiap satu'],
+    ['^Too big for (\d+) passengers?$', 'Terlalu besar untuk $1 penumpang'],
+    ['^Not enough seats for (\d+)$', 'Tempat duduk tidak cukup untuk $1'],
+    ['^(\d+) units? left$', '$1 unit tinggal'],
     // greetings and the live stamp
     ['^Good morning, ', 'Selamat pagi, '],
     ['^Good afternoon, ', 'Selamat petang, '],
