@@ -11,9 +11,15 @@ requireRoles([User::HOD]);
 $me = currentUser();
 $rc = new RequestController();
 $pending = $rc->listWaitingForHead($me);
+$urgentCnt = count(array_filter($pending, fn($r) => $rc->isUrgent($r['depart_datetime'])));
+$deptTotal = $rc->listRequests($me, 'department', ['limit' => 1])['total'];
 $lapse = (int)setting('LAPSE_HOURS');
 adminPageStart('Dashboard');
 echo dashHeader([['New Request', '../staff/request_vehicle.php', 'car-side', false], ['Department Request', 'approvals.php', 'stamp', true]], 'Head of Department · ' . $me['department_name']);
+echo '<div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">'
+   . dashKpi('Waiting for my approval', count($pending), 'stamp', count($pending) ? 'warning' : 'success', 'approvals.php')
+   . dashKpi('Urgent requests', $urgentCnt, 'bolt', $urgentCnt ? 'danger' : 'info', 'approvals.php')
+   . dashKpi('Department requests', $deptTotal, 'building', 'primary', 'approvals.php?tab=all') . '</div>';
 echo '<section class="dash-card mb-6"><h2><span><i class="fas fa-stamp"></i>Waiting for my approval (' . count($pending) . ')</span><a href="approvals.php">Open</a></h2>';
 if (!$pending) { echo dashEmpty('No request is waiting for you.', 'circle-check'); }
 foreach (array_slice($pending, 0, 8) as $r) {
