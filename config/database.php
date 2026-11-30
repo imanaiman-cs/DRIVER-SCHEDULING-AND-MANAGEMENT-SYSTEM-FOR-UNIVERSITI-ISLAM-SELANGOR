@@ -70,7 +70,7 @@ if (!empty($_SESSION['user_id']) && !defined('SKIP_REQUEST_JOBS')) {
 
 // ============================================================
 // Security checks on every request of a signed-in user
-//   1. idle timeout (AccountController::idleTimeout, 15 minutes)
+//   1. idle timeout (AccountController::idleTimeout; off when IDLE_TIMEOUT_MIN is 0)
 //   2. the account must still be active; the role is refreshed
 //   3. CSRF: every POST must carry the session's token
 // ============================================================
@@ -107,7 +107,7 @@ function runSecurityChecks(): void
 {
     if (PHP_SAPI === 'cli' || !isLoggedIn()) { return; }
     $limit = (new AccountController())->getIdleTimeout() * 60;
-    if (isset($_SESSION['last_activity']) && time() - (int)$_SESSION['last_activity'] > $limit) {
+    if ($limit > 0 && isset($_SESSION['last_activity']) && time() - (int)$_SESSION['last_activity'] > $limit) {
         session_unset();
         $_SESSION['login_notice'] = 'You were signed out after ' . (int)($limit / 60) . ' minutes without activity. Please sign in again.';
         securityStop(401, 'Your session expired. Please sign in again.', SITE_URL . '/login.php');

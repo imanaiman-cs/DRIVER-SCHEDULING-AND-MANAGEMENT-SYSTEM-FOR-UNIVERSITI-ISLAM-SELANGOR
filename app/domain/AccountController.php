@@ -9,7 +9,7 @@ class AccountController
 {
     /** Failed logins allowed before the account is locked (5). */
     private int $maxAttempts;
-    /** Minutes before an idle session ends (15). */
+    /** Minutes before an idle session ends (0 = never). */
     private int $idleTimeout;
     private NotificationService $notifier;
 
