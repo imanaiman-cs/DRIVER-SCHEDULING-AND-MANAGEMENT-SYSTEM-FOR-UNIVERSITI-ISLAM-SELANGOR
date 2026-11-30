@@ -36,8 +36,8 @@ cardStart();
         <input class="input w-full<?= errClass($errors, 'brand') ?>" id="brand" name="brand" maxlength="50" required value="<?= $v('brand') ?>"><?= fieldError($errors, 'brand') ?></div>
     <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="model">Model</label>
         <input class="input w-full<?= errClass($errors, 'model') ?>" id="model" name="model" maxlength="50" required value="<?= $v('model') ?>"><?= fieldError($errors, 'model') ?></div>
-    <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="fuel_type">Fuel type</label>
-        <select class="select w-full<?= errClass($errors, 'fuel_type', 'select') ?>" id="fuel_type" name="fuel_type" required><option value="">Select</option>
+    <div class="col-span-6 md:col-span-3 uis-only <?= ($_POST['is_vendor'] ?? '0') === '1' ? 'hidden' : '' ?>"><label class="mb-1 block text-sm font-medium" for="fuel_type">Fuel type</label>
+        <select class="select w-full<?= errClass($errors, 'fuel_type', 'select') ?>" id="fuel_type" name="fuel_type" <?= ($_POST['is_vendor'] ?? '0') === '1' ? '' : 'required' ?>><option value="">Select</option>
             <?php foreach (Vehicle::FUEL_TYPES as $f): ?><option <?= $sel('fuel_type', $f) ?>><?= $f ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_type') ?></div>
     <div class="col-span-6 md:col-span-2"><label class="mb-1 block text-sm font-medium" for="capacity">Seating capacity</label>
         <input type="number" class="input w-full<?= errClass($errors, 'capacity') ?>" id="capacity" name="capacity" min="1" max="100" required value="<?= $v('capacity') ?>"><?= fieldError($errors, 'capacity') ?></div>
@@ -61,13 +61,12 @@ document.getElementById('is_vendor').addEventListener('change', function () {
     document.getElementById('vendorNameWrap').classList.toggle('hidden', !isV);
     document.getElementById('vendor_name').required = isV;
     document.querySelectorAll('.uis-only').forEach(function (el) { el.classList.toggle('hidden', isV); });
-    ['licence_required', 'current_mileage', 'fuel_level'].forEach(function (id) {
+    ['fuel_type', 'licence_required', 'current_mileage', 'fuel_level'].forEach(function (id) {
         document.getElementById(id).required = !isV;
     });
     if (isV) {
         var vt = document.getElementById('vehicle_type');
         if (!vt.value) { vt.value = 'Bus'; vt.dispatchEvent(new Event('change')); }
-        var ft = document.getElementById('fuel_type'); if (!ft.value) { ft.value = 'Diesel'; }
     }
 });
 </script>
