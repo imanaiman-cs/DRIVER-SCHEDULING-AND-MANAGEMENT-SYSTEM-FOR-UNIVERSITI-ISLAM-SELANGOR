@@ -6,7 +6,7 @@ return [
     // AccountController
     'MAX_FAILED_ATTEMPTS' => 5,        // failed logins before the account is locked
     'LOCKOUT_MINUTES'     => 15,       // how long the account stays locked
-    'IDLE_TIMEOUT_MIN'    => 15,       // minutes before an idle session ends
+    'IDLE_TIMEOUT_MIN'    => 0,        // minutes before an idle session ends; 0 = never (users stay signed in until they sign out or close the browser)
     'CODE_EXPIRY_MINUTES' => 15,       // a verification code expires after this many minutes
     'UIS_EMAIL_DOMAINS'   => ['uis.edu.my'],
     // RequestController
