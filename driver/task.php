@@ -116,27 +116,61 @@ if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class=
     <?php endif; ?>
 </dl>
 <?php cardEnd(); ?>
-<?php if ($point): ?>
+<?php if ($t['task_source'] === Task::REQUEST): ?>
 <?php cardStart('Destination on the map', 'location-dot'); ?>
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
-    <div id="taskMap" class="relative z-0 h-64 w-full overflow-hidden rounded-xl border border-base-300 bg-base-200 md:h-80"
-         data-lat="<?= h(sprintf('%.6F', $point['lat'])) ?>" data-lng="<?= h(sprintf('%.6F', $point['lng'])) ?>" data-name="<?= h($t['destination']) ?>"
-         role="img" aria-label="Map of <?= h($t['destination']) ?>"></div>
-    <div class="mt-3 flex flex-wrap gap-2"><?= navButtons($point, $t['destination']) ?></div>
-    <p class="mt-2 text-xs text-base-content/60"><span>The pin is the exact place chosen by the requester.</span> <span>Vector map &copy; OpenFreeMap &middot; &copy; OpenStreetMap</span></p>
+    <div id="taskMap" class="relative z-0 grid h-64 w-full place-items-center overflow-hidden rounded-xl border border-base-300 bg-base-200 md:h-80"
+         data-lat="<?= $point ? h(sprintf('%.6F', $point['lat'])) : '' ?>" data-lng="<?= $point ? h(sprintf('%.6F', $point['lng'])) : '' ?>"
+         data-name="<?= h($t['destination']) ?>" data-address="<?= h($t['address']) ?>"
+         role="img" aria-label="Map of <?= h($t['destination']) ?>">
+        <span class="flex items-center gap-2 text-sm text-base-content/60" id="taskMapStatus"><span class="loading loading-spinner loading-sm text-primary"></span><span>Finding the place on the map…</span></span>
+    </div>
+    <div class="mt-3 flex flex-wrap gap-2"><?= navButtons($point, $t['destination'] . ', ' . $t['address']) ?></div>
+    <p class="mt-2 text-xs text-base-content/60">
+        <span id="taskMapNote"><?= $point ? 'The pin is the exact place chosen by the requester.' : 'Approximate location, found from the destination and address. Check it before you go.' ?></span>
+        <span>Vector map &copy; OpenFreeMap &middot; &copy; OpenStreetMap</span></p>
     <script>
     (function () {
-        var el = document.getElementById('taskMap');
-        if (!el || !window.maplibregl) { if (el) { el.classList.add('hidden'); } return; }
-        var lat = parseFloat(el.dataset.lat), lng = parseFloat(el.dataset.lng);
+        var el = document.getElementById('taskMap'), status = document.getElementById('taskMapStatus');
+        if (!el) { return; }
+        var t = window.uisT || function (s) { return s; };
+        function fail(msg) {
+            el.classList.remove('h-64', 'md:h-80'); el.classList.add('h-auto', 'py-6');
+            status.innerHTML = '<i class="fas fa-map-location-dot text-base-content/40"></i><span></span>';
+            status.lastChild.textContent = msg;
+        }
         function style() { return document.documentElement.getAttribute('data-theme') === 'uis' ? 'https://tiles.openfreemap.org/styles/dark' : 'https://tiles.openfreemap.org/styles/bright'; }
-        var map = new maplibregl.Map({ container: el, style: style(), center: [lng, lat], zoom: 15, attributionControl: false, cooperativeGestures: true });
-        map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-        var pin = document.createElement('div'); pin.className = 'task-map-pin';
-        var label = document.createElement('div'); label.className = 'text-xs font-semibold'; label.textContent = el.dataset.name;
-        new maplibregl.Marker({ element: pin }).setLngLat([lng, lat]).setPopup(new maplibregl.Popup({ offset: 16, closeButton: false }).setDOMContent(label)).addTo(map).togglePopup();
-        new MutationObserver(function () { map.setStyle(style()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        function show(lat, lng) {
+            if (!window.maplibregl) { fail(t('The map could not be loaded. Use the Google Maps or Waze button.')); return; }
+            status.remove();
+            var map = new maplibregl.Map({ container: el, style: style(), center: [lng, lat], zoom: 15, attributionControl: false, cooperativeGestures: true });
+            map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+            var pin = document.createElement('div'); pin.className = 'task-map-pin';
+            var label = document.createElement('div'); label.className = 'text-xs font-semibold'; label.textContent = el.dataset.name;
+            new maplibregl.Marker({ element: pin }).setLngLat([lng, lat]).setPopup(new maplibregl.Popup({ offset: 16, closeButton: false }).setDOMContent(label)).addTo(map).togglePopup();
+            new MutationObserver(function () { map.setStyle(style()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        }
+        var lat = parseFloat(el.dataset.lat), lng = parseFloat(el.dataset.lng);
+        if (isFinite(lat) && isFinite(lng)) { show(lat, lng); return; }
+
+        // No saved pin (older request): look the place up by its name, then by the address
+        var api = '../api/destination_suggestions.php';
+        function get(url) { return fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }); }
+        function resolve(it) {
+            if (it.lat != null && it.lon != null) { return Promise.resolve(it); }
+            if (!it.magicKey) { return Promise.resolve(null); }
+            return get(api + '?magicKey=' + encodeURIComponent(it.magicKey) + '&text=' + encodeURIComponent(it.rawText || it.address || it.name))
+                .then(function (d) { return d && d.ok && d.lat != null ? d : null; });
+        }
+        var queries = [el.dataset.name, el.dataset.address, el.dataset.name + ', ' + el.dataset.address].filter(function (q) { return q && q.trim().length >= 3; });
+        (function next(i) {
+            if (i >= queries.length) { fail(t('This place could not be found on the map. Use the Google Maps or Waze button.')); return; }
+            get(api + '?q=' + encodeURIComponent(queries[i].slice(0, 200)))
+                .then(function (d) { return d && d.ok && d.items && d.items.length ? resolve(d.items[0]) : null; })
+                .then(function (res) { if (res) { show(parseFloat(res.lat), parseFloat(res.lon)); } else { next(i + 1); } })
+                .catch(function () { next(i + 1); });
+        })(0);
     })();
     </script>
 <?php cardEnd(); ?>
