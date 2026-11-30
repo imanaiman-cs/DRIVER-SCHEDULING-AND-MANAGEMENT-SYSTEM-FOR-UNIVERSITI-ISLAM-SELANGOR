@@ -80,7 +80,7 @@ choosing another driver shows a warning with the driver's task count and needs a
 
 - bcrypt passwords; registration and password reset use a 6-digit code sent to the UIS email (expires after 15 minutes, 5 tries).
 - 5 failed sign-ins block the account for 15 minutes (`MAX_FAILED_ATTEMPTS`, `LOCKOUT_MINUTES`); it unblocks by itself.
-- Idle logout after 15 minutes (`IDLE_TIMEOUT_MIN`).
+- No idle logout by default (`IDLE_TIMEOUT_MIN` 0): users stay signed in until they sign out or close the browser. Open pages ping `ajax/keepalive.php` every 10 minutes so the server does not delete the session. Set a number of minutes to bring the idle logout back.
 - Role check on every page and endpoint, CSRF token on every POST, prepared statements for every query, upload type/size checks.
 - `.htaccess` denies web access to `config/`, `includes/`, `cron/`, `tests/`, `tools/` and `*.sql`.
 
@@ -112,7 +112,7 @@ Re-sends failed approval e-mails, sends the one-day reminder, lapses requests, c
 
 `W_TASKS` 0.5, `W_WEEKEND` 0.3, `W_EXPERIENCE` 0.2 (add up to 1), `RECOMMEND_TOP` 3, `LAPSE_HOURS` 48, `REMINDER_HOURS` 24,
 `URGENT_HOURS` 48, `TASK_DURATION_HOURS` 1, `BUFFER_HOURS` 1, `CHARGE_PER_KM` 3.00, `UIS_EMAIL_DOMAINS` uis.edu.my,
-`CODE_EXPIRY_MINUTES` 15, `IDLE_TIMEOUT_MIN` 15, `MAX_FAILED_ATTEMPTS` 5, `LOCKOUT_MINUTES` 15.
+`CODE_EXPIRY_MINUTES` 15, `IDLE_TIMEOUT_MIN` 0 (off), `MAX_FAILED_ATTEMPTS` 5, `LOCKOUT_MINUTES` 15.
 
 ## Styling
 

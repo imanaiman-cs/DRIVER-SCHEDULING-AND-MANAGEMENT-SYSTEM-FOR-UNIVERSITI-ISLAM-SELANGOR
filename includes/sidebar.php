@@ -306,6 +306,12 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
 })();
 </script>
 <script src="<?php echo SITE_URL; ?>/assets/js/ui.js"></script>
+<script>
+/* Keep the session alive while a page is open (PHP deletes idle session files after about 24 minutes) */
+setInterval(function () {
+    fetch('<?php echo SITE_URL; ?>/ajax/keepalive.php', { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).catch(function () {});
+}, 10 * 60 * 1000);
+</script>
 
 <script>
 /* Sidebar: open (labels, the default) or collapsed (icons) on large screens; remembered in this browser */
