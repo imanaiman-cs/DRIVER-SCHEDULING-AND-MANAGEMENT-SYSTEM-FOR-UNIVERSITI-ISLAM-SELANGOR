@@ -44,6 +44,12 @@ class DriverTaskController
         return ($t && (int)$t['driver_id'] === $driverID && in_array($t['status'], [Task::APPROVED, Task::COMPLETED, Task::DRIVER_ASSIGNED], true)) ? $t : null;
     }
 
+    /** The saved pin of a request task's destination (['lat', 'lng']), or null (internal task, or no pin saved). */
+    public function getDestinationPoint(array $task): ?array
+    {
+        return ($task['task_source'] === Task::REQUEST && !empty($task['request_id'])) ? Request::findCoords((int)$task['request_id']) : null;
+    }
+
     public function getReport(int $taskID): ?array
     {
         return TaskReport::findByTask($taskID);

@@ -160,6 +160,13 @@ class RequestController
         $offPhone = mb_substr(trim((string)($f['officer_phone'] ?? '')), 0, 30);
         $vals['officer_name'] = $offName !== '' ? $offName : null;
         $vals['officer_phone'] = $offPhone !== '' ? $offPhone : null;
+        // Pin of the destination from the New Request map (optional; both values or none)
+        $lat = filter_var($f['dest_lat'] ?? '', FILTER_VALIDATE_FLOAT);
+        $lng = filter_var($f['dest_lng'] ?? '', FILTER_VALIDATE_FLOAT);
+        if ($lat !== false && $lng !== false && abs($lat) <= 90 && abs($lng) <= 180 && ($lat != 0 || $lng != 0) && Request::coordsEnabled()) {
+            $vals['dest_lat'] = round($lat, 6);
+            $vals['dest_lng'] = round($lng, 6);
+        }
         $passengers = (int)($f['no_of_passengers'] ?? 0);
         if ($passengers < 1) { $errors['no_of_passengers'] = 'Enter the number of passengers.'; }
         $distance = null; $charge = null;
