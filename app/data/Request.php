@@ -37,13 +37,43 @@ class Request
     /** Inserts the request (Pending) and returns its ID. */
     public static function create(array $d): int
     {
+        // dest_lat / dest_lng (the pin of the destination) only when the caller passes them (see coordsEnabled)
+        $geo = array_key_exists('dest_lat', $d);
         Database::execute("INSERT INTO request (requester_id, department_id, vehicle_type, quantity, driver_option, purpose_type, purpose, destination, address, waiting_location,
-                             officer_name, officer_phone, depart_datetime, return_datetime, no_of_passengers, supporting_doc, distance_km, charge, is_urgent, status)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')",
-            [$d['requester_id'], $d['department_id'], $d['vehicle_type'], $d['quantity'], $d['driver_option'], $d['purpose_type'], $d['purpose'], $d['destination'],
+                             officer_name, officer_phone, depart_datetime, return_datetime, no_of_passengers, supporting_doc, distance_km, charge, is_urgent, status"
+                             . ($geo ? ', dest_lat, dest_lng' : '') . ")
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending'" . ($geo ? ', ?, ?' : '') . ")",
+            array_merge([$d['requester_id'], $d['department_id'], $d['vehicle_type'], $d['quantity'], $d['driver_option'], $d['purpose_type'], $d['purpose'], $d['destination'],
              $d['address'], $d['waiting_location'], $d['officer_name'] ?? null, $d['officer_phone'] ?? null, $d['depart_datetime'], $d['return_datetime'], $d['no_of_passengers'], $d['supporting_doc'] ?? null,
-             $d['distance_km'] ?? null, $d['charge'] ?? null, (int)$d['is_urgent']]);
+             $d['distance_km'] ?? null, $d['charge'] ?? null, (int)$d['is_urgent']], $geo ? [$d['dest_lat'], $d['dest_lng']] : []));
         return Database::lastInsertId();
+    }
+
+    /**
+     * True when request.dest_lat / dest_lng exist. A database imported before they were added gets them here
+     * (ALTER TABLE, once; same as database/migrations/2026-12-01-request-dest-coords.sql). Call it outside a
+     * transaction: ALTER TABLE commits.
+     */
+    public static function coordsEnabled(): bool
+    {
+        static $ok = null;
+        if ($ok !== null) { return $ok; }
+        try {
+            if (Database::queryOne("SHOW COLUMNS FROM request LIKE 'dest_lat'")) { return $ok = true; }
+            Database::execute('ALTER TABLE request ADD COLUMN dest_lat DECIMAL(9,6) DEFAULT NULL AFTER address, ADD COLUMN dest_lng DECIMAL(9,6) DEFAULT NULL AFTER dest_lat');
+            return $ok = true;
+        } catch (Throwable $e) {
+            appLog('error', 'Request::coordsEnabled: ' . $e->getMessage());
+            return $ok = false;
+        }
+    }
+
+    /** The pin of the destination: ['lat' => float, 'lng' => float], or null when none was saved. */
+    public static function findCoords(int $requestID): ?array
+    {
+        if (!self::coordsEnabled()) { return null; }
+        $r = Database::queryOne('SELECT dest_lat, dest_lng FROM request WHERE request_id = ?', [$requestID]);
+        return ($r && $r['dest_lat'] !== null && $r['dest_lng'] !== null) ? ['lat' => (float)$r['dest_lat'], 'lng' => (float)$r['dest_lng']] : null;
     }
 
     public static function findByID(int $requestID, bool $forUpdate = false): ?array
