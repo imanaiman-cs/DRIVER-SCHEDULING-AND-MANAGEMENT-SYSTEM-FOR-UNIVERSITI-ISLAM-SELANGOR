@@ -663,6 +663,17 @@
     background: color-mix(in oklab, var(--color-base-100) 82%, transparent); backdrop-filter: blur(4px); }
 }
 
+/* ---------- Driver task (driver/task.php): navigation buttons and the map pin ---------- */
+@layer utilities {
+  .nav-btn { gap: .4rem; border: 1px solid var(--color-base-300); background: var(--color-base-100); font-weight: 600; }
+  .nav-btn-google i { color: #1a73e8; }
+  .nav-btn-waze i { color: #33ccff; }
+  .nav-btn:hover { border-color: var(--color-primary); }
+  .task-map-pin { width: 22px; height: 22px; border-radius: 9999px; background: var(--color-primary); border: 3px solid #fff; box-shadow: 0 4px 12px rgb(0 0 0 / .35); }
+  .maplibregl-popup-content { background: var(--color-base-100); color: var(--color-base-content); border: 1px solid var(--color-base-300); border-radius: .75rem; padding: .5rem .75rem; }
+  .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--color-base-100); }
+}
+
 /* ---------- Internal task form (admin/internal_tasks.php): often-used place chips ---------- */
 @layer utilities {
   .loc-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.75rem; padding: .15rem .6rem; border-radius: 999px;
