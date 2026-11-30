@@ -48,7 +48,7 @@ class User
     /** Saves changes to the given columns. */
     public static function update(int $userID, array $fields): bool
     {
-        $allowed = ['name', 'phone_no', 'address', 'password_hash', 'department_id', 'role', 'pending_role', 'failed_attempts', 'locked_until', 'status'];
+        $allowed = ['name', 'phone_no', 'address', 'photo', 'password_hash', 'department_id', 'role', 'pending_role', 'failed_attempts', 'locked_until', 'status'];
         $set = []; $params = [];
         foreach ($fields as $k => $v) {
             if (!in_array($k, $allowed, true)) { continue; }

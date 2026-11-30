@@ -203,7 +203,7 @@ class AccountController
     }
 
     /** Updates the user's own name, phone number and address. */
-    public function updateProfile(int $userID, array $formData): array
+    public function updateProfile(int $userID, array $formData, ?array $photoFile = null): array
     {
         $errors = [];
         $name = trim((string)($formData['name'] ?? ''));
@@ -212,8 +212,16 @@ class AccountController
         if ($name === '') { $errors['name'] = 'Enter your name.'; }
         if (!preg_match('/^[0-9+\-\s]{9,20}$/', $phone)) { $errors['phone_no'] = 'Enter a valid phone number (digits, spaces, + and -).'; }
         if (mb_strlen($addr) > 255) { $errors['address'] = 'The address is too long.'; }
+        $photoPath = null;
+        if ($photoFile && (int)($photoFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $up = saveUploadedImage($photoFile, 'avatars');
+            if (!$up['ok']) { $errors['photo'] = $up['error']; }
+            else { $photoPath = $up['path']; }
+        }
         if ($errors) { return wfFail('Please fill in all required fields correctly.', ['errors' => $errors]); }
-        User::update($userID, ['name' => mb_substr($name, 0, 150), 'phone_no' => $phone, 'address' => $addr !== '' ? $addr : null]);
+        $upd = ['name' => mb_substr($name, 0, 150), 'phone_no' => $phone, 'address' => $addr !== '' ? $addr : null];
+        if ($photoPath !== null) { $upd['photo'] = $photoPath; }
+        User::update($userID, $upd);
         $_SESSION['full_name'] = $name;
         return wfOk('Your profile was updated.');
     }
