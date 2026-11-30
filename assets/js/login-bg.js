@@ -7,7 +7,7 @@
 
     var spot = document.getElementById('loginSpotlight');
     var canvas = document.getElementById('loginNet');
-    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var reduced = false;
     var mouse = { x: -9999, y: -9999, active: false };
     var ripples = [];
 
