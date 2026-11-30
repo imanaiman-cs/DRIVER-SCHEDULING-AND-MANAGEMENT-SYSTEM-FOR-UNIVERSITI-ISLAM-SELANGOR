@@ -33,7 +33,7 @@
     var pointer = { x: -9999, y: -9999, active: false };
 
     var travel = 0;              // distance the camera has moved (scrolls dashes, grid, lamps)
-    var BASE_SPEED = 0.07;
+    var BASE_SPEED = 0.025;          // calm cruising pace
     var rush = 0;                // 0..1 extra speed from typing
     var warp = 0;                // 0..1 after submit
     var flash = null;            // {col, life}
@@ -492,7 +492,7 @@
         steer.x += (steerTarget.x - steer.x) * 0.04;
         steer.y += (steerTarget.y - steer.y) * 0.04;
         camera();
-        var cam = BASE_SPEED * (1 + rush * 1.5 + warp * 8);
+        var cam = BASE_SPEED * (1 + rush * 0.8 + warp * 16);
         travel += cam;
         vehicles.forEach(function (v) {
             // relative to the camera: away = own speed minus camera speed, towards = both added
@@ -575,7 +575,7 @@
     });
 
     document.addEventListener('input', function (e) {
-        if (e.target.matches('input')) { rush = Math.min(1, rush + 0.2); }
+        if (e.target.matches('input')) { rush = Math.min(1, rush + 0.1); }
     });
     document.addEventListener('focusin', function (e) {
         privacyTarget = e.target.matches('input[type=password]') ? 1 : 0;
