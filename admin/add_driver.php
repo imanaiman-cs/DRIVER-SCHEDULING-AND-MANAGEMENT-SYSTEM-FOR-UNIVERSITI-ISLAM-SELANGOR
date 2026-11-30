@@ -37,6 +37,6 @@ cardStart();
         <input type="email" class="input w-full<?= errClass($errors, 'email') ?>" id="email" name="email" maxlength="150" required value="<?= $v('email') ?>" placeholder="name@uis.edu.my"><?= fieldError($errors, 'email') ?></div>
     <div class="col-span-12 md:col-span-6"></div>
     <?= driverFieldsHtml($_POST, $errors) ?>
-    <div class="col-span-12 flex gap-2"><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button><a class="btn btn-ghost" href="users.php">Cancel</a></div>
+    <div class="col-span-12 flex justify-end gap-2"><a class="btn btn-ghost" href="users.php">Cancel</a><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button></div>
 </form>
 <?php cardEnd(); adminPageEnd(); ?>

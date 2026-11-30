@@ -34,6 +34,6 @@ cardStart();
         <select class="select w-full<?= errClass($errors, 'fuel_level', 'select') ?>" id="fuel_level" name="fuel_level"><?php foreach (Vehicle::FUEL_LEVELS as $f): ?><option <?= $src['fuel_level'] === $f ? 'selected' : '' ?>><?= $f ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_level') ?></div>
     <div class="col-span-6 md:col-span-4"><label class="mb-1 block text-sm font-medium" for="status">Status</label>
         <select class="select w-full<?= errClass($errors, 'status', 'select') ?>" id="status" name="status"><option <?= $src['status'] === Vehicle::ACTIVE ? 'selected' : '' ?>>Active</option><option <?= $src['status'] === Vehicle::MAINTENANCE ? 'selected' : '' ?>>Under Maintenance</option></select><?= fieldError($errors, 'status') ?></div>
-    <div class="col-span-12 flex gap-2"><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button><a class="btn btn-ghost" href="view_vehicle.php?id=<?= $id ?>">Cancel</a></div>
+    <div class="col-span-12 flex justify-end gap-2"><a class="btn btn-ghost" href="view_vehicle.php?id=<?= $id ?>">Cancel</a><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button></div>
 </form>
 <?php cardEnd(); adminPageEnd(); ?>
