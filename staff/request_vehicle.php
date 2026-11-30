@@ -20,12 +20,15 @@ $errors = [];
 $formError = null;
 $src = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET;
 $p = ['depart_date' => (string)($src['depart_date'] ?? ''), 'depart_time' => (string)($src['depart_time'] ?? ''),
-      'return_date' => (string)($src['return_date'] ?? ''), 'return_time' => (string)($src['return_time'] ?? '')];
+      'return_date' => (string)($src['return_date'] ?? ''), 'return_time' => (string)($src['return_time'] ?? ''),
+      'no_of_passengers' => (string)($src['no_of_passengers'] ?? '')];
 $checked = $p['depart_date'] !== '';
 $depart = $return = null;
 $periodOk = false;
 if ($checked) {
     [$errors, $depart, $return] = $rc->checkPeriod($p['depart_date'], $p['depart_time'], $p['return_date'], $p['return_time']);
+    $pax = (int)$p['no_of_passengers'];
+    if ($pax < 1 || $pax > 500) { $errors['no_of_passengers'] = 'Enter the number of passengers (1 to 500).'; }
     $periodOk = !$errors;
 }
 
@@ -41,6 +44,9 @@ $urgent = $depart && $units !== null && $rc->isUrgent($depart);
 $chargePerKm = $rc->getChargePerKm();
 $v = fn($k, $d = '') => h($_POST[$k] ?? $d);
 $selType = (string)($_POST['vehicle_type'] ?? '');
+$pax = max(1, (int)$p['no_of_passengers']);
+$canOverride = $rc->canOverridePassengerRule($me);
+$overridden = $canOverride && !empty($_POST['passenger_override']) ? $selType : '';
 $approverName = $rc->approverForUser($me)['name'] ?? '';
 $typeIcons = ['Car' => 'car', 'MPV' => 'car-side', 'Van' => 'van-shuttle', 'Bus' => 'bus', 'Lorry' => 'truck'];
 $options = [];
@@ -69,16 +75,18 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
 
 <?php cardStart('1. Trip period', 'clock'); ?>
 <form method="get" class="grid grid-cols-12 items-end gap-3" novalidate>
-    <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="depart_date">Departure date</label>
+    <div class="col-span-6 md:col-span-4 lg:col-span-3"><label class="mb-1 block text-sm font-medium" for="depart_date">Departure date</label>
         <input type="date" class="input w-full<?= errClass($errors, 'depart') ?>" id="depart_date" name="depart_date" min="<?= date('Y-m-d') ?>" value="<?= h($p['depart_date']) ?>" required></div>
-    <div class="col-span-6 md:col-span-2"><label class="mb-1 block text-sm font-medium" for="depart_time">Departure time</label>
+    <div class="col-span-6 md:col-span-2 lg:col-span-2"><label class="mb-1 block text-sm font-medium" for="depart_time">Departure time</label>
         <input type="time" class="input w-full<?= errClass($errors, 'depart') ?>" id="depart_time" name="depart_time" value="<?= h($p['depart_time'] ?: '08:00') ?>" required></div>
-    <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="return_date">Return date</label>
+    <div class="col-span-6 md:col-span-4 lg:col-span-3"><label class="mb-1 block text-sm font-medium" for="return_date">Return date</label>
         <input type="date" class="input w-full<?= errClass($errors, 'return') ?>" id="return_date" name="return_date" min="<?= date('Y-m-d') ?>" value="<?= h($p['return_date']) ?>" required></div>
-    <div class="col-span-6 md:col-span-2"><label class="mb-1 block text-sm font-medium" for="return_time">Return time</label>
+    <div class="col-span-6 md:col-span-2 lg:col-span-2"><label class="mb-1 block text-sm font-medium" for="return_time">Return time</label>
         <input type="time" class="input w-full<?= errClass($errors, 'return') ?>" id="return_time" name="return_time" value="<?= h($p['return_time'] ?: '17:00') ?>" required></div>
-    <div class="col-span-12 md:col-span-2"><button class="btn btn-primary w-full" type="submit"><i class="fas fa-magnifying-glass"></i>Check Availability</button></div>
-    <div class="col-span-12"><?= fieldError($errors, 'depart') ?><?= fieldError($errors, 'return') ?></div>
+    <div class="col-span-6 md:col-span-3 lg:col-span-2"><label class="mb-1 block text-sm font-medium" for="no_of_passengers">Passengers</label>
+        <input type="number" class="input w-full<?= errClass($errors, 'no_of_passengers') ?>" id="no_of_passengers" name="no_of_passengers" min="1" max="500" inputmode="numeric" value="<?= h($p['no_of_passengers']) ?>" placeholder="e.g. 3" required></div>
+    <div class="col-span-6 md:col-span-3 md:col-start-10 lg:col-span-3 lg:col-start-10"><button class="btn btn-primary w-full" type="submit"><i class="fas fa-magnifying-glass"></i>Check Availability</button></div>
+    <div class="col-span-12"><?= fieldError($errors, 'depart') ?><?= fieldError($errors, 'return') ?><?= fieldError($errors, 'no_of_passengers') ?></div>
 </form>
 <?php cardEnd(); ?>
 
@@ -90,18 +98,41 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     <?php foreach ($p as $k => $val): ?><input type="hidden" name="<?= h($k) ?>" value="<?= h($val) ?>"><?php endforeach; ?>
 
     <?php cardStart('2. Vehicle', 'bus'); ?>
-    <p class="mb-3 text-sm text-base-content/65">Units left for <?= h(fmtPeriod($depart, $return)) ?>. A vehicle stays reserved until <?= h((int)setting('BUFFER_HOURS')) ?> hour after the return time.</p>
+    <p class="mb-3 text-sm text-base-content/65">Units left for <?= h(fmtPeriod($depart, $return)) ?> and the vehicles that suit <strong><?= $pax ?> passenger<?= $pax === 1 ? '' : 's' ?></strong>. A vehicle stays reserved until <?= h((int)setting('BUFFER_HOURS')) ?> hour after the return time.</p>
+    <input type="hidden" name="passenger_override" id="passenger_override" value="<?= $overridden !== '' ? '1' : '' ?>">
+    <input type="hidden" name="override_reason" id="override_reason" value="<?= $overridden !== '' ? $v('override_reason') : '' ?>">
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label="Vehicle type">
-        <?php foreach (Vehicle::TYPES as $t): $left = $units[$t]; $disabled = $left === 0 && !in_array($t, ['Bus', 'Car'], true); /* 0 units: cannot be selected (a bus can come from a vendor, a car can be Pay and Claim) */ ?>
-        <label class="flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-base-300 p-3 text-center has-[:checked]:border-primary has-[:checked]:bg-primary/5 <?= $disabled ? 'cursor-not-allowed opacity-50' : '' ?>">
-            <input type="radio" class="radio radio-primary radio-sm" name="vehicle_type" value="<?= $t ?>" data-left="<?= $left ?>" data-options="<?= h(implode(',', $options[$t])) ?>" <?= $selType === $t ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
+        <?php foreach (Vehicle::TYPES as $t):
+            $left = $units[$t];
+            $noUnits = $left === 0 && !in_array($t, ['Bus', 'Car'], true);   /* 0 units: cannot be selected (a bus can come from a vendor, a car can be Pay and Claim) */
+            $range = $rc->passengerRange($t);
+            $fitQ = $rc->fitQuantity($t, $pax, $t === 'Bus' ? 20 : max(1, $left));
+            $noFit = $range && $fitQ === null;                               /* the passenger rule (PASSENGER_RANGES) */
+            $isOverridden = $noFit && $overridden === $t;
+            $disabled = $noUnits || ($noFit && !$isOverridden);
+            $why = !$noFit ? '' : ($pax < $range[0] ? 'Too big for ' . $pax . ' passenger' . ($pax === 1 ? '' : 's') : 'Not enough seats for ' . $pax);
+        ?>
+        <div class="flex flex-col">
+        <label class="flex flex-1 cursor-pointer flex-col items-center gap-1 rounded-lg border border-base-300 p-3 text-center has-[:checked]:border-primary has-[:checked]:bg-primary/5 <?= $disabled ? 'cursor-not-allowed opacity-50' : '' ?>" data-type-card="<?= $t ?>">
+            <input type="radio" class="radio radio-primary radio-sm" name="vehicle_type" value="<?= $t ?>" data-left="<?= $left ?>" data-options="<?= h(implode(',', $options[$t])) ?>"
+                   data-min="<?= $range[0] ?? '' ?>" data-max="<?= $range[1] ?? '' ?>" data-fitq="<?= $fitQ ?? '' ?>" data-nofit="<?= $noFit ? '1' : '' ?>"
+                   <?= $selType === $t ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
             <i class="fas fa-<?= $typeIcons[$t] ?> text-2xl text-primary" aria-hidden="true"></i>
             <span class="font-semibold"><?= $t ?></span>
             <span class="text-xs <?= $left ? 'text-success' : 'text-error' ?>"><?= $left ?> unit<?= $left === 1 ? '' : 's' ?> left</span>
+            <?php if ($why !== ''): ?><span class="text-xs font-medium text-error"><?= h($why) ?></span>
+            <?php elseif ($range): ?><span class="text-xs text-base-content/55"><?= $range[0] ?>&ndash;<?= $range[1] ?> passengers each</span>
+            <?php else: ?><span class="text-xs text-base-content/55">Goods, any passengers</span><?php endif; ?>
         </label>
+        <?php if ($noFit && !$noUnits && $canOverride): ?>
+            <button type="button" class="btn btn-ghost btn-xs mt-1 text-warning<?= $isOverridden ? ' hidden' : '' ?>" data-override="<?= $t ?>"><i class="fas fa-unlock" aria-hidden="true"></i>Use anyway</button>
+        <?php endif; ?>
+        </div>
         <?php endforeach; ?>
     </div>
     <?= fieldError($errors, 'vehicle_type') ?>
+    <div class="alert alert-soft alert-warning mt-3 text-sm<?= $overridden !== '' ? '' : ' hidden' ?>" id="overrideNote"><i class="fas fa-unlock"></i>
+        <span><strong>Passenger rule override.</strong> <span id="overrideText"><?= $overridden !== '' ? $v('override_reason') : '' ?></span></span></div>
     <div class="mt-4 grid grid-cols-12 gap-4">
         <div class="col-span-12 md:col-span-4" id="optionBox">
             <label class="mb-1 block text-sm font-medium" for="driver_option">Driver</label>
@@ -121,6 +152,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         <div class="col-span-12 md:col-span-6">
             <div class="alert alert-soft alert-warning hidden text-sm" id="vendorWarn"><i class="fas fa-triangle-exclamation"></i><span></span></div>
             <div class="alert alert-soft alert-error hidden text-sm" id="qtyError"><i class="fas fa-circle-exclamation"></i><span>Not enough vehicles are available.</span></div>
+            <div class="alert alert-soft alert-error hidden text-sm" id="paxError"><i class="fas fa-users"></i><span></span></div>
         </div>
     </div>
     <?php cardEnd(); ?>
@@ -185,11 +217,6 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             <label class="mb-1 block text-sm font-medium" for="officer_phone">Officer phone</label>
             <input class="input w-full" id="officer_phone" name="officer_phone" maxlength="30" value="<?= $v('officer_phone', $me['phone_no'] ?? '') ?>">
         </div>
-        <div class="col-span-6 md:col-span-2">
-            <label class="mb-1 block text-sm font-medium" for="passengers">Passengers</label>
-            <input type="number" class="input w-full<?= errClass($errors, 'no_of_passengers') ?>" id="passengers" name="no_of_passengers" min="1" max="500" required value="<?= $v('no_of_passengers', '1') ?>">
-            <?= fieldError($errors, 'no_of_passengers') ?>
-        </div>
         <div class="col-span-12 md:col-span-6" id="docBox">
             <label class="mb-1 block text-sm font-medium" for="document">Supporting letter</label>
             <input type="file" class="file-input w-full<?= errClass($errors, 'document', 'file-input') ?>" id="document" name="document" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
@@ -216,9 +243,26 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     var ptype = document.getElementById('purpose_type'), doc = document.getElementById('docBox'), dist = document.getElementById('distanceBox');
     var km = document.getElementById('distance_km'), out = document.getElementById('chargeOut'), rate = <?= json_encode($chargePerKm) ?>;
     var vendor = document.getElementById('vendorWarn'), qErr = document.getElementById('qtyError'), hint = document.getElementById('optionHint'), route = document.getElementById('routeHint');
+    var t = window.uisT || function (s) { return s; };
     function sel() { var c = form.querySelector('input[name="vehicle_type"]:checked'); return c; }
+    // Passenger rule (PASSENGER_RANGES): every vehicle must carry between min and max passengers
+    var pax = <?= (int)$pax ?>, paxErr = document.getElementById('paxError');
+    var ovFlag = document.getElementById('passenger_override'), ovReason = document.getElementById('override_reason');
+    var ovNote = document.getElementById('overrideNote'), ovText = document.getElementById('overrideText');
+    function fits(c, q) {
+        if (!c || c.dataset.min === '') { return true; }
+        var lo = parseInt(c.dataset.min, 10), hi = parseInt(c.dataset.max, 10);
+        return q >= 1 && Math.floor(pax / q) >= lo && Math.ceil(pax / q) <= hi;
+    }
+    function overridden(c) { return c && ovFlag.value === '1' && c.dataset.overridden === '1'; }
+    var lastType = null;
     function refresh() {
         var c = sel(), type = c ? c.value : '', left = c ? parseInt(c.dataset.left, 10) : 0;
+        if (c && type !== lastType) {   // a new type: start from the quantity that suits the passengers
+            lastType = type;
+            if (c.dataset.fitq && !fits(c, parseInt(qty.value || '1', 10))) { qty.value = c.dataset.fitq; }
+            if (!overridden(c)) { ovFlag.value = ''; ovReason.value = ''; ovNote.classList.add('hidden'); }
+        }
         var allowed = c ? c.dataset.options.split(',') : ['With Driver'];
         Array.prototype.forEach.call(opt.options, function (o) { o.hidden = o.disabled = allowed.indexOf(o.value) < 0; });
         if (allowed.indexOf(opt.value) < 0) { opt.value = 'With Driver'; }
@@ -231,6 +275,12 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         vendor.classList.toggle('hidden', !(short && type === 'Bus'));
         if (short && type === 'Bus') { vendor.querySelector('span').textContent = t('Only ' + left + ' bus(es) left for this slot. You may still submit — the Vehicle Section will review and arrange the remaining ' + (n - left) + ' bus(es).'); }
         qErr.classList.toggle('hidden', !(short && type !== 'Bus'));
+        var badPax = c && !overridden(c) && !fits(c, n);
+        paxErr.classList.toggle('hidden', !badPax);
+        if (badPax) {
+            paxErr.querySelector('span').textContent = t(n + ' x ' + type + ' does not suit ' + pax + ' passenger(s). Each ' + type + ' carries ' + c.dataset.min + ' to ' + c.dataset.max + ' passengers.')
+                + (c.dataset.fitq ? ' ' + t('Use') + ' ' + c.dataset.fitq + '.' : '');
+        }
         Array.prototype.forEach.call(ptype.options, function (o) { if (o.value === 'Personal') { o.hidden = o.disabled = type !== 'Lorry'; } });
         if (ptype.value === 'Personal' && type !== 'Lorry') { ptype.value = 'Official'; }
         var personal = ptype.value === 'Personal';
@@ -244,8 +294,28 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     form.addEventListener('submit', function (e) {
         var c = sel();
         if (!c) { e.preventDefault(); window.UIS.alert('Select a vehicle type.'); return; }
-        if (!qErr.classList.contains('hidden')) { e.preventDefault(); window.UIS.alert('Not enough vehicles are available. Lower the quantity or pick another vehicle type.'); }
+        if (!qErr.classList.contains('hidden')) { e.preventDefault(); window.UIS.alert('Not enough vehicles are available. Lower the quantity or pick another vehicle type.'); return; }
+        if (!paxErr.classList.contains('hidden')) { e.preventDefault(); window.UIS.alert(paxErr.querySelector('span').textContent); }
     });
+    // Administrative Assistant / Head of Admin: use a vehicle outside the passenger rule, with a reason
+    form.querySelectorAll('[data-override]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var type = b.dataset.override;
+            window.UIS.askReason({ title: t('Use the ' + type + ' anyway?'), tone: 'warning', confirmText: t('Use anyway'),
+                text: t('The ' + type + ' does not suit ' + pax + ' passenger(s). The reason is saved with the request.'),
+                label: t('Reason'), placeholder: t('e.g. Carrying equipment for the programme') }).then(function (reason) {
+                if (!reason) { return; }
+                var r = form.querySelector('input[name="vehicle_type"][value="' + type + '"]');
+                form.querySelectorAll('input[name="vehicle_type"]').forEach(function (x) { delete x.dataset.overridden; });
+                r.disabled = false; r.dataset.overridden = '1'; r.checked = true;
+                r.closest('label').classList.remove('cursor-not-allowed', 'opacity-50');
+                ovFlag.value = '1'; ovReason.value = reason; ovText.textContent = reason; ovNote.classList.remove('hidden');
+                b.classList.add('hidden');
+                lastType = type; refresh();
+            });
+        });
+    });
+    (function () { var c = sel(); if (c && ovFlag.value === '1') { c.dataset.overridden = '1'; } })();
     refresh();
     // Destination suggestions (api/destination_suggestions.php, OpenStreetMap). Picking one fills the
     // destination name and the full address (unless the user has typed their own address).

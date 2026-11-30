@@ -28,6 +28,37 @@ class RequestController
 
     public function getChargePerKm(): float { return $this->chargePerKm; }
 
+    /** Passengers one vehicle of the type may carry, [min, max], or null when the type has no rule (lorry). */
+    public function passengerRange(string $type): ?array
+    {
+        $r = (array)setting('PASSENGER_RANGES');
+        return isset($r[$type]) ? [(int)$r[$type][0], (int)$r[$type][1]] : null;
+    }
+
+    /** True when $qty vehicles of the type suit $n passengers (every vehicle within the range). */
+    public function passengersFit(string $type, int $n, int $qty): bool
+    {
+        $r = $this->passengerRange($type);
+        if (!$r) { return true; }
+        if ($qty < 1 || $n < 1) { return false; }
+        return intdiv($n, $qty) >= $r[0] && (int)ceil($n / $qty) <= $r[1];
+    }
+
+    /** The smallest quantity (up to $maxQty) of the type that suits $n passengers, or null when none does. */
+    public function fitQuantity(string $type, int $n, int $maxQty): ?int
+    {
+        for ($q = 1; $q <= max(1, $maxQty); $q++) {
+            if ($this->passengersFit($type, $n, $q)) { return $q; }
+        }
+        return null;
+    }
+
+    /** The Administrative Assistant and the Head of Admin may pick a vehicle outside the passenger rule (with a reason). */
+    public function canOverridePassengerRule(array $user): bool
+    {
+        return in_array($user['role'] ?? '', [User::AA, User::HOA], true);
+    }
+
     /** The end of a reservation: the return time + the buffer. */
     public function reservationEnd(string $return): string
     {
@@ -169,6 +200,20 @@ class RequestController
         }
         $passengers = (int)($f['no_of_passengers'] ?? 0);
         if ($passengers < 1) { $errors['no_of_passengers'] = 'Enter the number of passengers.'; }
+        if ($passengers > 500) { $errors['no_of_passengers'] = 'Enter 500 passengers or fewer.'; }
+        // Passenger rule: the vehicle type must suit the number of passengers (PASSENGER_RANGES)
+        $override = null;
+        if ($type && $passengers >= 1 && !isset($errors['vehicle_type']) && !$this->passengersFit($type, $passengers, $qty)) {
+            $reason = mb_substr(trim((string)($f['override_reason'] ?? '')), 0, 200);
+            $r = $this->passengerRange($type);
+            if ($this->canOverridePassengerRule($user) && !empty($f['passenger_override']) && mb_strlen($reason) >= 3) {
+                $override = 'Passenger rule override (' . $passengers . ' passengers, ' . $qty . ' x ' . $type . '): ' . $reason;
+            } elseif ($this->canOverridePassengerRule($user) && !empty($f['passenger_override'])) {
+                $errors['vehicle_type'] = 'Write the reason for using this vehicle outside the passenger rule.';
+            } else {
+                $errors['vehicle_type'] = "This vehicle does not suit $passengers passenger(s): each $type carries {$r[0]} to {$r[1]} passengers. Pick another vehicle type or change the quantity.";
+            }
+        }
         $distance = null; $charge = null;
         if ($ptype === Request::PERSONAL) {
             $distance = round((float)($f['distance_km'] ?? 0), 1);
@@ -206,7 +251,8 @@ class RequestController
                     VehicleReservation::reserveVendor($id, $type, $vendor, $depart, $resEnd);
                 }
             }
-            RequestStatusHistory::record($id, null, Request::PENDING, (int)$user['user_id'], $this->isUrgent($depart) ? 'Urgent request' : null);
+            $remark = implode('. ', array_filter([$this->isUrgent($depart) ? 'Urgent request' : null, $override]));
+            RequestStatusHistory::record($id, null, Request::PENDING, (int)$user['user_id'], $remark !== '' ? $remark : null);
             Database::commit();
         } catch (Throwable $e) {
             Database::rollback();

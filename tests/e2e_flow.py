@@ -199,7 +199,7 @@ def main():
     sql(f"UPDATE vehicle v JOIN task t ON t.vehicle_id=v.vehicle_id SET v.status='Active' WHERE t.task_id={tid}")
 
     print('\nUC021 Cancel, UC025 Reject, UC020 reminder, Lapse')
-    stf.post('staff/request_vehicle.php', form(day(6), '09:00', day(6), '12:00', 'Van', 'With Driver', 'Unofficial', pax='5'), files={'document': pdf})
+    stf.post('staff/request_vehicle.php', form(day(6), '09:00', day(6), '12:00', 'Van', 'With Driver', 'Unofficial', pax='8'), files={'document': pdf})
     r2 = last()
     stf.post('staff/request.php', {'id': r2, 'action': 'cancel', 'reason': ''})
     ok(status(r2) == 'Pending', 'cancel without a reason refused')
