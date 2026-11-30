@@ -23,7 +23,7 @@ class Task
     private const COLS = "t.*, v.plate_no, v.brand, v.model, v.type AS vehicle_type, v.licence_required, v.current_mileage, v.fuel_level AS vehicle_fuel_level,
                                   du.name AS driver_name, du.phone_no AS driver_phone,
                                   r.destination, r.address, r.waiting_location, r.purpose, r.no_of_passengers, r.requester_id, r.status AS request_status,
-                                  ru.name AS officer_name, ru.phone_no AS officer_phone, w.week_start_date, w.status AS duty_status, du.status AS driver_status";
+                                  COALESCE(NULLIF(r.officer_name, ''), ru.name) AS officer_name, COALESCE(NULLIF(r.officer_phone, ''), ru.phone_no) AS officer_phone, w.week_start_date, w.status AS duty_status, du.status AS driver_status";
     private const JOINS = "FROM task t
                              LEFT JOIN vehicle v ON v.vehicle_id = t.vehicle_id
                              LEFT JOIN `user` du ON du.user_id = t.driver_id

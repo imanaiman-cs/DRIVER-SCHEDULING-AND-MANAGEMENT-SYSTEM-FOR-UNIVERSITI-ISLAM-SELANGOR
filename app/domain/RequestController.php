@@ -152,10 +152,14 @@ class RequestController
         $ptype = (string)($f['purpose_type'] ?? '');
         if ($type && !in_array($ptype, $this->purposeTypesFor($type), true)) { $errors['purpose_type'] = 'Select the purpose type.'; }
         $vals = [];
-        foreach (['purpose' => 255, 'destination' => 150, 'address' => 255, 'waiting_location' => 150] as $k => $max) {
+        foreach (['purpose' => 255, 'destination' => 255, 'address' => 255, 'waiting_location' => 150] as $k => $max) {
             $vals[$k] = mb_substr(trim((string)($f[$k] ?? '')), 0, $max);
             if ($vals[$k] === '') { $errors[$k] = 'This field is required.'; }
         }
+        $offName = mb_substr(trim((string)($f['officer_name'] ?? '')), 0, 120);
+        $offPhone = mb_substr(trim((string)($f['officer_phone'] ?? '')), 0, 30);
+        $vals['officer_name'] = $offName !== '' ? $offName : null;
+        $vals['officer_phone'] = $offPhone !== '' ? $offPhone : null;
         $passengers = (int)($f['no_of_passengers'] ?? 0);
         if ($passengers < 1) { $errors['no_of_passengers'] = 'Enter the number of passengers.'; }
         $distance = null; $charge = null;
