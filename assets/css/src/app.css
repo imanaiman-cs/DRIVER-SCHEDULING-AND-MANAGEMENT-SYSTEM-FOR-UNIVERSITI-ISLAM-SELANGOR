@@ -541,11 +541,15 @@
   .sch-hour-lbl.is-last { transform: translateY(-100%); }
 
   .sch-day-col { position: relative; border-inline-start: 1px solid var(--sch-line); }
-  .sch-day-col.is-today { background: color-mix(in oklab, var(--color-primary) 3.5%, transparent); }
+  .sch-day-col.is-weekend { background: color-mix(in oklab, var(--color-base-content) 4%, transparent); }
+  .sch-day-col.is-today { background: color-mix(in oklab, var(--color-primary) 4.5%, transparent); }
+  .sch-day-head.is-weekend { background: color-mix(in oklab, var(--color-base-content) 3%, transparent); }
   .sch-hlines { position: absolute; inset: 0; pointer-events: none; }
   .sch-hline { position: absolute; inset-inline: 0; border-top: 1px dashed color-mix(in oklab, var(--color-base-content) 9%, transparent); }
-  .sch-early-band { position: absolute; inset-inline: 0; top: 0; background: color-mix(in oklab, var(--color-base-content) 4%, transparent);
+  .sch-early-band { position: absolute; inset-inline: 0; top: 0; background: color-mix(in oklab, var(--color-base-content) 4.5%, transparent);
     border-bottom: 1px dashed color-mix(in oklab, var(--color-base-content) 18%, transparent); pointer-events: none; }
+  .sch-ot-band { position: absolute; inset-inline: 0; bottom: 0; background: color-mix(in oklab, var(--color-base-content) 4.5%, transparent);
+    border-top: 1px dashed color-mix(in oklab, var(--color-base-content) 18%, transparent); pointer-events: none; }
 
   /* Compact task block (no driver name inside — shown on hover popover) */
   .sch-ev { --tc: var(--sch-req); position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 1px;
