@@ -15,6 +15,11 @@ return [
     'URGENT_HOURS'        => 48,       // a request departing within this many hours is Urgent
     // AssignmentController
     'TASK_DURATION_HOURS' => 1,        // default length of the outbound and the return task
+    // TaskController: starter suggestions for the Locations / Waiting point of an internal task.
+    // Places typed in earlier internal tasks are suggested anyway (most used first); add the usual ones here
+    // so the list is not empty on a new server, e.g. ['Cleanpro, BSP', 'Smart Laundry, BSP'].
+    'INTERNAL_PLACES'     => [],
+    'INTERNAL_WAITING'    => [],
     // RecommendationService
     'W_TASKS'             => 0.5,      // weight of the number of tasks this month
     'W_WEEKEND'           => 0.3,      // weight of the number of weekend tasks this month

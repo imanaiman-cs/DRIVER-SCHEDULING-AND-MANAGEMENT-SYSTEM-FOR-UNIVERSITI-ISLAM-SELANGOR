@@ -68,6 +68,7 @@ choosing another driver shows a warning with the driver's task count and needs a
 ## Other rules
 
 - **Internal tasks** (Workshop, Refuelling, Test Drive) and **weekly welfare duty** (24 h from 12:00 am, car or van) reserve the vehicle, get a driver from the recommendation, and are approved by the Head of Admin. Past or completed ones cannot be deleted (they count in the task count).
+- **Internal task places**: the Locations box suggests places typed in earlier internal tasks (most used first, as you type a line, plus up to 8 "Often used" buttons), and Waiting point suggests earlier waiting points. Starter places can be listed in `INTERNAL_PLACES` / `INTERNAL_WAITING` (`config/settings.php`).
 - **Replace Driver** (approved task, not started, reason required) → Head of Admin approves → previous driver, new driver and requester are notified. Every replacement is in the Driver Replacement report.
 - **Schedule Change**: a driver gives dates they cannot work (or asks to be removed from a task); once approved they are not recommended on those dates and their tasks appear under *Driver Schedule → Needs replacement*.
 - **Task report**: actual times, end mileage (not lower than before), fuel level, condition; a problem (Plate Number, Tyre, Lights, Body Damage, Engine, Others) with description and photo; *cannot be used* sets the vehicle Under Maintenance. The vehicle's mileage and fuel level follow its latest report.

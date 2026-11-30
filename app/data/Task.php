@@ -169,4 +169,12 @@ class Task
                                    AND (EXISTS (SELECT 1 $sc) OR du.status <> 'Active')
                                    AND NOT EXISTS (SELECT 1 FROM driver_replacement rp WHERE rp.task_id = t.task_id AND rp.status = 'Pending') ORDER BY t.start_datetime");
     }
+
+    /** Locations and waiting points of the latest internal tasks (for the place suggestions). */
+    public static function findInternalPlaces(int $limit = 500): array
+    {
+        return Database::query("SELECT locations, waiting_point FROM task
+                                WHERE task_source = ? AND (locations IS NOT NULL OR waiting_point IS NOT NULL)
+                                ORDER BY start_datetime DESC LIMIT " . max(1, $limit), [self::INTERNAL]);
+    }
 }

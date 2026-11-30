@@ -663,6 +663,16 @@
     background: color-mix(in oklab, var(--color-base-100) 82%, transparent); backdrop-filter: blur(4px); }
 }
 
+/* ---------- Internal task form (admin/internal_tasks.php): often-used place chips ---------- */
+@layer utilities {
+  .loc-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.75rem; padding: .15rem .6rem; border-radius: 999px;
+    border: 1px solid var(--color-base-300); background: var(--color-base-100); font-size: .75rem; font-weight: 500; cursor: pointer;
+    transition: border-color .15s, background-color .15s, color .15s; }
+  .loc-chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .loc-chip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  .loc-chip:disabled { cursor: default; opacity: .45; border-style: dashed; color: inherit; }
+}
+
 /* ---------- Assign Driver (admin/assign_driver.php): Click-to-Assign cards ---------- */
 @layer utilities {
   .ad-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: .75rem; }
