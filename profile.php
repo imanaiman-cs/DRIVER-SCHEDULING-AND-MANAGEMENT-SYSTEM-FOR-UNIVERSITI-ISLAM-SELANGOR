@@ -82,7 +82,7 @@ if ($initials === '') { $initials = 'U'; }
 
 <div class="grid grid-cols-12 gap-5">
     <div class="col-span-12 lg:col-span-7">
-        <?php cardStart($editing ? 'Edit Profile' : 'Account details', $editing ? 'pen' : 'id-card'); ?>
+        <?php cardStart($editing ? 'Edit Profile' : 'Account details', $editing ? 'pen' : 'id-card', 'lg:h-full lg:mb-0'); ?>
         <?php if (!$editing): ?>
             <dl>
                 <?= dlRow('Staff ID', '<span class="font-mono">' . h($me['staff_id']) . '</span>') ?>
@@ -137,7 +137,7 @@ if ($initials === '') { $initials = 'U'; }
         <?php cardEnd(); ?>
     </div>
     <div class="col-span-12 lg:col-span-5" id="password">
-        <?php cardStart('Change Password', 'key'); ?>
+        <?php cardStart('Change Password', 'key', 'lg:h-full lg:mb-0'); ?>
             <?php if ($me['role'] === User::DRIVER): ?><p class="mb-3 text-sm text-base-content/65">You may change the default password you received by email.</p><?php endif; ?>
             <form method="post" class="flex flex-col gap-3" novalidate>
                 <input type="hidden" name="action" value="password">
