@@ -28,6 +28,8 @@ class Request
     /** The SELECT of requests with the requester, department and approver names. */
     public const SELECT = "SELECT r.*, u.name AS requester_name, u.staff_id AS requester_staff_id, u.phone_no AS requester_phone, u.email AS requester_email,
                                   u.role AS requester_role, d.department_name, d.parent_department_id,
+                                  COALESCE(NULLIF(r.officer_name, ''), u.name) AS officer_name,
+                                  COALESCE(NULLIF(r.officer_phone, ''), u.phone_no) AS officer_phone,
                                   hu.name AS hod_name, au.name AS hoa_name, cu.name AS cancelled_by_name
                              FROM request r JOIN `user` u ON u.user_id = r.requester_id JOIN department d ON d.department_id = r.department_id
                              LEFT JOIN `user` hu ON hu.user_id = r.hod_id LEFT JOIN `user` au ON au.user_id = r.hoa_id LEFT JOIN `user` cu ON cu.user_id = r.cancelled_by";
@@ -36,10 +38,10 @@ class Request
     public static function create(array $d): int
     {
         Database::execute("INSERT INTO request (requester_id, department_id, vehicle_type, quantity, driver_option, purpose_type, purpose, destination, address, waiting_location,
-                             depart_datetime, return_datetime, no_of_passengers, supporting_doc, distance_km, charge, is_urgent, status)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')",
+                             officer_name, officer_phone, depart_datetime, return_datetime, no_of_passengers, supporting_doc, distance_km, charge, is_urgent, status)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')",
             [$d['requester_id'], $d['department_id'], $d['vehicle_type'], $d['quantity'], $d['driver_option'], $d['purpose_type'], $d['purpose'], $d['destination'],
-             $d['address'], $d['waiting_location'], $d['depart_datetime'], $d['return_datetime'], $d['no_of_passengers'], $d['supporting_doc'] ?? null,
+             $d['address'], $d['waiting_location'], $d['officer_name'] ?? null, $d['officer_phone'] ?? null, $d['depart_datetime'], $d['return_datetime'], $d['no_of_passengers'], $d['supporting_doc'] ?? null,
              $d['distance_km'] ?? null, $d['charge'] ?? null, (int)$d['is_urgent']]);
         return Database::lastInsertId();
     }
