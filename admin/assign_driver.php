@@ -357,7 +357,7 @@ if (!$isDrawer) {
 
     <?php if (!$units && !$selfDrive): ?><div class="alert alert-soft alert-error mb-5"><i class="fas fa-circle-exclamation"></i><span>No vehicle is reserved for this request.</span></div><?php endif; ?>
     <?php if (!$isDrawer): ?>
-    <div class="flex gap-2 xl:hidden"><button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i>Submit</button><a class="btn btn-ghost" href="assign_driver.php">Cancel</a></div>
+    <div class="flex justify-end gap-2 xl:hidden"><a class="btn btn-ghost" href="assign_driver.php">Cancel</a><button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i>Submit</button></div>
     <?php endif; ?>
 </form>
 </div>

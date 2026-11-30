@@ -203,7 +203,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         </div>
     </div>
     <p class="mt-4 text-sm text-base-content/65" id="routeHint" data-hod="<?= h($approverName) ?>"></p>
-    <div class="mt-4 flex gap-2"><button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i>Submit</button><a class="btn btn-ghost" href="my_requests.php">Cancel</a></div>
+    <div class="mt-4 flex justify-end gap-2"><a class="btn btn-ghost" href="my_requests.php">Cancel</a><button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i>Submit</button></div>
     <?php cardEnd(); ?>
 </form>
 

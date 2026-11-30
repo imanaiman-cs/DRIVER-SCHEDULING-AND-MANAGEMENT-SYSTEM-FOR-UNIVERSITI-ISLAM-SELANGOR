@@ -49,7 +49,7 @@ cardStart();
     <div class="col-span-6 md:col-span-2 uis-only <?= ($_POST['is_vendor'] ?? '0') === '1' ? 'hidden' : '' ?>"><label class="mb-1 block text-sm font-medium" for="fuel_level">Current fuel level</label>
         <select class="select w-full<?= errClass($errors, 'fuel_level', 'select') ?>" id="fuel_level" name="fuel_level"><option value="">Select</option>
             <?php foreach (Vehicle::FUEL_LEVELS as $f): ?><option <?= $sel('fuel_level', $f) ?>><?= $f ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_level') ?></div>
-    <div class="col-span-12 flex gap-2"><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button><a class="btn btn-ghost" href="vehicles.php">Cancel</a></div>
+    <div class="col-span-12 flex justify-end gap-2"><a class="btn btn-ghost" href="vehicles.php">Cancel</a><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button></div>
 </form>
 <script>
 document.getElementById('vehicle_type').addEventListener('change', function () {

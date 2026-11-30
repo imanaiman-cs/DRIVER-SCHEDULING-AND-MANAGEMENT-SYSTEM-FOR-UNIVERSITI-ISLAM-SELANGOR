@@ -41,6 +41,6 @@ cardStart();
         </select><?= fieldError($errors, 'role') ?>
         <?php else: ?><input class="input w-full" value="<?= h($u['role']) ?>" disabled><?php endif; ?></div>
     <?php if ($u['role'] === User::DRIVER): ?><?= driverFieldsHtml($src, $errors) ?><?php endif; ?>
-    <div class="col-span-12 flex gap-2"><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button><a class="btn btn-ghost" href="view_user.php?id=<?= (int)$u['user_id'] ?>">Cancel</a></div>
+    <div class="col-span-12 flex justify-end gap-2"><a class="btn btn-ghost" href="view_user.php?id=<?= (int)$u['user_id'] ?>">Cancel</a><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button></div>
 </form>
 <?php cardEnd(); adminPageEnd(); ?>
