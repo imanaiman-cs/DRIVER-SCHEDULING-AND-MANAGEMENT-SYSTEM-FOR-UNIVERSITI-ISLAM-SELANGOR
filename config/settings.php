@@ -12,6 +12,10 @@ return [
     // RequestController
     'BUFFER_HOURS'        => 1,        // the reservation lasts until this many hours after the return time
     'CHARGE_PER_KM'       => 3.00,     // Personal request: RM per km of the round trip
+    // Passengers each vehicle of a type may carry, [min, max]. A type outside its range cannot be picked on New Request
+    // (2 passengers cannot ask for a van or a bus). Several vehicles share the passengers (100 -> 3 buses).
+    // A type that is not listed (Lorry) has no rule. The Administrative Assistant and the Head of Admin may override with a reason.
+    'PASSENGER_RANGES'    => ['Car' => [1, 4], 'MPV' => [3, 6], 'Van' => [7, 13], 'Bus' => [14, 44]],
     'URGENT_HOURS'        => 48,       // a request departing within this many hours is Urgent
     // AssignmentController
     'TASK_DURATION_HOURS' => 1,        // default length of the outbound and the return task
