@@ -218,7 +218,12 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
     <!-- Account -->
     <div class="dropdown dropdown-end">
         <div tabindex="0" role="button" class="flex cursor-pointer items-center gap-2.5 rounded-md py-1 ps-1 pe-2 hover:bg-base-200" aria-label="Account menu">
-            <span class="grid size-9 place-items-center rounded-full bg-[#fbf1d6] text-sm font-bold text-[#7a5800]"><?php echo htmlspecialchars($initials); ?></span>
+            <?php $_nav_photo = currentUser()['photo'] ?? ''; ?>
+            <?php if ($_nav_photo): ?>
+                <img src="<?php echo SITE_URL . '/' . htmlspecialchars($_nav_photo); ?>" alt="" class="size-9 rounded-full object-cover object-top border border-base-300">
+            <?php else: ?>
+                <span class="grid size-9 place-items-center rounded-full bg-[#fbf1d6] text-sm font-bold text-[#7a5800]"><?php echo htmlspecialchars($initials); ?></span>
+            <?php endif; ?>
             <span class="hidden flex-col md:flex"><span class="uis-user-name max-w-44 truncate"><?php echo htmlspecialchars($full_name); ?></span><span class="uis-user-role"><?php echo htmlspecialchars($role_label); ?></span></span>
             <i class="fas fa-chevron-down hidden text-[0.65rem] text-base-content/60 md:inline" aria-hidden="true"></i>
         </div>

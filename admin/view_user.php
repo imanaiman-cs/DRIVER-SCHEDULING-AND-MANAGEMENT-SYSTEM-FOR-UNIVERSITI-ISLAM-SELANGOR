@@ -37,9 +37,13 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
 <div class="card mb-5 border border-base-300 bg-base-100">
     <div class="card-body flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-4">
-            <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-lg font-extrabold text-primary">
-                <?= h($initials) ?>
-            </div>
+            <?php if (!empty($u['photo'])): ?>
+                <img src="<?= h(SITE_URL . '/' . $u['photo']) ?>" alt="<?= h($u['name']) ?>" class="h-14 w-14 shrink-0 rounded-2xl object-cover object-top border border-base-300">
+            <?php else: ?>
+                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-lg font-extrabold text-primary">
+                    <?= h($initials) ?>
+                </div>
+            <?php endif; ?>
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                     <h2 class="text-lg font-extrabold leading-tight"><?= h($u['name']) ?></h2>

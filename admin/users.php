@@ -52,7 +52,19 @@ echo tabsNav(['all' => 'All users', 'pending' => 'Pending Role'], $tab, fn($k) =
 <?php foreach ($rows as $u): $uid = (int)$u['user_id']; ?>
 <tr>
     <td class="font-mono text-sm"><?= h($u['staff_id']) ?></td>
-    <td><a class="link-hover font-medium" href="view_user.php?id=<?= $uid ?>"><?= h($u['name']) ?></a><div class="text-xs text-base-content/60"><?= h($u['email']) ?></div></td>
+    <td>
+        <div class="flex items-center gap-3">
+            <?php if (!empty($u['photo'])): ?>
+                <img src="<?= h(SITE_URL . '/' . $u['photo']) ?>" alt="" class="size-9 shrink-0 rounded-full object-cover object-top border border-base-300">
+            <?php else: ?>
+                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary"><?= h(mb_strtoupper(mb_substr(trim((string)$u['name']), 0, 2))) ?></span>
+            <?php endif; ?>
+            <div class="min-w-0">
+                <a class="link-hover font-medium" href="view_user.php?id=<?= $uid ?>"><?= h($u['name']) ?></a>
+                <div class="text-xs text-base-content/60"><?= h($u['email']) ?></div>
+            </div>
+        </div>
+    </td>
     <td><?= h($u['department_name']) ?></td>
     <td><?= h($u['role']) ?><?php if ($u['pending_role']): ?><div><span class="badge badge-warning badge-sm">Asks: Head of Department</span></div><?php endif; ?></td>
     <td><?= userStatusBadge($u['status']) ?></td>
