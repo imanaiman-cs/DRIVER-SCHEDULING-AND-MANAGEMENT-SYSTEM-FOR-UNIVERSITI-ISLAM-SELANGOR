@@ -253,6 +253,14 @@
     --focus-ring: 3px solid var(--color-primary);
   }
   .uis-page { background: var(--uis-page); background-attachment: fixed; }
+  .uis-spotlight {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(620px circle at var(--mx, 55%) var(--my, 28%), rgb(11 93 59 / .09), rgb(184 134 11 / .05) 38%, transparent 70%);
+    transition: opacity .25s ease;
+  }
+  [data-theme=uis] .uis-spotlight {
+    background: radial-gradient(680px circle at var(--mx, 55%) var(--my, 28%), rgb(16 185 129 / .14), rgb(212 160 23 / .06) 38%, transparent 70%);
+  }
 
   /* ---- Sidebar: white, full width with labels and section names; collapses to icons on request ---- */
   .ember-rail { background: var(--uis-rail); border-inline-end: 1px solid var(--color-base-300); }
