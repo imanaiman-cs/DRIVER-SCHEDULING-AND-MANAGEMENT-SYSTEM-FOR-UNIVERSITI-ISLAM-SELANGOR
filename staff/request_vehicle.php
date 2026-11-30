@@ -59,8 +59,8 @@ adminPageStart('New Request');
 .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--color-base-100, #fff); }
 .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--color-base-100, #fff); }
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--color-base-100, #fff); }
-[data-theme="uis-dark"] .maplibregl-ctrl-group { background: var(--color-base-200, #1f2937); border: 1px solid var(--color-base-300, #374151); }
-[data-theme="uis-dark"] .maplibregl-ctrl-group button { filter: invert(1) hue-rotate(180deg); }
+[data-theme="uis"] .maplibregl-ctrl-group { background: var(--color-base-200, #1f2937); border: 1px solid var(--color-base-300, #374151); }
+[data-theme="uis"] .maplibregl-ctrl-group button { filter: invert(1) hue-rotate(180deg); }
 </style>
 <?php
 pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, select a vehicle type from the vehicles still available, then fill in the trip details.');
@@ -160,6 +160,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             <div class="mt-1 hidden text-xs text-base-content/60" id="addrHint" aria-live="polite"></div>
             <?= fieldError($errors, 'address') ?>
         </div>
+        <input type="hidden" name="dest_lat" id="dest_lat" value="<?= $v('dest_lat') ?>"><input type="hidden" name="dest_lng" id="dest_lng" value="<?= $v('dest_lng') ?>">
         <div class="col-span-12 hidden" id="destMapBox">
             <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                 <span class="text-sm font-medium"><i class="fas fa-location-dot me-1 text-primary" aria-hidden="true"></i>Location on the map</span>
@@ -292,6 +293,12 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     var t = window.uisT || function (s) { return s; };
     var mapBox = document.getElementById('destMapBox'), mapLink = document.getElementById('destMapLink'), pinStatus = document.getElementById('pinStatus');
     var mlMap = null, mlMarker = null, mlPopup = null;
+    // The pin is sent with the request (dest_lat / dest_lng) so the driver can navigate to it
+    var latIn = document.getElementById('dest_lat'), lngIn = document.getElementById('dest_lng');
+    function setCoords(lat, lon) {
+        latIn.value = (lat === '' || lat == null) ? '' : Number(lat).toFixed(6);
+        lngIn.value = (lon === '' || lon == null) ? '' : Number(lon).toFixed(6);
+    }
 
     function buildPopupNode(title, sub) {
         var wrap = document.createElement('div');
@@ -303,6 +310,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     }
 
     function onPinMoved(lat, lon) {
+        setCoords(lat, lon);
         mapLink.href = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
         if (pinStatus) {
             pinStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-primary"></i>' + t('Updating address from pin...') + ' (' + lat.toFixed(5) + ', ' + lon.toFixed(5) + ')';
@@ -330,14 +338,15 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     }
 
     function mapStyleUrl() {
-        return document.documentElement.getAttribute('data-theme') === 'uis-dark'
+        return document.documentElement.getAttribute('data-theme') === 'uis'
             ? 'https://tiles.openfreemap.org/styles/dark'
             : 'https://tiles.openfreemap.org/styles/bright';
     }
 
     function dMap(it) {
         var lat = parseFloat(it && it.lat), lon = parseFloat(it && it.lon);
-        if (!isFinite(lat) || !isFinite(lon)) { mapBox.classList.add('hidden'); return; }
+        if (!isFinite(lat) || !isFinite(lon)) { mapBox.classList.add('hidden'); setCoords('', ''); return; }
+        setCoords(lat, lon);
         mapLink.href = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
         mapBox.classList.remove('hidden');
         if (pinStatus) {
@@ -426,7 +435,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             })
             .catch(function (e) { if (e.name !== 'AbortError') { dClose(); dHint.textContent = 'Suggestions are not available. Type the destination manually.'; } });
     }
-    dest.addEventListener('input', function () { mapBox.classList.add('hidden'); clearTimeout(dTimer); dTimer = setTimeout(dLookup, 350); });
+    dest.addEventListener('input', function () { mapBox.classList.add('hidden'); setCoords('', ''); clearTimeout(dTimer); dTimer = setTimeout(dLookup, 350); });
     dest.addEventListener('keydown', function (e) {
         var open = !list.classList.contains('hidden');
         if (e.key === 'ArrowDown' && open) { e.preventDefault(); dMark((dActive + 1) % dItems.length); }
@@ -492,6 +501,8 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         })(0);
     }
     addrBtn.addEventListener('click', aFind);
+    // Back from a failed submit with a pin: show it again
+    if (latIn.value !== '' && lngIn.value !== '') { dMap({ lat: latIn.value, lon: lngIn.value, name: dest.value }); }
     addr.addEventListener('input', function () { aHint(''); });
 })();
 </script>

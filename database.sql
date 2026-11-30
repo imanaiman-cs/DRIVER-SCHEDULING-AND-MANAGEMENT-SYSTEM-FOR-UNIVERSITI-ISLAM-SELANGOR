@@ -104,6 +104,8 @@ CREATE TABLE `request` (
   `purpose` VARCHAR(255) NOT NULL,
   `destination` VARCHAR(255) NOT NULL,
   `address` VARCHAR(255) NOT NULL,
+  `dest_lat` DECIMAL(9,6) DEFAULT NULL COMMENT 'pin of the destination (New Request map), for the driver''s navigation',
+  `dest_lng` DECIMAL(9,6) DEFAULT NULL,
   `waiting_location` VARCHAR(150) NOT NULL,
   `officer_name` VARCHAR(120) DEFAULT NULL COMMENT 'person in charge for the trip; defaults to requester if blank',
   `officer_phone` VARCHAR(30) DEFAULT NULL,
