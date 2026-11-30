@@ -144,7 +144,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         <div class="col-span-12 md:col-span-5">
             <label class="mb-1 block text-sm font-medium" for="destination">Destination</label>
             <div class="relative">
-                <input class="input w-full<?= errClass($errors, 'destination') ?>" id="destination" name="destination" maxlength="150" required value="<?= $v('destination') ?>" placeholder="e.g. Putrajaya International Convention Centre"
+                <input class="input w-full<?= errClass($errors, 'destination') ?>" id="destination" name="destination" maxlength="255" required value="<?= $v('destination') ?>" placeholder="e.g. Putrajaya International Convention Centre (or multiple stops)"
                        autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destSuggest" aria-describedby="destHint">
                 <ul id="destSuggest" role="listbox" aria-label="Destination suggestions" class="absolute inset-x-0 top-full z-30 mt-1 hidden max-h-72 overflow-y-auto rounded-box border border-base-300 bg-base-100 p-1 shadow-lg"></ul>
             </div>
@@ -176,18 +176,26 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             <input class="input w-full<?= errClass($errors, 'waiting_location') ?>" id="waiting_location" name="waiting_location" maxlength="150" required value="<?= $v('waiting_location') ?>" placeholder="Where the driver picks you up, e.g. Main entrance, Block A">
             <?= fieldError($errors, 'waiting_location') ?>
         </div>
+        <div class="col-span-6 md:col-span-3">
+            <label class="mb-1 block text-sm font-medium" for="officer_name">Officer name</label>
+            <input class="input w-full" id="officer_name" name="officer_name" maxlength="120" value="<?= $v('officer_name', $me['name']) ?>">
+        </div>
+        <div class="col-span-6 md:col-span-3">
+            <label class="mb-1 block text-sm font-medium" for="officer_phone">Officer phone</label>
+            <input class="input w-full" id="officer_phone" name="officer_phone" maxlength="30" value="<?= $v('officer_phone', $me['phone_no'] ?? '') ?>">
+        </div>
         <div class="col-span-6 md:col-span-2">
             <label class="mb-1 block text-sm font-medium" for="passengers">Passengers</label>
             <input type="number" class="input w-full<?= errClass($errors, 'no_of_passengers') ?>" id="passengers" name="no_of_passengers" min="1" max="500" required value="<?= $v('no_of_passengers', '1') ?>">
             <?= fieldError($errors, 'no_of_passengers') ?>
         </div>
-        <div class="col-span-12 md:col-span-4" id="docBox">
+        <div class="col-span-12 md:col-span-6" id="docBox">
             <label class="mb-1 block text-sm font-medium" for="document">Supporting letter</label>
             <input type="file" class="file-input w-full<?= errClass($errors, 'document', 'file-input') ?>" id="document" name="document" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
             <?= fieldError($errors, 'document') ?>
             <div class="mt-1 text-xs text-base-content/60">Required for Official and Unofficial. PDF, JPG or PNG, max 5 MB.</div>
         </div>
-        <div class="col-span-12 hidden md:col-span-4" id="distanceBox">
+        <div class="col-span-12 hidden md:col-span-6" id="distanceBox">
             <label class="mb-1 block text-sm font-medium" for="distance_km">Round-trip distance (km)</label>
             <input type="number" class="input w-full<?= errClass($errors, 'distance_km') ?>" id="distance_km" name="distance_km" min="1" step="0.1" value="<?= $v('distance_km') ?>">
             <?= fieldError($errors, 'distance_km') ?>
