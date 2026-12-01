@@ -66,6 +66,6 @@ class Notification
     public static function findEmailNotSent(): array
     {
         return Database::query('SELECT n.*, u.email, u.name FROM notification n JOIN `user` u ON u.user_id = n.user_id
-                                 WHERE n.email_sent = 0 AND n.date_sent >= DATE_SUB(NOW(), INTERVAL 2 DAY) ORDER BY n.notification_id LIMIT 100');
+                                 WHERE n.email_sent = 0 AND u.role <> ? AND n.date_sent >= DATE_SUB(NOW(), INTERVAL 2 DAY) ORDER BY n.notification_id LIMIT 100', [User::DRIVER]);
     }
 }
