@@ -1,8 +1,8 @@
 <?php
 // ============================================================
 // SDD_CLASS_210 - NotificationService (Domain Layer, SDD_PKG_200)
-// Sends in-system notifications and e-mails for all subsystems. Drivers can also get WhatsApp (OpenWA) when it is
-// switched on in config/whatsapp.php. An e-mail failure is logged and never stops the main action.
+// Sends in-system notifications and e-mails for all subsystems. Drivers get WhatsApp (OpenWA, config/whatsapp.php)
+// instead of e-mail (only their account details are e-mailed). An e-mail failure is logged and never stops the main action.
 // ============================================================
 
 class NotificationService
@@ -25,7 +25,9 @@ class NotificationService
             $u = User::findByID($uid);
             if (!$u) { continue; }
             $nid = Notification::create($uid, $message, $link);
-            if ($this->sendEmail($u['email'], 'DSMS: ' . mb_substr($message, 0, 70), $this->body($u['name'], $message, $link))) {
+            if ($u['role'] === User::DRIVER) {
+                Notification::markEmailSent($nid);   // drivers get WhatsApp, not e-mail (so the hourly retry skips it too)
+            } elseif ($this->sendEmail($u['email'], 'DSMS: ' . mb_substr($message, 0, 70), $this->body($u['name'], $message, $link))) {
                 Notification::markEmailSent($nid);
             }
             if ($u['role'] === User::DRIVER && $whatsapp !== '' && function_exists('sendWhatsApp')) {   // '' = no WhatsApp for this one
