@@ -26,7 +26,7 @@ return [
     // NotificationService / DriverMessage: layout of the WhatsApp message to drivers
     //   'classic' = label, then the value on the next line   'compact' = label and value on one line, in groups
     //   'icons'   = compact with a small icon before each label
-    'WHATSAPP_STYLE'      => 'classic',
+    'WHATSAPP_STYLE'      => 'compact',
     'INTERNAL_WAITING'    => [],
     // RecommendationService
     'W_TASKS'             => 0.5,      // weight of the number of tasks this month
