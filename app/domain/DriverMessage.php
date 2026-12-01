@@ -47,6 +47,7 @@ class DriverMessage
             'Tujuan' => $request['purpose'],
             'Pegawai' => $request['officer_name'] ?? null,
             'No. Tel' => $request['officer_phone'] ?? null,
+            'Butiran Lanjut' => self::taskLink($t),
         ];
         return self::build($replacement ? 'TUGASAN PEMANDU (GANTIAN)' : 'TUGASAN PEMANDU', $rows, true);
     }
@@ -73,6 +74,7 @@ class DriverMessage
             'Tujuan' => $t['description'] ?? null,
             'Pegawai' => $t['internal_officer_name'] ?? null,
             'No. Tel' => $t['internal_officer_phone'] ?? null,
+            'Butiran Lanjut' => self::taskLink($t),
         ];
         $hasOfficer = !empty($t['internal_officer_name']) || !empty($t['internal_officer_phone']);
         return self::build($replacement ? 'TUGASAN PEMANDU (GANTIAN)' : 'TUGASAN PEMANDU', $rows, $hasOfficer);
@@ -86,6 +88,7 @@ class DriverMessage
             'Tarikh Tugasan' => self::dates($t['start_datetime'], null),
             'Masa' => '24 JAM (BERMULA ' . self::clock($t['start_datetime']) . ')',
             'Kenderaan' => self::vehicle($t),
+            'Butiran Lanjut' => self::taskLink($t),
         ], false);
     }
 
@@ -113,10 +116,13 @@ class DriverMessage
         ['Lokasi', 'Peta', 'Tempat Menunggu'],
         ['Tujuan', 'Sebab'],
         ['Pegawai', 'No. Tel'],
+        ['Butiran Lanjut'],
     ];
+    /** Shown under the task link: the driver must send the Task Report (UC024) after the trip. */
+    private const REPORT_NOTE = 'Selepas tugasan selesai, jangan lupa hantar Laporan Tugasan melalui pautan di atas.';
     private const ICONS = ['Nama Pemandu' => "\u{1F464}", 'Tarikh Tugasan' => "\u{1F4C5}", 'Masa' => "\u{1F552}", 'Perjalanan' => "\u{1F501}",
         'Jenis Tugasan' => "\u{1F527}", 'Kenderaan' => "\u{1F697}", 'Lokasi' => "\u{1F4CD}", 'Peta' => "\u{1F5FA}\u{FE0F}", 'Tempat Menunggu' => "\u{1F4CC}",
-        'Tujuan' => "\u{1F4DD}", 'Sebab' => "\u{2757}", 'Pegawai' => "\u{1F465}", 'No. Tel' => "\u{1F4DE}"];
+        'Tujuan' => "\u{1F4DD}", 'Sebab' => "\u{2757}", 'Pegawai' => "\u{1F465}", 'No. Tel' => "\u{1F4DE}", 'Butiran Lanjut' => "\u{1F517}"];
 
     private static function build(string $title, array $rows, bool $footer): string
     {
@@ -128,8 +134,9 @@ class DriverMessage
             foreach ($rows as $label => $value) {
                 $value = trim((string)$value);
                 if ($value === '') { continue; }
+                if ($label === 'Butiran Lanjut') { $out[] = ''; }
                 $out[] = '*' . $label . ' :*';
-                $out[] = $label === 'Peta' ? $value : mb_strtoupper($value);
+                $out[] = in_array($label, ['Peta', 'Butiran Lanjut'], true) ? $value : mb_strtoupper($value);
             }
         } else {
             // label and value on one line, rows in groups
@@ -138,13 +145,14 @@ class DriverMessage
                 foreach ($group as $label) {
                     $value = trim((string)($rows[$label] ?? ''));
                     if ($value === '') { continue; }
-                    if ($label !== 'Peta') { $value = mb_strtoupper($value); }
+                    if (!in_array($label, ['Peta', 'Butiran Lanjut'], true)) { $value = mb_strtoupper($value); }
                     $icon = $style === 'icons' ? (self::ICONS[$label] ?? '') . ' ' : '';
                     $lines[] = $icon . '*' . $label . ' :* ' . (str_contains($value, "\n") ? "\n" . $value : $value);
                 }
                 if ($lines) { $out[] = ''; array_push($out, ...$lines); }
             }
         }
+        if (!empty($rows['Butiran Lanjut'])) { $out[] = '_' . self::REPORT_NOTE . '_'; }
         if ($footer) { $out[] = ''; $out[] = $style === 'classic' ? self::FOOTER : '_' . self::FOOTER . '_'; }
         return implode("\n", $out);
     }
@@ -184,6 +192,12 @@ class DriverMessage
     {
         $bm = ['Workshop' => 'BENGKEL', 'Refuelling' => 'ISI MINYAK', 'Test Drive' => 'PANDU UJI', 'Operations' => 'OPERASI', 'Other' => 'LAIN-LAIN'];
         return $bm[$type] ?? $type;
+    }
+
+    /** The task page in the system (task details and the Task Report). */
+    private static function taskLink(array $t): ?string
+    {
+        return !empty($t['task_id']) ? NotificationService::url('driver/task.php?id=' . (int)$t['task_id']) : null;
     }
 
     /** Google Maps: the saved pin when there is one, otherwise a search for the place. */
