@@ -203,9 +203,16 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
         <div tabindex="0" class="dropdown-content z-50 mt-2 w-80 rounded-lg border border-base-300 bg-base-100 p-2 shadow-lg" id="bellMenu">
             <div class="flex items-center justify-between gap-2 px-3 pt-2 pb-1">
                 <span class="text-sm font-semibold">Notifications<?php if ($_app_unread): ?> <span class="badge badge-sm badge-primary ms-1" id="bellCount"><?php echo $_app_unread; ?> new</span><?php endif; ?></span>
-                <?php if ($_app_read > 0): ?>
-                <button type="button" class="btn btn-ghost btn-xs text-error" id="bellDeleteRead" title="Remove all read notifications"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete read</button>
-                <?php endif; ?>
+            </div>
+            <div class="flex items-center justify-between gap-2 border-b border-base-200 px-2 pb-2<?php echo $_app_notifs ? '' : ' hidden'; ?>" id="bellActions">
+                <button type="button" class="btn btn-ghost btn-xs<?php echo $_app_unread ? '' : ' hidden'; ?>" id="bellReadAll" title="Mark all notifications as read"><i class="fas fa-check-double text-primary" aria-hidden="true"></i>Mark all read</button>
+                <details class="dropdown dropdown-end ms-auto" id="bellDeleteMenu">
+                    <summary class="btn btn-ghost btn-xs text-error" title="Delete notifications"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete<i class="fas fa-caret-down text-[0.65rem]" aria-hidden="true"></i></summary>
+                    <ul class="menu dropdown-content z-[60] mt-1 w-56 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
+                        <li class="<?php echo $_app_read > 0 ? '' : 'menu-disabled'; ?>" id="bellDeleteReadItem"><button type="button" id="bellDeleteRead"><i class="fas fa-envelope-open" aria-hidden="true"></i>Delete read<span class="text-xs text-base-content/55">(keep unread)</span></button></li>
+                        <li><button type="button" class="text-error" id="bellDeleteAll"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete all&hellip;</button></li>
+                    </ul>
+                </details>
             </div>
             <ul class="menu w-full p-0" id="bellList">
                 <?php foreach ($_app_notifs as $_n): ?>
@@ -226,45 +233,80 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
         </div>
     </div>
     <script>
-    /* Bell menu: remove one notification, or all read ones, without leaving the page (ajax/notifications.php) */
+    /* Bell menu: mark all read, remove one, remove the read ones or all, without leaving the page (ajax/notifications.php) */
     (function () {
         var list = document.getElementById('bellList'), menu = document.getElementById('bellMenu');
         if (!list) { return; }
         var url = '<?php echo SITE_URL; ?>/ajax/notifications.php';
-        function post(body) {
-            return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: body })
+        var t = window.uisT || function (x) { return x; };
+        var delMenu = document.getElementById('bellDeleteMenu'), readItem = document.getElementById('bellDeleteReadItem');
+        function post(action, extra) {
+            var fd = new FormData(); fd.append('action', action);
+            Object.keys(extra || {}).forEach(function (k) { fd.append(k, extra[k]); });
+            return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: fd })
                 .then(function (r) { return r.json(); });
+        }
+        function markRowRead(li) {
+            li.dataset.read = '1';
+            var txt = li.querySelector('a > span');
+            if (txt) { txt.classList.remove('font-medium'); txt.classList.add('text-base-content/70'); var dot = txt.querySelector('.rounded-full'); if (dot) { dot.remove(); } }
         }
         function after(d) {
             if (!d || !d.success) { return; }
-            var badge = document.getElementById('bellCount'), dot = document.getElementById('bellMenu').previousElementSibling.querySelector('.indicator-item');
-            if (badge) { if (d.unread > 0) { badge.textContent = d.unread + ' new'; } else { badge.remove(); } }
+            var badge = document.getElementById('bellCount'), dot = menu.previousElementSibling.querySelector('.indicator-item');
+            if (badge) { if (d.unread > 0) { badge.textContent = d.unread + ' ' + t('new'); } else { badge.remove(); } }
             if (dot && d.unread === 0) { dot.remove(); }
-            if (!list.querySelector('li[data-notif]')) { document.getElementById('bellEmpty').classList.remove('hidden'); }
-            if (d.all_read_removed) { var dr = document.getElementById('bellDeleteRead'); if (dr) { dr.remove(); } }
+            if (d.unread === 0) { document.getElementById('bellReadAll').classList.add('hidden'); }
+            readItem.classList.toggle('menu-disabled', !!d.all_read_removed);
+            if (!list.querySelector('li[data-notif]')) {
+                document.getElementById('bellEmpty').classList.remove('hidden');
+                document.getElementById('bellActions').classList.add('hidden');
+            }
+            if (delMenu) { delMenu.open = false; }
         }
         list.addEventListener('click', function (e) {
             var b = e.target.closest('[data-notif-delete]');
             if (!b) { return; }
             e.preventDefault(); e.stopPropagation();
-            var fd = new FormData(); fd.append('action', 'delete'); fd.append('id', b.dataset.notifDelete);
             var li = b.closest('li'); li.style.opacity = '.4';
             menu.focus();   // keep the dropdown open while the clicked row disappears
-            post(fd).then(function (d) { if (d && d.success) { li.remove(); after(d); } else { li.style.opacity = ''; } }).catch(function () { li.style.opacity = ''; });
+            post('delete', { id: b.dataset.notifDelete })
+                .then(function (d) { if (d && d.success) { li.remove(); after(d); } else { li.style.opacity = ''; } })
+                .catch(function () { li.style.opacity = ''; });
         });
-        var all = document.getElementById('bellDeleteRead');
-        if (all) {
-            all.addEventListener('click', function (e) {
-                e.preventDefault();
-                menu.focus();
-                var fd = new FormData(); fd.append('action', 'delete_read');
-                post(fd).then(function (d) {
+        document.getElementById('bellReadAll').addEventListener('click', function (e) {
+            e.preventDefault(); menu.focus();
+            post('read_all').then(function (d) {
+                if (!d || !d.success) { return; }
+                list.querySelectorAll('li[data-notif]').forEach(markRowRead);
+                d.all_read_removed = false;
+                after(d);
+            });
+        });
+        document.getElementById('bellDeleteRead').addEventListener('click', function (e) {
+            e.preventDefault();
+            if (readItem.classList.contains('menu-disabled')) { return; }
+            menu.focus();
+            post('delete_read').then(function (d) {
+                if (!d || !d.success) { return; }
+                list.querySelectorAll('li[data-read="1"]').forEach(function (li) { li.remove(); });
+                after(d);
+            });
+        });
+        document.getElementById('bellDeleteAll').addEventListener('click', function (e) {
+            e.preventDefault();
+            if (delMenu) { delMenu.open = false; }
+            var ask = window.UIS && window.UIS.confirm ? window.UIS.confirm({ title: t('Delete all notifications?'), text: t('Every notification is removed, including the unread ones. This cannot be undone.'), confirmText: t('Delete all'), tone: 'danger' })
+                                                      : Promise.resolve(window.confirm(t('Delete all notifications?')));
+            ask.then(function (yes) {
+                if (!yes) { return; }
+                post('delete_all').then(function (d) {
                     if (!d || !d.success) { return; }
-                    list.querySelectorAll('li[data-read="1"]').forEach(function (li) { li.remove(); });
+                    list.querySelectorAll('li[data-notif]').forEach(function (li) { li.remove(); });
                     after(d);
                 });
             });
-        }
+        });
     })();
     </script>
 
