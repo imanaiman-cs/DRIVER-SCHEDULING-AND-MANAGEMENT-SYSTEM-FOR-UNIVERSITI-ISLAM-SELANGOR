@@ -126,6 +126,8 @@ class DriverMessage
 
     private static function build(string $title, array $rows, bool $footer): string
     {
+        // Phone number as digits only (0123000001) so WhatsApp offers to call it with one tap
+        if (!empty($rows['No. Tel'])) { $rows['No. Tel'] = preg_replace('/[^0-9+]/', '', (string)$rows['No. Tel']); }
         $style = self::$style ?? (string)(setting('WHATSAPP_STYLE') ?? 'classic');
         $out = ['*' . $title . '*'];
         if ($style === 'classic') {
