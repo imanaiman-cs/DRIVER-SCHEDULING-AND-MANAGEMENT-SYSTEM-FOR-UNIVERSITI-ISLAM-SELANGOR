@@ -24,6 +24,10 @@
 
     var BUTTON = { primary: 'btn-primary', danger: 'btn-error', warning: 'btn-warning' };
 
+    function tr(s) {
+        return (typeof window.uisT === 'function' && typeof s === 'string' && s) ? window.uisT(s) : s;
+    }
+
     function toneOf(value) {
         return BUTTON[value] ? value : 'primary';
     }
@@ -46,21 +50,21 @@
             var dialog = el('dialog', 'modal');
             var box = el('div', 'modal-box max-w-md');
             var titleId = 'uisDialog' + Date.now();
-            var h = el('h3', 'text-lg font-medium', o.title);
+            var h = el('h3', 'text-lg font-medium', tr(o.title));
             h.id = titleId;
             dialog.setAttribute('aria-labelledby', titleId);
             box.appendChild(h);
-            if (o.text) { box.appendChild(el('p', 'mt-2 text-sm text-base-content/70', o.text)); }
+            if (o.text) { box.appendChild(el('p', 'mt-2 text-sm text-base-content/70', tr(o.text))); }
 
             var field = null, error = null;
             if (o.input) {
-                var label = el('label', 'mt-4 mb-1 block text-sm font-medium', o.input.label);
+                var label = el('label', 'mt-4 mb-1 block text-sm font-medium', tr(o.input.label));
                 field = el('textarea', 'textarea w-full');
                 field.id = titleId + 'Input';
                 label.setAttribute('for', field.id);
                 field.rows = 3;
                 field.maxLength = 500;
-                field.placeholder = o.input.placeholder || '';
+                field.placeholder = tr(o.input.placeholder || '');
                 error = el('p', 'mt-1 hidden text-xs text-error');
                 box.appendChild(label); box.appendChild(field); box.appendChild(error);
             }
@@ -68,11 +72,11 @@
             var actions = el('div', 'modal-action');
             var cancel = null;
             if (o.cancelText !== null) {
-                cancel = el('button', 'btn btn-ghost', o.cancelText);
+                cancel = el('button', 'btn btn-ghost', tr(o.cancelText));
                 cancel.type = 'button';
                 actions.appendChild(cancel);
             }
-            var ok = el('button', 'btn ' + BUTTON[o.tone], o.confirmText);
+            var ok = el('button', 'btn ' + BUTTON[o.tone], tr(o.confirmText));
             ok.type = 'button';
             actions.appendChild(ok);
             box.appendChild(actions);
@@ -81,7 +85,7 @@
             // Clicking outside the box closes it, like Cancel
             var backdrop = el('form', 'modal-backdrop');
             backdrop.method = 'dialog';
-            var closeBtn = el('button', '', 'Close');
+            var closeBtn = el('button', '', tr('Close'));
             backdrop.appendChild(closeBtn);
             dialog.appendChild(backdrop);
 
@@ -91,7 +95,7 @@
                 if (!o.input) { finish(true); return; }
                 var v = field.value.trim();
                 if (v.length < (o.input.minLength || 0)) {
-                    error.textContent = 'Please write the reason (at least ' + o.input.minLength + ' characters).';
+                    error.textContent = tr('Please write the reason (at least ' + o.input.minLength + ' characters).');
                     error.classList.remove('hidden');
                     field.classList.add('textarea-error');
                     field.focus();
@@ -114,13 +118,13 @@
     function confirmDialog(options) {
         var o = Object.assign({ title: 'Are you sure?', text: '', confirmText: 'Yes, continue', cancelText: 'Cancel', tone: 'primary' }, options || {});
         o.tone = toneOf(o.tone);
-        if (!supported) { return Promise.resolve(window.confirm(o.title + (o.text ? '\n\n' + o.text : ''))); }
+        if (!supported) { return Promise.resolve(window.confirm(tr(o.title) + (o.text ? '\n\n' + tr(o.text) : ''))); }
         return openDialog(o);
     }
 
     function alertDialog(message, options) {
         var o = Object.assign({ title: 'Notice', tone: 'primary', buttonText: 'OK' }, options || {});
-        if (!supported) { window.alert(message); return Promise.resolve(); }
+        if (!supported) { window.alert(tr(message)); return Promise.resolve(); }
         return openDialog({ title: o.title, text: message, confirmText: o.buttonText, cancelText: null, tone: toneOf(o.tone) });
     }
 
@@ -129,7 +133,7 @@
         var o = Object.assign({ title: 'Reason required', text: '', label: 'Reason', placeholder: 'Write the reason here', confirmText: 'Continue', cancelText: 'Back', tone: 'danger', minLength: 3 }, options || {});
         o.tone = toneOf(o.tone);
         if (!supported) {
-            var typed = window.prompt(o.title + (o.text ? '\n' + o.text : '') + '\n' + o.label);
+            var typed = window.prompt(tr(o.title) + (o.text ? '\n' + tr(o.text) : '') + '\n' + tr(o.label));
             return Promise.resolve(typed && typed.trim().length >= o.minLength ? typed.trim() : null);
         }
         return openDialog({ title: o.title, text: o.text, confirmText: o.confirmText, cancelText: o.cancelText, tone: o.tone,
@@ -294,8 +298,9 @@
             btn.style.minWidth = btn.offsetWidth + 'px';
             btn.disabled = true;
             btn.setAttribute('aria-busy', 'true');
+            var tr = typeof window.uisT === 'function' ? window.uisT : function (s) { return s; };
             btn.innerHTML = '<span class="loading loading-spinner loading-sm" aria-hidden="true"></span>' +
-                            (btn.getAttribute('data-loading-text') || 'Please wait…');
+                            tr(btn.getAttribute('data-loading-text') || 'Please wait…');
         }, 0);
     });
 
@@ -318,7 +323,7 @@
         var t = event.target, tag = t && t.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) { return; }
         var box = null;
-        document.querySelectorAll('input[type="search"], input[placeholder*="earch"]')
+        document.querySelectorAll('input[type="search"], input[placeholder*="earch"], input[placeholder*="ari"]')
             .forEach(function (el) { if (!box && el.offsetParent !== null) { box = el; } });
         if (box) { event.preventDefault(); box.focus(); box.select(); }
     });

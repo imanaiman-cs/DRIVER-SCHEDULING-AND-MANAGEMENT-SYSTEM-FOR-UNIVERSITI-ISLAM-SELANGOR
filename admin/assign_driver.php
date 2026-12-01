@@ -65,12 +65,13 @@ if (!$id) {
             dr.setAttribute('aria-hidden', 'true');
             document.body.style.overflow = '';
         }
+        var t = window.uisT || function (s) { return s; };
         async function loadDrawer(url) {
             bd.classList.add('is-open');
             dr.classList.add('is-open');
             dr.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
-            dr.innerHTML = '<div class="flex flex-1 items-center justify-center gap-2 text-sm text-base-content/65"><span class="loading loading-spinner loading-md text-primary"></span><span>Loading...</span></div>';
+            dr.innerHTML = '<div class="flex flex-1 items-center justify-center gap-2 text-sm text-base-content/65"><span class="loading loading-spinner loading-md text-primary"></span><span>' + t('Loading...') + '</span></div>';
             try {
                 var res = await fetch(url, { cache: 'no-store' });
                 if (!res.ok) { throw new Error('HTTP ' + res.status); }
@@ -90,7 +91,7 @@ if (!$id) {
                     });
                 }
             } catch (err) {
-                dr.innerHTML = '<div class="p-6 text-sm text-error">Unable to load assignment form. <button type="button" class="btn btn-xs ms-2" data-drawer-close>Close</button></div>';
+                dr.innerHTML = '<div class="p-6 text-sm text-error">' + t('Unable to load assignment form.') + ' <button type="button" class="btn btn-xs ms-2" data-drawer-close>' + t('Close') + '</button></div>';
                 dr.querySelectorAll('[data-drawer-close]').forEach(function (el) { el.addEventListener('click', closeDrawer); });
             }
         }
@@ -371,6 +372,7 @@ if (!$isDrawer) {
 <?php endif; ?>
 <script>
 (function () {
+    var t = window.uisT || function (s) { return s; };
     var activeUnitEl = document.getElementById('activeUnitSel');
     function activeRid() { return activeUnitEl ? activeUnitEl.value : ''; }
 
@@ -390,14 +392,14 @@ if (!$isDrawer) {
             }
             if (oSel && oSum) {
                 var oo = oSel.options[oSel.selectedIndex];
-                oSum.textContent = (oo && oo.value) ? oo.text.split(' (')[0] : 'Not selected';
+                oSum.textContent = (oo && oo.value) ? oo.text.split(' (')[0] : t('Not selected');
             }
             if (rSum) {
                 if (same && same.checked) {
-                    rSum.textContent = oSum ? oSum.textContent + ' (Same)' : 'Same';
+                    rSum.textContent = oSum ? oSum.textContent + ' (' + t('Same') + ')' : t('Same');
                 } else if (rSel) {
                     var ro = rSel.options[rSel.selectedIndex];
-                    rSum.textContent = (ro && ro.value) ? ro.text.split(' (')[0] : 'Not selected';
+                    rSum.textContent = (ro && ro.value) ? ro.text.split(' (')[0] : t('Not selected');
                 }
             }
             var vn = document.querySelector('[data-vname-for="' + rid + '"]');

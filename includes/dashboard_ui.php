@@ -106,12 +106,18 @@ function dashWaiting($hours): string
  */
 function dashChart(string $id, string $type, array $labels, array $datasets, array $opts = []): string
 {
-    $cfg = ['type' => $type, 'labels' => array_values($labels), 'datasets' => $datasets, 'opts' => $opts];
-    $centre = isset($opts['centre']) ? '<div class="dash-chart-centre"><div><b>' . dh($opts['centre'][0]) . '</b><span>' . dh($opts['centre'][1]) . '</span></div></div>' : '';
+    $tr = fn($s) => function_exists('t') ? t((string)$s) : (string)$s;
+    $tLabels = array_map($tr, array_values($labels));
+    $tDatasets = array_map(function ($d) use ($tr) {
+        if (isset($d['label'])) { $d['label'] = $tr($d['label']); }
+        return $d;
+    }, $datasets);
+    $cfg = ['type' => $type, 'labels' => $tLabels, 'datasets' => $tDatasets, 'opts' => $opts];
+    $centre = isset($opts['centre']) ? '<div class="dash-chart-centre"><div><b>' . dh($opts['centre'][0]) . '</b><span>' . dh($tr($opts['centre'][1])) . '</span></div></div>' : '';
     // A short spoken summary for screen readers; the full numbers are in the table below the chart
     $summary = [];
-    foreach ($labels as $i => $l) { $summary[] = $l . ' ' . implode('/', array_map(fn($d) => (string)($d['data'][$i] ?? ''), $datasets)); }
-    $aria = implode(', ', array_column($datasets, 'label')) . ': ' . implode(', ', array_slice($summary, 0, 12)) . (count($summary) > 12 ? ' …' : '');
+    foreach ($tLabels as $i => $l) { $summary[] = $l . ' ' . implode('/', array_map(fn($d) => (string)($d['data'][$i] ?? ''), $tDatasets)); }
+    $aria = implode(', ', array_column($tDatasets, 'label')) . ': ' . implode(', ', array_slice($summary, 0, 12)) . (count($summary) > 12 ? ' …' : '');
     $h = '<div class="dash-chart" style="height:' . (int)($opts['height'] ?? 240) . 'px"><canvas id="' . dh($id) . '" role="img" aria-label="' . dh($aria) . '" data-chart="' . dh(json_encode($cfg, JSON_UNESCAPED_UNICODE)) . '"></canvas>' . $centre . '</div>';
     $h .= '<div class="dash-chart-fallback sr-only"><table class="table text-sm"><caption class="sr-only">Chart data</caption><tbody>';
     foreach ($labels as $i => $l) {

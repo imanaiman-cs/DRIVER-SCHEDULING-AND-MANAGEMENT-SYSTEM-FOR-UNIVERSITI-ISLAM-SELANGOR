@@ -237,6 +237,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
 
 <script>
 (function () {
+    function t(s) { return typeof window.uisT === 'function' ? window.uisT(s) : s; }
     var form = document.getElementById('requestForm');
     var types = form.querySelectorAll('input[name="vehicle_type"]');
     var opt = document.getElementById('driver_option'), qty = document.getElementById('quantity'), qtyBox = document.getElementById('qtyBox');
@@ -266,7 +267,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         var allowed = c ? c.dataset.options.split(',') : ['With Driver'];
         Array.prototype.forEach.call(opt.options, function (o) { o.hidden = o.disabled = allowed.indexOf(o.value) < 0; });
         if (allowed.indexOf(opt.value) < 0) { opt.value = 'With Driver'; }
-        hint.textContent = type === 'Car' ? 'Pay and Claim: you use your own car; no vehicle is reserved.' : (type === 'Lorry' && allowed.indexOf('Self Drive') >= 0 ? 'Self Drive: you drive the lorry without a UIS driver.' : '');
+        hint.textContent = type === 'Car' ? t('Pay and Claim: you use your own car; no vehicle is reserved.') : (type === 'Lorry' && allowed.indexOf('Self Drive') >= 0 ? t('Self Drive: you drive the lorry without a UIS driver.') : '');
         var single = opt.value !== 'With Driver';
         qtyBox.classList.toggle('hidden', single);
         if (single) { qty.value = 1; }
@@ -286,16 +287,16 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         var personal = ptype.value === 'Personal';
         doc.classList.toggle('hidden', personal); dist.classList.toggle('hidden', !personal);
         out.textContent = 'RM ' + ((parseFloat(km.value) || 0) * rate).toFixed(2);
-        route.textContent = personal ? 'A Personal request goes to the Administrative Assistant, then the Head of Admin. You pay the charge.'
-            : (route.dataset.hod ? 'The request goes to ' + route.dataset.hod + ' for approval' + (opt.value === 'With Driver' ? ', then the Vehicle Section assigns the driver.' : ', then the Head of Admin.') : '');
+        route.textContent = personal ? t('A Personal request goes to the Administrative Assistant, then the Head of Admin. You pay the charge.')
+            : (route.dataset.hod ? t('The request goes to ' + route.dataset.hod + ' for approval' + (opt.value === 'With Driver' ? ', then the Vehicle Section assigns the driver.' : ', then the Head of Admin.')) : '');
     }
     [opt, qty, ptype, km].forEach(function (el) { el.addEventListener('input', refresh); el.addEventListener('change', refresh); });
     types.forEach(function (r) { r.addEventListener('change', refresh); });
     form.addEventListener('submit', function (e) {
         var c = sel();
-        if (!c) { e.preventDefault(); window.UIS.alert('Select a vehicle type.'); return; }
-        if (!qErr.classList.contains('hidden')) { e.preventDefault(); window.UIS.alert('Not enough vehicles are available. Lower the quantity or pick another vehicle type.'); return; }
-        if (!paxErr.classList.contains('hidden')) { e.preventDefault(); window.UIS.alert(paxErr.querySelector('span').textContent); }
+        if (!c) { e.preventDefault(); window.UIS.alert(t('Select a vehicle type.')); return; }
+        if (!qErr.classList.contains('hidden')) { e.preventDefault(); window.UIS.alert(t('Not enough vehicles are available. Lower the quantity or pick another vehicle type.')); return; }
+        if (!paxErr.classList.contains('hidden')) { e.preventDefault(); window.UIS.alert(t(paxErr.querySelector('span').textContent)); }
     });
     // Administrative Assistant / Head of Admin: use a vehicle outside the passenger rule, with a reason
     form.querySelectorAll('[data-override]').forEach(function (b) {
@@ -340,17 +341,17 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     }
     function dPick(i) {
         var it = dItems[i]; if (!it) { return; }
-        dest.value = it.name.slice(0, 150);
+        dest.value = it.name.slice(0, 255);
         if (addr) { addr.value = dFilled = it.address.slice(0, 255); }
         dClose();
         if (it.lat != null && it.lon != null) {
             dMap(it);
             dHint.textContent = dDefault;
         } else {
-            dHint.textContent = 'Loading map…';
+            dHint.textContent = t('Loading map…');
             resolveItem(it, function (res) {
                 if (res) {
-                    dest.value = res.name.slice(0, 150);
+                    dest.value = res.name.slice(0, 255);
                     if (addr) { addr.value = dFilled = res.address.slice(0, 255); }
                     dMap(res);
                 }
@@ -360,7 +361,6 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         dest.focus();
     }
     // Interactive vector map with MapLibre GL + OpenFreeMap (modern mapcn-style basemap, no key needed)
-    var t = window.uisT || function (s) { return s; };
     var mapBox = document.getElementById('destMapBox'), mapLink = document.getElementById('destMapLink'), pinStatus = document.getElementById('pinStatus');
     var mlMap = null, mlMarker = null, mlPopup = null;
     // The pin is sent with the request (dest_lat / dest_lng) so the driver can navigate to it
@@ -493,17 +493,17 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         if (dCtrl) { dCtrl.abort(); }
         if (q.length < 3) { dItems = []; dClose(); dHint.textContent = dDefault; return; }
         dCtrl = new AbortController();
-        dHint.textContent = 'Searching…';
+        dHint.textContent = t('Searching…');
         fetch('../api/destination_suggestions.php?q=' + encodeURIComponent(q), { signal: dCtrl.signal, credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
             .then(function (d) {
-                if (!d.ok) { dItems = []; dClose(); dHint.textContent = d.error || 'Suggestions are not available.'; return; }
+                if (!d.ok) { dItems = []; dClose(); dHint.textContent = t(d.error || 'Suggestions are not available.'); return; }
                 dItems = d.items || [];
-                if (!dItems.length) { dClose(); dHint.textContent = 'No place found. You can still type the destination yourself.'; return; }
-                dHint.textContent = dItems.length + ' suggestion(s). Use the arrow keys, then Enter.';
+                if (!dItems.length) { dClose(); dHint.textContent = t('No place found. You can still type the destination yourself.'); return; }
+                dHint.textContent = t(dItems.length + ' suggestion(s). Use the arrow keys, then Enter.');
                 dRender();
             })
-            .catch(function (e) { if (e.name !== 'AbortError') { dClose(); dHint.textContent = 'Suggestions are not available. Type the destination manually.'; } });
+            .catch(function (e) { if (e.name !== 'AbortError') { dClose(); dHint.textContent = t('Suggestions are not available. Type the destination manually.'); } });
     }
     dest.addEventListener('input', function () { mapBox.classList.add('hidden'); setCoords('', ''); clearTimeout(dTimer); dTimer = setTimeout(dLookup, 350); });
     dest.addEventListener('keydown', function (e) {
@@ -518,7 +518,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     // "Find on map" for manually typed addresses when the destination name was not in the suggestions.
     // Tries the current destination first, then full address and comma-separated parts (street/area/town).
     var addrBtn = document.getElementById('addrMapBtn'), addrHint = document.getElementById('addrHint');
-    function aHint(msg) { addrHint.textContent = msg; addrHint.classList.toggle('hidden', !msg); }
+    function aHint(msg) { addrHint.textContent = msg ? t(msg) : ''; addrHint.classList.toggle('hidden', !msg); }
     function aQueries() {
         var dVal = dest.value.trim().replace(/\s+/g, ' ');
         var aVal = addr.value.trim().replace(/\s+/g, ' ');
