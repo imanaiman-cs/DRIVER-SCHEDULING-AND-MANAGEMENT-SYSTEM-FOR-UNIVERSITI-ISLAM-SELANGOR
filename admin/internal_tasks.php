@@ -389,12 +389,13 @@ endif;
         dr.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
     }
+    var t = window.uisT || function (s) { return s; };
     async function loadDrawer(url) {
         bd.classList.add('is-open');
         dr.classList.add('is-open');
         dr.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
-        dr.innerHTML = '<div class="flex flex-1 items-center justify-center gap-2 text-sm text-base-content/65"><span class="loading loading-spinner loading-md text-primary"></span><span>Loading...</span></div>';
+        dr.innerHTML = '<div class="flex flex-1 items-center justify-center gap-2 text-sm text-base-content/65"><span class="loading loading-spinner loading-md text-primary"></span><span>' + t('Loading...') + '</span></div>';
         try {
             var res = await fetch(url, { cache: 'no-store' });
             if (!res.ok) { throw new Error('HTTP ' + res.status); }
@@ -406,7 +407,7 @@ endif;
             });
             dr.querySelectorAll('[data-drawer-close]').forEach(function (el) { el.addEventListener('click', closeDrawer); });
         } catch (err) {
-            dr.innerHTML = '<div class="p-6 text-sm text-error">Unable to load assignment form. <button type="button" class="btn btn-xs ms-2" data-drawer-close>Close</button></div>';
+            dr.innerHTML = '<div class="p-6 text-sm text-error">' + t('Unable to load assignment form.') + ' <button type="button" class="btn btn-xs ms-2" data-drawer-close>' + t('Close') + '</button></div>';
             dr.querySelectorAll('[data-drawer-close]').forEach(function (el) { el.addEventListener('click', closeDrawer); });
         }
     }

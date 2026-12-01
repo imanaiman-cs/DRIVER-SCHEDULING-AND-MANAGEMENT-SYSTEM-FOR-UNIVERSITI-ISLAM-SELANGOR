@@ -112,14 +112,15 @@ function reportPdfBytes(array $rep): string
         $y = $pageH - $margin;
         $cur .= "0.04 0.36 0.23 rg\n" . sprintf("%.2f %.2f %.2f %.2f re f\n", $margin, $y - 6, $pageW - 2 * $margin, 3) . "0 g\n";
         $y -= 26;
-        $cur .= $text('Universiti Islam Selangor - Driver Scheduling and Management System', $margin, $y + 10, 8, false);
+        $tr = fn($s) => function_exists('t') ? t((string)$s) : (string)$s;
+        $cur .= $text(pdfEncode($tr('Universiti Islam Selangor - Driver Scheduling and Management System')), $margin, $y + 10, 8, false);
         $y -= 16;
-        $cur .= $text(pdfEncode($rep['title']), $margin, $y, 15, true);
+        $cur .= $text(pdfEncode($tr($rep['title'])), $margin, $y, 15, true);
         $y -= 15;
-        $cur .= $text(pdfEncode('Month: ' . date('F Y', strtotime($rep['month'] . '-01')) . '    Generated: ' . date('d M Y H:i')), $margin, $y, 9, false);
+        $cur .= $text(pdfEncode($tr('Month') . ': ' . $tr(date('F Y', strtotime($rep['month'] . '-01'))) . '    ' . $tr('Generated') . ': ' . $tr(date('d M Y H:i'))), $margin, $y, 9, false);
         $y -= 18;
         // table header
-        $hl = array_map(fn($hd, $c) => pdfWrap(pdfEncode($hd), $colW[$c] - 2 * $pad, $size, 2, true), $rep['headers'], array_keys($rep['headers']));
+        $hl = array_map(fn($hd, $c) => pdfWrap(pdfEncode($tr($hd)), $colW[$c] - 2 * $pad, $size, 2, true), $rep['headers'], array_keys($rep['headers']));
         $h = max(array_map('count', $hl)) * $lead + 2 * $pad - 2;
         $cur .= "0.90 0.94 0.92 rg\n" . sprintf("%.2f %.2f %.2f %.2f re f\n", $margin, $y - $h, array_sum($colW), $h) . "0 g\n";
         $x = $margin;
@@ -130,9 +131,11 @@ function reportPdfBytes(array $rep): string
         $y -= $h;
     };
     $drawRow = function (array $cells, bool $bold, bool $fill) use (&$cur, &$y, &$startPage, $colW, $ncol, $numeric, $lead, $pad, $size, $margin, $pageH, $text) {
+        $tr = fn($s) => function_exists('t') ? t((string)$s) : (string)$s;
         $cellLines = []; $maxL = 1;
         foreach ($cells as $c => $v) {
-            $cellLines[$c] = pdfWrap(pdfEncode(reportCellText($v)), $colW[$c] - 2 * $pad, $size, 3, $bold);
+            $val = is_string($v) ? $tr($v) : reportCellText($v);
+            $cellLines[$c] = pdfWrap(pdfEncode($val), $colW[$c] - 2 * $pad, $size, 3, $bold);
             $maxL = max($maxL, count($cellLines[$c]));
         }
         $h = $maxL * $lead + 2 * $pad - 2;
@@ -150,12 +153,13 @@ function reportPdfBytes(array $rep): string
         $y -= $h;
     };
 
+    $tr = fn($s) => function_exists('t') ? t((string)$s) : (string)$s;
     $startPage();
     foreach ($rep['rows'] as $i => $row) { $drawRow($row, false, $i % 2 === 1); }
     if (!$rep['rows']) { $drawRow(array_merge(['No data for this month'], array_fill(0, $ncol - 1, '')), false, false); }
     $drawRow($rep['totals'], true, true);
     if ($rep['note'] !== '') {
-        foreach (pdfWrap(pdfEncode($rep['note']), $pageW - 2 * $margin, 8, 4) as $ln) {
+        foreach (pdfWrap(pdfEncode($tr($rep['note'])), $pageW - 2 * $margin, 8, 4) as $ln) {
             if ($y < $margin + 36) { $startPage(); }
             $y -= 11;
             $cur .= $text($ln, $margin, $y, 8, false);
@@ -172,7 +176,7 @@ function reportPdfBytes(array $rep): string
     $objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
     $id = 5;
     foreach ($pages as $i => $stream) {
-        $stream .= $text('Page ' . ($i + 1) . ' of ' . $total, $pageW - $margin - 60, 24, 8, false);
+        $stream .= $text(pdfEncode($tr('Page ' . ($i + 1) . ' of ' . $total)), $pageW - $margin - 72, 24, 8, false);
         $pid = $id++; $cid = $id++;
         $kids[] = "$pid 0 R";
         $objs[$pid] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents $cid 0 R >>";
@@ -224,14 +228,16 @@ function xlsxCol(int $i): string          // 0 -> A
 function reportXlsxBytes(array $rep): ?string
 {
     if (!class_exists('ZipArchive')) { return null; }
+    $tr = fn($s) => function_exists('t') ? t((string)$s) : (string)$s;
+    $trCell = fn($v) => is_string($v) ? $tr($v) : $v;
     $rows = [];
-    $rows[] = [[$rep['title'], 1]];
-    $rows[] = [['Month: ' . date('F Y', strtotime($rep['month'] . '-01')) . '    Generated: ' . date('d M Y H:i'), 0]];
+    $rows[] = [[$tr($rep['title']), 1]];
+    $rows[] = [[$tr('Month') . ': ' . $tr(date('F Y', strtotime($rep['month'] . '-01'))) . '    ' . $tr('Generated') . ': ' . $tr(date('d M Y H:i')), 0]];
     $rows[] = [];
-    $rows[] = array_map(fn($h) => [$h, 1], $rep['headers']);
-    foreach ($rep['rows'] as $r) { $rows[] = array_map(fn($v) => [$v, 0], $r); }
-    $rows[] = array_map(fn($v) => [$v, 1], $rep['totals']);
-    if ($rep['note'] !== '') { $rows[] = []; $rows[] = [[$rep['note'], 0]]; }
+    $rows[] = array_map(fn($h) => [$tr($h), 1], $rep['headers']);
+    foreach ($rep['rows'] as $r) { $rows[] = array_map(fn($v) => [$trCell($v), 0], $r); }
+    $rows[] = array_map(fn($v) => [$trCell($v), 1], $rep['totals']);
+    if ($rep['note'] !== '') { $rows[] = []; $rows[] = [[$tr($rep['note']), 0]]; }
 
     $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>';
@@ -296,7 +302,8 @@ function exportReportXlsx(array $rep, string $type): never
         exit();
     }
     // fallback: an HTML table that Excel opens
-    $h = fn($s) => htmlspecialchars(reportCellText($s), ENT_QUOTES, 'UTF-8');
+    $tr = fn($s) => function_exists('t') ? t((string)$s) : (string)$s;
+    $h = fn($s) => htmlspecialchars(is_string($s) ? $tr($s) : reportCellText($s), ENT_QUOTES, 'UTF-8');
     $html = '<html><head><meta charset="UTF-8"></head><body><h3>' . $h($rep['title']) . ' - ' . $h($rep['month']) . '</h3><table border="1"><tr>';
     foreach ($rep['headers'] as $c) { $html .= '<th>' . $h($c) . '</th>'; }
     $html .= '</tr>';
