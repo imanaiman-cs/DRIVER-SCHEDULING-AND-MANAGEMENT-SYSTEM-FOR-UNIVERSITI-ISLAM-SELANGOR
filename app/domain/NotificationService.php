@@ -90,6 +90,18 @@ class NotificationService
         return Notification::delete($notificationID, $userID);
     }
 
+    /** Removes all the user's notifications; returns how many. */
+    public function deleteAll(int $userID): int
+    {
+        return Notification::deleteAll($userID);
+    }
+
+    /** Removes the chosen notifications of the user; returns how many. */
+    public function deleteMany(array $notificationIDs, int $userID): int
+    {
+        return Notification::deleteMany($notificationIDs, $userID);
+    }
+
     /** Removes all the notifications the user has read; returns how many. */
     public function deleteRead(int $userID): int
     {

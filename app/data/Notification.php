@@ -51,6 +51,21 @@ class Notification
         return Database::execute('DELETE FROM notification WHERE notification_id = ? AND user_id = ?', [$notificationID, $userID]) > 0;
     }
 
+    /** Deletes all the user's notifications; returns how many. */
+    public static function deleteAll(int $userID): int
+    {
+        return Database::execute('DELETE FROM notification WHERE user_id = ?', [$userID]);
+    }
+
+    /** Deletes the chosen notifications of the user (others' IDs are ignored); returns how many. */
+    public static function deleteMany(array $notificationIDs, int $userID): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $notificationIDs), fn($i) => $i > 0)));
+        if (!$ids) { return 0; }
+        return Database::execute('DELETE FROM notification WHERE user_id = ? AND notification_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
+            array_merge([$userID], $ids));
+    }
+
     /** Deletes the notifications the user has already read; returns how many. */
     public static function deleteRead(int $userID): int
     {

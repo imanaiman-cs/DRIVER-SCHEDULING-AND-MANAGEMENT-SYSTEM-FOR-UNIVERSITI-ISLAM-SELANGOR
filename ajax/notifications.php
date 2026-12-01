@@ -3,6 +3,8 @@
 // ajax/notifications.php  -  NotificationUI (SDD_CLASS_111) actions from the bell menu (includes/sidebar.php)
 //   POST action=delete&id=<notification_id>   removes one of the user's notifications
 //   POST action=delete_read                   removes all the user's read notifications
+//   POST action=delete_all                    removes all the user's notifications
+//   POST action=read_all                      marks all the user's notifications as read
 // Answers JSON: {"success": true, "unread": <count>, "removed": <count>}
 // ============================================================
 require_once '../config/database.php';
@@ -20,6 +22,10 @@ if ($act === 'delete') {
     $removed = $ns->deleteNotification((int)($_POST['id'] ?? 0), $uid) ? 1 : 0;
 } elseif ($act === 'delete_read') {
     $removed = $ns->deleteRead($uid);
+} elseif ($act === 'delete_all') {
+    $removed = $ns->deleteAll($uid);
+} elseif ($act === 'read_all') {
+    $ns->markAllRead($uid);
 } else {
     http_response_code(400);
     echo json_encode(['success' => false, 'message' => 'Unknown action.']);
