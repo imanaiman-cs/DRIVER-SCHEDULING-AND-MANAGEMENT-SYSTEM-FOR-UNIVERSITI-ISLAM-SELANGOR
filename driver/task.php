@@ -231,6 +231,7 @@ if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class=
         <?= dlRow('Vehicle condition', $report['vehicle_condition'] === 'Good' ? '<span class="badge badge-success">Good</span>' : '<span class="badge badge-error">Problem: ' . h($report['problem_type']) . '</span><div class="mt-1 text-sm">' . h($report['problem_desc']) . '</div><div class="text-xs">' . ($report['can_be_used'] ? 'Can still be used' : 'Cannot be used') . '</div>') ?>
         <?php if ($report['photo']): ?><?= dlRow('Photo', '<a href="' . h(SITE_URL . '/' . $report['photo']) . '" target="_blank" rel="noopener"><img class="max-h-40 rounded" src="' . h(SITE_URL . '/' . $report['photo']) . '" alt="Photo of the problem"></a>') ?><?php endif; ?>
     </dl>
+    <?= reportHistoryHtml($dt->getReportHistory((int)$report['report_id'])) ?>
     <?php if ($dt->canUpdateReport($report)): ?><a class="btn btn-sm btn-outline mt-3" href="task.php?id=<?= $id ?>&edit=1#report"><i class="fas fa-pen"></i>Edit</a>
     <?php else: ?><p class="mt-3 text-xs text-base-content/60">A report can only be corrected on the day it was submitted.</p><?php endif; ?>
     <?php cardEnd(); ?>

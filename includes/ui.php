@@ -330,3 +330,31 @@ function driverFieldsHtml(array $v, array $errors): string
         . '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="start_date">Start date of service</label><input type="date" class="input w-full' . errClass($errors, 'start_date') . '" id="start_date" name="start_date" max="' . date('Y-m-d') . '" value="' . h($v['start_date'] ?? '') . '" required>' . fieldError($errors, 'start_date') . '<div class="mt-1 text-xs text-base-content/60">Used for the experience in Recommend Driver.</div></div>';
     return $h;
 }
+
+
+/** The edit history of a task report (TaskReportChange rows), as a small timeline. Empty string when it was never edited. */
+function reportHistoryHtml(array $history): string
+{
+    if (!$history) { return ''; }
+    $labels = ['actual_depart' => 'Actual departure', 'actual_return' => 'Actual return', 'end_mileage' => 'End mileage', 'fuel_level' => 'Fuel level',
+               'vehicle_condition' => 'Vehicle condition', 'problem_type' => 'Problem type', 'problem_desc' => 'Description', 'can_be_used' => 'Can be used', 'photo' => 'Photo'];
+    $fmt = function (string $f, $v): string {
+        if ($v === null) { return '<span class="text-base-content/50">-</span>'; }
+        return match ($f) {
+            'actual_depart', 'actual_return' => h(fmtDT((string)$v)),
+            'end_mileage' => number_format((int)$v) . ' km',
+            'can_be_used' => $v ? 'Yes' : 'No',
+            'photo' => 'Photo',
+            default => h((string)$v),
+        };
+    };
+    $out = '<details class="mt-4 rounded-lg border border-base-300 bg-base-200/40 p-3 text-sm"><summary class="cursor-pointer font-semibold"><i class="fas fa-clock-rotate-left me-1 text-primary" aria-hidden="true"></i>Edit history (' . count($history) . ')</summary><ol class="mt-3 space-y-3">';
+    foreach (array_reverse($history) as $c) {
+        $out .= '<li class="border-s-2 border-primary/40 ps-3"><div class="text-xs text-base-content/65">' . h(fmtDT($c['changed_at'])) . ' &middot; ' . h($c['changed_by_name'] ?? '-') . '</div><ul class="mt-1 space-y-0.5">';
+        foreach ($c['changes'] as $f => [$a, $b]) {
+            $out .= '<li><span class="text-base-content/65">' . h($labels[$f] ?? $f) . ':</span> <span class="line-through decoration-error/60">' . $fmt($f, $a) . '</span> &rarr; <strong>' . $fmt($f, $b) . '</strong></li>';
+        }
+        $out .= '</ul></li>';
+    }
+    return $out . '</ol></details>';
+}
