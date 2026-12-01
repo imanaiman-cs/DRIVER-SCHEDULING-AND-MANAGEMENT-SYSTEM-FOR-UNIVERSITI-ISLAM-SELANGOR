@@ -3,10 +3,9 @@
 // DriverMessage (Domain Layer, helper of NotificationService)
 // The WhatsApp text a driver gets, in the format the Vehicle Section already uses by hand:
 //
-//   *TUGASAN PEMANDU*       <- title in bold
+//   *TUGASAN PEMANDU*                          <- title in bold
 //
-//   *Nama Pemandu :*        <- label in bold, value on the next line, values in capitals
-//   FADZILLAH BIN MOHD NOOR
+//   *Nama Pemandu :* FADZILLAH BIN MOHD NOOR   <- compact layout: label and value on one line, rows in groups
 //   ...
 //   sekiranya Pegawai lewat daripada masa ditetapkan, ...
 //
@@ -105,16 +104,48 @@ class DriverMessage
 
     // ------------------------------------------------------------ formatting
 
+    /** Layout of the message (config/settings.php WHATSAPP_STYLE): 'classic' | 'compact' | 'icons'. Tests may set it. */
+    public static ?string $style = null;
+
+    /** Rows in groups, separated by an empty line in the compact layouts. */
+    private const GROUPS = [
+        ['Nama Pemandu', 'Tarikh Tugasan', 'Masa', 'Perjalanan', 'Jenis Tugasan', 'Kenderaan'],
+        ['Lokasi', 'Peta', 'Tempat Menunggu'],
+        ['Tujuan', 'Sebab'],
+        ['Pegawai', 'No. Tel'],
+    ];
+    private const ICONS = ['Nama Pemandu' => "\u{1F464}", 'Tarikh Tugasan' => "\u{1F4C5}", 'Masa' => "\u{1F552}", 'Perjalanan' => "\u{1F501}",
+        'Jenis Tugasan' => "\u{1F527}", 'Kenderaan' => "\u{1F697}", 'Lokasi' => "\u{1F4CD}", 'Peta' => "\u{1F5FA}\u{FE0F}", 'Tempat Menunggu' => "\u{1F4CC}",
+        'Tujuan' => "\u{1F4DD}", 'Sebab' => "\u{2757}", 'Pegawai' => "\u{1F465}", 'No. Tel' => "\u{1F4DE}"];
+
     private static function build(string $title, array $rows, bool $footer): string
     {
-        $out = ['*' . $title . '*', ''];
-        foreach ($rows as $label => $value) {
-            $value = trim((string)$value);
-            if ($value === '') { continue; }
-            $out[] = '*' . $label . ' :*';
-            $out[] = $label === 'Peta' ? $value : mb_strtoupper($value);
+        $style = self::$style ?? (string)(setting('WHATSAPP_STYLE') ?? 'classic');
+        $out = ['*' . $title . '*'];
+        if ($style === 'classic') {
+            // label in bold, value on the next line (the format typed by hand before)
+            $out[] = '';
+            foreach ($rows as $label => $value) {
+                $value = trim((string)$value);
+                if ($value === '') { continue; }
+                $out[] = '*' . $label . ' :*';
+                $out[] = $label === 'Peta' ? $value : mb_strtoupper($value);
+            }
+        } else {
+            // label and value on one line, rows in groups
+            foreach (self::GROUPS as $group) {
+                $lines = [];
+                foreach ($group as $label) {
+                    $value = trim((string)($rows[$label] ?? ''));
+                    if ($value === '') { continue; }
+                    if ($label !== 'Peta') { $value = mb_strtoupper($value); }
+                    $icon = $style === 'icons' ? (self::ICONS[$label] ?? '') . ' ' : '';
+                    $lines[] = $icon . '*' . $label . ' :* ' . (str_contains($value, "\n") ? "\n" . $value : $value);
+                }
+                if ($lines) { $out[] = ''; array_push($out, ...$lines); }
+            }
         }
-        if ($footer) { $out[] = ''; $out[] = self::FOOTER; }
+        if ($footer) { $out[] = ''; $out[] = $style === 'classic' ? self::FOOTER : '_' . self::FOOTER . '_'; }
         return implode("\n", $out);
     }
 
@@ -158,7 +189,7 @@ class DriverMessage
     /** Google Maps: the saved pin when there is one, otherwise a search for the place. */
     private static function mapLink(?array $point, string $place): string
     {
-        $q = $point ? sprintf('%.6F,%.6F', $point['lat'], $point['lng']) : rawurlencode($place);
-        return 'https://www.google.com/maps/search/?api=1&query=' . $q;
+        $q = $point ? sprintf('%.6F,%.6F', $point['lat'], $point['lng']) : str_replace(['%20', '%2C'], ['+', ','], rawurlencode($place));
+        return 'https://maps.google.com/?q=' . $q;
     }
 }

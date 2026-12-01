@@ -23,6 +23,10 @@ return [
     // Places typed in earlier internal tasks are suggested anyway (most used first); add the usual ones here
     // so the list is not empty on a new server, e.g. ['Cleanpro, BSP', 'Smart Laundry, BSP'].
     'INTERNAL_PLACES'     => [],
+    // NotificationService / DriverMessage: layout of the WhatsApp message to drivers
+    //   'classic' = label, then the value on the next line   'compact' = label and value on one line, in groups
+    //   'icons'   = compact with a small icon before each label
+    'WHATSAPP_STYLE'      => 'classic',
     'INTERNAL_WAITING'    => [],
     // RecommendationService
     'W_TASKS'             => 0.5,      // weight of the number of tasks this month
