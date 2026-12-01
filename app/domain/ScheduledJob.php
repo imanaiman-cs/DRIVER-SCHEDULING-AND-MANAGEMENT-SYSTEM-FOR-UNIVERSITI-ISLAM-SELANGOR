@@ -39,9 +39,8 @@ class ScheduledJob
             if (!$head) { continue; }
             $lapseAt = min(strtotime($r['date_submitted']) + $this->lapseHours * 3600, strtotime($r['depart_datetime']));
             $left = max(1, (int)round(($lapseAt - time()) / 3600));
-            $sent = $this->notifier->sendEmail($head['email'], 'DSMS reminder: request #' . $r['request_id'] . ' is waiting for your approval',
-                "Salam {$head['name']},\n\nReminder: vehicle request " . $this->requests->oneLine($r) . " is still waiting for your approval. It lapses in about $left hour(s) if it is not approved.\n\n"
-                . 'Open: ' . NotificationService::url('staff/request.php?id=' . $r['request_id']) . "\n\nUIS Vehicle Section (DSMS)");
+            $sent = $this->notifier->sendTemplate($head['email'], EmailTemplate::reminder((string)$head['name'], $this->requests->oneLine($r), $left,
+                NotificationService::url('staff/request.php?id=' . $r['request_id']), (int)$r['request_id']));
             if ($sent || !mailEnabled()) {
                 Request::update((int)$r['request_id'], ['reminder_sent' => 1]);
                 RequestStatusHistory::record((int)$r['request_id'], $r['status'], $r['status'], null, 'Reminder email sent to ' . $head['name']);
