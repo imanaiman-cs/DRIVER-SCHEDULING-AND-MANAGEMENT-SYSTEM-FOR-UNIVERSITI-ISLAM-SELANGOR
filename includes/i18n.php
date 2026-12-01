@@ -85,16 +85,21 @@ function uisTranslateRaw(string $raw, int $quotes): string
     return $lead[0] . htmlspecialchars($new, $quotes, 'UTF-8') . $trail[0];
 }
 
-/** Output-buffer callback: translate a whole HTML page. */
+/** Output-buffer callback: translate a whole HTML page or HTML modal/drawer fragment. */
 function uisTranslateHtml(string $html): string
 {
-    if (stripos($html, '<html') === false) {
-        return $html;                                   // JSON, files, fragments: untouched
-    }
     foreach (headers_list() as $h) {
         if (stripos($h, 'content-type:') === 0 && stripos($h, 'text/html') === false) {
             return $html;
         }
+    }
+    $trimmed = ltrim($html);
+    if ($trimmed === '' || $trimmed[0] === '{' || $trimmed[0] === '[' || stripos($trimmed, '<?xml') === 0 || stripos($trimmed, '%PDF-') === 0) {
+        return $html;                                   // JSON, XML, PDF, binary files: untouched
+    }
+    $isFullDoc = stripos($html, '<html') !== false;
+    if (!$isFullDoc && empty($_GET['drawer'])) {
+        return $html;                                   // unknown non-HTML fragments: untouched
     }
     // keep scripts, styles and text areas exactly as they are
     $parts = preg_split('~(<script\b.*?</script>|<style\b.*?</style>|<textarea\b.*?</textarea>)~is', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
@@ -104,14 +109,14 @@ function uisTranslateHtml(string $html): string
         }
         $part = preg_replace_callback('/>([^<>]+)</u', fn($m) => '>' . uisTranslateRaw($m[1], ENT_NOQUOTES) . '<', $part) ?? $part;
         $part = preg_replace_callback(
-            '/\b(placeholder|title|aria-label|data-tip|data-confirm|data-confirm-title|data-confirm-button|data-loading-text|alt|data-label)="([^"]*)"/u',
+            '/\b(placeholder|title|aria-label|data-tip|data-confirm|data-confirm-title|data-confirm-button|data-confirm-cancel|data-reason|data-reason-title|data-reason-button|data-loading-text|alt|data-label|label)="([^"]*)"/u',
             fn($m) => $m[1] . '="' . uisTranslateRaw($m[2], ENT_QUOTES) . '"',
             $part
         ) ?? $part;
         $parts[$i] = $part;
     }
     $html = implode('', $parts);
-    return preg_replace('/<html lang="en"/', '<html lang="ms"', $html, 1);
+    return $isFullDoc ? (preg_replace('/<html lang="en"/', '<html lang="ms"', $html, 1) ?? $html) : $html;
 }
 
 /** Called once from config/database.php: handle ?lang=, then start translating when BM is chosen. */
@@ -139,7 +144,7 @@ function uisI18nBoot(): void
     }
 }
 
-/** <head> tags for BM: the dictionary for assets/js/i18n.js. Nothing in English. */
+/** <head> tags for BM: the dictionary for assets/js/i18n.js. Loaded synchronously so window.uisT is ready for inline scripts. */
 function uisI18nHead(): void
 {
     if (uisLang() !== 'ms') {
@@ -147,7 +152,7 @@ function uisI18nHead(): void
     }
     $d = uisDict();
     echo '<script>window.UIS_I18N = ' . json_encode(['exact' => $d['exact'], 'patterns' => $d['patterns']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . ";</script>\n";
-    echo '<script src="' . SITE_URL . '/assets/js/i18n.js?v=' . @filemtime(__DIR__ . '/../assets/js/i18n.js') . '" defer></script>' . "\n";
+    echo '<script src="' . SITE_URL . '/assets/js/i18n.js?v=' . @filemtime(__DIR__ . '/../assets/js/i18n.js') . '"></script>' . "\n";
 }
 
 /** The BM | EN switch (header and login page). */
@@ -180,8 +185,9 @@ function uisThemeHead(): void
         try { if (localStorage.getItem(KEY) === 'dark') { root.setAttribute('data-theme', 'uis'); } } catch (e) {}
         function sync() {
             var light = root.getAttribute('data-theme') === 'uis-light';
+            var tr = typeof window.uisT === 'function' ? window.uisT : function (s) { return s; };
             document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
-                b.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+                b.setAttribute('aria-label', tr(light ? 'Switch to dark mode' : 'Switch to light mode'));
                 var i = b.querySelector('i'); if (i) { i.className = 'fas ' + (light ? 'fa-moon' : 'fa-sun'); }
             });
         }
