@@ -3,9 +3,7 @@
 // DriverMessage (Domain Layer, helper of NotificationService)
 // The WhatsApp text a driver gets, in the format the Vehicle Section already uses by hand:
 //
-//   *SAMA DALAM REKOD*
-//
-//   TUGASAN PEMANDU
+//   *TUGASAN PEMANDU*       <- title in bold
 //
 //   *Nama Pemandu :*        <- label in bold, value on the next line, values in capitals
 //   FADZILLAH BIN MOHD NOOR
@@ -17,7 +15,6 @@
 
 class DriverMessage
 {
-    private const HEADER = '*SAMA DALAM REKOD*';
     private const FOOTER = 'Sekiranya Pegawai lewat daripada masa ditetapkan, Pemandu adalah dipohon untuk menghubungi Pegawai berkaitan untuk tindakan selanjutnya.';
 
     /**
@@ -110,7 +107,7 @@ class DriverMessage
 
     private static function build(string $title, array $rows, bool $footer): string
     {
-        $out = [self::HEADER, '', $title, ''];
+        $out = ['*' . $title . '*', ''];
         foreach ($rows as $label => $value) {
             $value = trim((string)$value);
             if ($value === '') { continue; }
