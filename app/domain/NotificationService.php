@@ -15,8 +15,11 @@ class NotificationService
         $this->smtpHost = (string)(mailConfig()['host'] ?? '');
     }
 
-    /** Saves a notification for each user and sends the same message by e-mail (SDD 5.21.2.1). */
-    public function notify(array $userIDs, string $message, ?string $link = null): void
+    /**
+     * Saves a notification for each user and sends the same message by e-mail (SDD 5.21.2.1).
+     * $whatsapp: the WhatsApp text for drivers (DriverMessage); null = the message and the link; '' = no WhatsApp.
+     */
+    public function notify(array $userIDs, string $message, ?string $link = null, ?string $whatsapp = null): void
     {
         foreach (array_unique(array_filter(array_map('intval', $userIDs))) as $uid) {
             $u = User::findByID($uid);
@@ -25,8 +28,9 @@ class NotificationService
             if ($this->sendEmail($u['email'], 'DSMS: ' . mb_substr($message, 0, 70), $this->body($u['name'], $message, $link))) {
                 Notification::markEmailSent($nid);
             }
-            if ($u['role'] === User::DRIVER && function_exists('sendWhatsApp')) {
-                try { sendWhatsApp($uid, $u['phone_no'], "[UIS Vehicle Section] $message\n" . self::url($link)); } catch (Throwable $e) { appLog('whatsapp', $e->getMessage()); }
+            if ($u['role'] === User::DRIVER && $whatsapp !== '' && function_exists('sendWhatsApp')) {   // '' = no WhatsApp for this one
+                $text = $whatsapp ?? "[UIS Vehicle Section] $message\n" . self::url($link);
+                try { sendWhatsApp($uid, $u['phone_no'], $text); } catch (Throwable $e) { appLog('whatsapp', $e->getMessage()); }
             }
         }
     }
