@@ -231,6 +231,19 @@ CREATE TABLE `task_report` (
   CONSTRAINT `chk_report_return` CHECK (`actual_return` > `actual_depart`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Edit history of task reports: the fields a driver changed (old -> new), who and when. Insert-only.
+CREATE TABLE `task_report_change` (
+  `change_id` INT NOT NULL AUTO_INCREMENT,
+  `report_id` INT NOT NULL,
+  `changed_by` INT DEFAULT NULL,
+  `changed_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `changes` TEXT NOT NULL COMMENT 'JSON: {field: [old, new]}',
+  PRIMARY KEY (`change_id`),
+  KEY `idx_report_change_report` (`report_id`,`changed_at`),
+  CONSTRAINT `fk_report_change_report` FOREIGN KEY (`report_id`) REFERENCES `task_report` (`report_id`),
+  CONSTRAINT `fk_report_change_user` FOREIGN KEY (`changed_by`) REFERENCES `user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Table 3.12
 CREATE TABLE `schedule_change` (
   `change_id` INT NOT NULL AUTO_INCREMENT,

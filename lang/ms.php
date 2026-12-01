@@ -87,6 +87,10 @@ $exact = [
     'Locations' => 'Lokasi',
     'Waiting point' => 'Tempat Menunggu',
     'Often used:' => 'Kerap digunakan:',
+    'Actual departure' => 'Waktu bertolak sebenar',
+    'Actual return' => 'Waktu pulang sebenar',
+    'End mileage' => 'Bacaan odometer akhir',
+    'Can be used' => 'Boleh digunakan',
     'Delete read' => 'Padam yang dibaca',
     'Delete read notifications?' => 'Padam notifikasi yang telah dibaca?',
     'The notifications you have already read are removed. Unread ones stay.' => 'Notifikasi yang telah anda baca akan dipadam. Yang belum dibaca kekal.',
@@ -927,6 +931,7 @@ $patterns = array_merge([
     ['^Too big for (\d+) passengers?$', 'Terlalu besar untuk $1 penumpang'],
     ['^Not enough seats for (\d+)$', 'Tempat duduk tidak cukup untuk $1'],
     ['^(\d+) units? left$', '$1 unit tinggal'],
+    ['^Edit history \((\d+)\)$', 'Sejarah suntingan ($1)'],
     ['^(\d+) read notification\(s\) removed\.$', '$1 notifikasi yang telah dibaca dibuang.'],
     // greetings and the live stamp
     ['^Good morning, ', 'Selamat pagi, '],

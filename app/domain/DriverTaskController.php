@@ -144,12 +144,35 @@ class DriverTaskController
             if (!$up['ok']) { return wfFail($up['error'], ['errors' => ['photo' => $up['error']]]); }
             $d['photo'] = $up['path'];
         }
+        TaskReportChange::ready();                                  // creates the history table if needed (outside any transaction)
         TaskReport::update($reportID, $d);
+        TaskReportChange::record($reportID, $driverID, self::reportChanges($rep, $d));
         if (TaskReport::isLatestForVehicle($reportID, (int)$t['vehicle_id'])) {
             Vehicle::updateFromReport((int)$t['vehicle_id'], $d['end_mileage'], $d['fuel_level'], (bool)$d['can_be_used']);
         }
         $this->tellAssistant($t, $d, true);
         return wfOk('The report was updated.');
+    }
+
+    /** The fields of a report that an edit changed: [field => [old, new]]. */
+    public static function reportChanges(array $old, array $new): array
+    {
+        $out = [];
+        foreach (['actual_depart', 'actual_return', 'end_mileage', 'fuel_level', 'vehicle_condition', 'problem_type', 'problem_desc', 'can_be_used', 'photo'] as $f) {
+            $a = $old[$f] ?? null; $b = $new[$f] ?? null;
+            if (in_array($f, ['actual_depart', 'actual_return'], true)) { $a = $a ? date('Y-m-d H:i', strtotime((string)$a)) : null; $b = $b ? date('Y-m-d H:i', strtotime((string)$b)) : null; }
+            if (in_array($f, ['end_mileage', 'can_be_used'], true)) { $a = $a === null ? null : (int)$a; $b = $b === null ? null : (int)$b; }
+            if ($a === '') { $a = null; }
+            if ($b === '') { $b = null; }
+            if ($a !== $b) { $out[$f] = [$a, $b]; }
+        }
+        return $out;
+    }
+
+    /** The edit history of a report (oldest first). */
+    public function getReportHistory(int $reportID): array
+    {
+        return TaskReportChange::findByReport($reportID);
     }
 
     private function tellAssistant(array $t, array $d, bool $updated): void

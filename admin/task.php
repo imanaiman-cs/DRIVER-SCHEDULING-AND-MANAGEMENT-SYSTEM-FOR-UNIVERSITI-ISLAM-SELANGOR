@@ -59,6 +59,7 @@ if ($pending) { echo '<div class="alert alert-soft alert-info mb-5"><i class="fa
     <?php if ($report['photo']): ?><?= dlRow('Photo', '<a target="_blank" rel="noopener" href="' . h(SITE_URL . '/' . $report['photo']) . '"><img class="max-h-40 rounded" src="' . h(SITE_URL . '/' . $report['photo']) . '" alt="Photo of the problem"></a>') ?><?php endif; ?>
     <?= dlRow('Submitted', h(fmtDT($report['submitted_date']))) ?>
 </dl>
+<?= reportHistoryHtml($tc->getReportHistory((int)$report['report_id'])) ?>
 <?php endif; cardEnd(); ?>
 <?php if ($repls): cardStart('Driver replacements', 'user-pen'); foreach ($repls as $rp): ?>
 <div class="border-b border-base-200 py-2 text-sm last:border-0"><?= h($rp['old_driver_name']) ?> &rarr; <strong><?= h($rp['new_driver_name']) ?></strong> <?= decisionBadge($rp['status']) ?>
