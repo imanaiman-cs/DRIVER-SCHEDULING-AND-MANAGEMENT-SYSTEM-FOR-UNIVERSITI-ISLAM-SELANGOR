@@ -29,6 +29,12 @@ class TaskController
         return TaskReport::findByTask($taskID);
     }
 
+    /** The edit history of a task report (oldest first). */
+    public function getReportHistory(int $reportID): array
+    {
+        return TaskReportChange::findByReport($reportID);
+    }
+
     /** The driver replacements of a task (latest first). */
     public function getReplacements(int $taskID): array
     {
