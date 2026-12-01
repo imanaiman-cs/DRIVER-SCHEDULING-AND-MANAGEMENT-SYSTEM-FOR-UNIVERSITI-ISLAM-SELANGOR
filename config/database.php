@@ -90,16 +90,18 @@ function isAjaxRequest(): bool
 
 function securityStop(int $http, string $message, ?string $redirect = null): never
 {
+    $msg = function_exists('t') ? t($message) : $message;
     if (isAjaxRequest()) {
         http_response_code($http);
         header('Content-Type: application/json');
-        echo json_encode(['success' => false, 'message' => $message]);
+        echo json_encode(['success' => false, 'message' => $msg]);
         exit();
     }
     if ($redirect !== null) { header('Location: ' . $redirect); exit(); }
+    $backLbl = function_exists('t') ? t('Back to the system') : 'Back to the system';
     http_response_code($http);
     echo '<!DOCTYPE html><meta charset="utf-8"><title>' . $http . '</title><body style="font-family:sans-serif;max-width:32rem;margin:4rem auto"><h2>'
-       . htmlspecialchars($message) . '</h2><p><a href="' . htmlspecialchars(SITE_URL) . '/login.php">Back to the system</a></p></body>';
+       . htmlspecialchars($msg) . '</h2><p><a href="' . htmlspecialchars(SITE_URL) . '/login.php">' . htmlspecialchars($backLbl) . '</a></p></body>';
     exit();
 }
 

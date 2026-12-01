@@ -220,9 +220,9 @@ if ($view === 'replace'):
         st.textContent = t(ev.status || (ev.pending ? 'Pending' : 'Approved'));
         st.className = 'badge badge-xs ' + (ev.pending ? 'badge-warning' : 'badge-success badge-soft');
 
-        document.getElementById('popTitle').textContent = ev.label;
-        document.getElementById('popTime').textContent = ev.time;
-        document.getElementById('popDriver').textContent = ev.driver;
+        document.getElementById('popTitle').textContent = t(ev.label);
+        document.getElementById('popTime').textContent = t(ev.time);
+        document.getElementById('popDriver').textContent = t(ev.driver);
 
         var plateRow = document.getElementById('popPlateRow');
         if (ev.plate) { plateRow.style.display = ''; document.getElementById('popPlate').textContent = ev.plate; }
@@ -306,13 +306,13 @@ if ($view === 'replace'):
         alldayEl.innerHTML = '';
         alldayEl.style.display = hasAllday ? 'grid' : 'none';
         if (hasAllday) {
-            alldayEl.appendChild(el('div', 'sch-allday-lbl', '24h'));
+            alldayEl.appendChild(el('div', 'sch-allday-lbl', t('24h')));
             days.forEach(function (d) {
                 var cell = el('div', 'sch-allday-cell' + (d.isToday ? ' is-today' : ''));
                 d.bars.filter(function (b) { return b.is24h && activeTypes[b.type]; }).forEach(function (b) {
                     var a = el('a', 'sch-ev is-allday is-' + b.type + (b.pending ? ' is-pending' : ''));
                     a.href = 'task.php?id=' + b.id;
-                    a.appendChild(el('span', 'sch-ev-title', b.label));
+                    a.appendChild(el('span', 'sch-ev-title', t(b.label)));
                     if (b.plate) { a.appendChild(el('span', 'plate', b.plate)); }
                     attachPop(a, b);
                     cell.appendChild(a);
@@ -369,10 +369,10 @@ if ($view === 'replace'):
                 a.style.width = 'calc(' + wPct + '% - 6px)';
 
                 var topRow = el('div', 'sch-ev-top');
-                topRow.appendChild(el('span', 'sch-ev-time', ev.time));
+                topRow.appendChild(el('span', 'sch-ev-time', t(ev.time)));
                 if (ev.plate) { topRow.appendChild(el('span', 'plate', ev.plate)); }
                 a.appendChild(topRow);
-                a.appendChild(el('div', 'sch-ev-title', ev.label));
+                a.appendChild(el('div', 'sch-ev-title', t(ev.label)));
 
                 attachPop(a, ev);
                 col.appendChild(a);

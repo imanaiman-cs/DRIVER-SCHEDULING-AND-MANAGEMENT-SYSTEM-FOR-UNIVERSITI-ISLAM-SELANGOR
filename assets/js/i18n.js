@@ -9,9 +9,10 @@
     if (!D) { return; }
     var exact = D.exact || {};
     var patterns = (D.patterns || []).map(function (p) { return [new RegExp(p[0], 'gu'), p[1]]; });
-    var ATTRS = ['placeholder', 'title', 'aria-label', 'data-tip', 'data-confirm', 'data-confirm-title', 'data-confirm-button', 'data-loading-text', 'alt', 'data-label'];
+    var ATTRS = ['placeholder', 'title', 'aria-label', 'data-tip', 'data-confirm', 'data-confirm-title', 'data-confirm-button', 'data-confirm-cancel', 'data-reason', 'data-reason-title', 'data-reason-button', 'data-loading-text', 'alt', 'data-label', 'label'];
 
     function translate(text) {
+        if (typeof text !== 'string') { return text; }
         if (Object.prototype.hasOwnProperty.call(exact, text)) { return exact[text]; }
         var m = text.match(/^(.*?)(\s*[*:])$/);
         if (m && Object.prototype.hasOwnProperty.call(exact, m[1])) { return exact[m[1]] + m[2]; }
@@ -45,6 +46,7 @@
         });
     }
     function doTree(root) {
+        if (!root) { return; }
         if (root.nodeType === 3) { doText(root); return; }
         if (root.nodeType !== 1) { return; }
         doAttrs(root);
@@ -61,6 +63,10 @@
         });
     }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 
-    // anything the page's own scripts wrote before this file ran
-    doTree(document.body);
+    // anything the page's own scripts wrote before or during load
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { doTree(document.body); });
+    } else if (document.body) {
+        doTree(document.body);
+    }
 })();
