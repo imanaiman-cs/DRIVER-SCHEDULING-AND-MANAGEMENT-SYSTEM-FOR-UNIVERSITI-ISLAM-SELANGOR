@@ -2,7 +2,7 @@
 
 OpenWA (https://github.com/rmyndharis/OpenWA) is an unofficial WhatsApp gateway. The DSMS uses it only to send a short WhatsApp message
 to **drivers**, in addition to the in-system notification and the e-mail. If OpenWA is off or fails, nothing else is affected
-(the attempt is written to the table `whatsapp_log`).
+(each attempt is written to the log file `logs/whatsapp.log`). Drivers get WhatsApp instead of e-mail.
 
 **Read first:** WhatsApp can restrict a number that is used by unofficial software. Use a **dedicated number** (never a personal or
 main office number), keep volume low (a few messages per trip), and keep e-mail as the guaranteed channel. OpenWA's own README says it
@@ -45,8 +45,13 @@ Copy `config/whatsapp.sample.php` to `config/whatsapp.php` (this file is not upl
 Driver numbers come from the driver's phone number (users.phone, or drivers.phone). `012-345 6789` becomes `60123456789`.
 
 ## 6. Check
-Confirm a request (Head of Admin) so a driver is assigned, then look at `whatsapp_log`:
-`sent` = delivered to OpenWA, `failed` = OpenWA unreachable or refused (see `error_message`), `skipped` = disabled or no valid number.
+Send one test message from the server (it goes to `redirect_to` when that is set):
+```
+cd /var/www/dsms && sudo -u www-data php -r 'require "config/database.php"; print_r(sendWhatsApp(null, "0123456789", "Test DSMS"));'
+```
+Then let the Head of Admin approve a driver assignment and read the log file `logs/whatsapp.log` (`tail logs/whatsapp.log`):
+`SENT` = delivered to OpenWA, `FAILED` = OpenWA unreachable or refused (the reason follows), `SKIPPED` = switched off or no valid number.
+If OpenWA is slow to answer, raise `'timeout'` in `config/whatsapp.php` (15 seconds works well).
 
 ## Operations
 - Keep the OpenWA data volume (`/app/data`): it holds the linked session; losing it means scanning a new QR.
