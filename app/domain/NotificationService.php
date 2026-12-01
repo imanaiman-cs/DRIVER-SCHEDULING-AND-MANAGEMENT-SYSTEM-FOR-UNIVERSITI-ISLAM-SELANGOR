@@ -27,7 +27,7 @@ class NotificationService
             $nid = Notification::create($uid, $message, $link);
             if ($u['role'] === User::DRIVER) {
                 Notification::markEmailSent($nid);   // drivers get WhatsApp, not e-mail (so the hourly retry skips it too)
-            } elseif ($this->sendEmail($u['email'], 'DSMS: ' . mb_substr($message, 0, 70), $this->body($u['name'], $message, $link))) {
+            } elseif ($this->sendTemplate($u['email'], EmailTemplate::notification((string)$u['name'], $message, $link))) {
                 Notification::markEmailSent($nid);
             }
             if ($u['role'] === User::DRIVER && $whatsapp !== '' && function_exists('sendWhatsApp')) {   // '' = no WhatsApp for this one
@@ -44,11 +44,16 @@ class NotificationService
     }
 
     /** Sends one e-mail through SMTP. True when it was sent (or e-mail is switched off and it was only logged). */
-    public function sendEmail(?string $to, string $subject, string $body): bool
+    public function sendEmail(?string $to, string $subject, string $body, ?string $html = null): bool
     {
-        $html = nl2br(htmlspecialchars($body), false);
-        $res = sendMail($to, $subject, '<div style="font-family:Arial,sans-serif;font-size:14px">' . $html . '</div>', $body);
+        $res = sendMail($to, $subject, $html ?? EmailTemplate::plain($subject, $body), $body);
         return $res['status'] === 'sent';
+    }
+
+    /** Sends an e-mail made by EmailTemplate (['subject', 'html', 'text']). */
+    public function sendTemplate(?string $to, array $mail): bool
+    {
+        return $this->sendEmail($to, $mail['subject'], $mail['text'], $mail['html']);
     }
 
     /** Returns the number of unread notifications. */
@@ -97,17 +102,12 @@ class NotificationService
         if (!mailEnabled()) { return 0; }
         $n = 0;
         foreach (Notification::findEmailNotSent() as $row) {
-            if ($this->sendEmail($row['email'], 'DSMS: ' . mb_substr($row['message'], 0, 70), $this->body($row['name'], $row['message'], $row['link']))) {
+            if ($this->sendTemplate($row['email'], EmailTemplate::notification((string)$row['name'], (string)$row['message'], $row['link']))) {
                 Notification::markEmailSent((int)$row['notification_id']);
                 $n++;
             }
         }
         return $n;
-    }
-
-    private function body(string $name, string $message, ?string $link): string
-    {
-        return "Salam $name,\n\n$message\n\n" . ($link ? 'Open: ' . self::url($link) . "\n\n" : '') . 'UIS Vehicle Section (DSMS)';
     }
 
     /** A stored link (page below SITE_URL) as a full address. */

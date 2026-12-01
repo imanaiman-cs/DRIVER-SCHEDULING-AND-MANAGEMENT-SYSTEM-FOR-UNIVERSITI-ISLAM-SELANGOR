@@ -79,7 +79,7 @@ class AccountController
         $_SESSION['verify'] = ['code_hash' => password_hash($code, PASSWORD_DEFAULT), 'staff_id' => $staffID, 'email' => $email, 'purpose' => $purpose,
                                'expires' => time() + $mins * 60, 'attempts' => 0, 'verified' => false];
         $what = $purpose === 'Register' ? 'register your account' : 'reset your password';
-        $sent = $this->notifier->sendEmail($email, 'DSMS verification code', "Your verification code to $what is $code.\nIt expires in $mins minutes. If you did not ask for it, ignore this email.");
+        $sent = $this->notifier->sendTemplate($email, EmailTemplate::code($code, $what, $mins));
         if (!$sent && mailEnabled()) { unset($_SESSION['verify']); return wfFail('The email cannot be sent. Please try again later.'); }
         $out = wfOk("A verification code was sent to $email. It expires in $mins minutes.");
         if (!mailEnabled()) { $out['dev_code'] = $code; }
@@ -286,8 +286,7 @@ class AccountController
             appLog('error', 'createDriverAccount: ' . $e->getMessage());
             return wfFail('The account could not be created. Please try again.');
         }
-        $sent = $this->notifier->sendEmail($email, 'DSMS: your driver account', "Salam $name,\n\nYour driver account for the UIS Driver Scheduling and Management System was created.\n\n"
-            . "Staff ID: $staffID\nPassword: $plain\n\nSign in at " . SITE_URL . "/login.php . You may change the password in Profile > Change Password.");
+        $sent = $this->notifier->sendTemplate($email, EmailTemplate::driverAccount($name, $staffID, $plain, SITE_URL . '/login.php'));
         if ($sent || !mailEnabled()) {
             return wfOk("The driver account of $name was created and the login details were sent to $email." . (!mailEnabled() ? " (E-mail is switched off: staff ID $staffID, password $plain.)" : ''), ['user_id' => $uid]);
         }
