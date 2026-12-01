@@ -31,6 +31,7 @@ function sidebarActive(string|array $pages, string $current): string
 $_badge = ['assign' => 0, 'approvals' => 0, 'head' => 0, 'changes' => 0, 'pending_role' => 0, 'replace' => 0, 'welfare' => 0, 'internal' => 0];
 $_app_unread = 0;
 $_app_notifs = [];
+$_app_read = 0;
 if (isLoggedIn()) {
     try {
         $_me = currentUser();
@@ -49,7 +50,9 @@ if (isLoggedIn()) {
         }
         $_ns = new NotificationService();
         $_app_unread = $_ns->countUnread((int)$_SESSION['user_id']);
-        $_app_notifs = $_ns->listForUser((int)$_SESSION['user_id'], 6, 0)['rows'];
+        $_app_list = $_ns->listForUser((int)$_SESSION['user_id'], 6, 0);
+        $_app_notifs = $_app_list['rows'];
+        $_app_read = max(0, (int)$_app_list['total'] - (int)$_app_list['unread']);   // read notifications (for "Delete read")
     } catch (Throwable $e) {
         appLog('error', 'sidebar: ' . $e->getMessage());
     }
@@ -197,12 +200,18 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
                 <?php endif; ?>
             </div>
         </div>
-        <div tabindex="0" class="dropdown-content z-50 mt-2 w-80 rounded-lg border border-base-300 bg-base-100 p-2 shadow-lg">
-            <div class="px-3 pt-2 pb-1 text-sm font-semibold">Notifications<?php if ($_app_unread): ?> <span class="badge badge-sm badge-primary ms-1"><?php echo $_app_unread; ?> new</span><?php endif; ?></div>
-            <ul class="menu w-full p-0">
+        <div tabindex="0" class="dropdown-content z-50 mt-2 w-80 rounded-lg border border-base-300 bg-base-100 p-2 shadow-lg" id="bellMenu">
+            <div class="flex items-center justify-between gap-2 px-3 pt-2 pb-1">
+                <span class="text-sm font-semibold">Notifications<?php if ($_app_unread): ?> <span class="badge badge-sm badge-primary ms-1" id="bellCount"><?php echo $_app_unread; ?> new</span><?php endif; ?></span>
+                <?php if ($_app_read > 0): ?>
+                <button type="button" class="btn btn-ghost btn-xs text-error" id="bellDeleteRead" title="Remove all read notifications"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete read</button>
+                <?php endif; ?>
+            </div>
+            <ul class="menu w-full p-0" id="bellList">
                 <?php foreach ($_app_notifs as $_n): ?>
-                <li>
-                    <a href="<?php echo SITE_URL; ?>/notifications.php?open=<?php echo (int)$_n['notification_id']; ?>" class="flex-col items-start gap-0.5 rounded-md">
+                <li class="relative" data-notif="<?php echo (int)$_n['notification_id']; ?>" data-read="<?php echo $_n['is_read'] ? '1' : '0'; ?>">
+                    <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1.5 right-1 z-10 text-base-content/45 hover:text-error" data-notif-delete="<?php echo (int)$_n['notification_id']; ?>" aria-label="Remove this notification" title="Remove"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                    <a href="<?php echo SITE_URL; ?>/notifications.php?open=<?php echo (int)$_n['notification_id']; ?>" class="flex-col items-start gap-0.5 rounded-md pe-8">
                         <span class="text-sm <?php echo $_n['is_read'] ? 'text-base-content/70' : 'font-medium'; ?>">
                             <?php if (!$_n['is_read']): ?><span class="me-1.5 inline-block size-2 rounded-full bg-primary align-middle"></span><?php endif; ?>
                             <?php echo htmlspecialchars($_n['message']); ?>
@@ -211,13 +220,53 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
                     </a>
                 </li>
                 <?php endforeach; ?>
-                <?php if (!$_app_notifs): ?>
-                <li class="disabled"><span class="justify-center py-4 text-sm"><i class="fas fa-check-circle text-success" aria-hidden="true"></i>All clear</span></li>
-                <?php endif; ?>
+                <li class="disabled<?php echo $_app_notifs ? ' hidden' : ''; ?>" id="bellEmpty"><span class="justify-center py-4 text-sm"><i class="fas fa-check-circle text-success" aria-hidden="true"></i>All clear</span></li>
             </ul>
             <a class="btn btn-sm btn-block mt-1" href="<?php echo SITE_URL; ?>/notifications.php">See all notifications</a>
         </div>
     </div>
+    <script>
+    /* Bell menu: remove one notification, or all read ones, without leaving the page (ajax/notifications.php) */
+    (function () {
+        var list = document.getElementById('bellList'), menu = document.getElementById('bellMenu');
+        if (!list) { return; }
+        var url = '<?php echo SITE_URL; ?>/ajax/notifications.php';
+        function post(body) {
+            return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: body })
+                .then(function (r) { return r.json(); });
+        }
+        function after(d) {
+            if (!d || !d.success) { return; }
+            var badge = document.getElementById('bellCount'), dot = document.getElementById('bellMenu').previousElementSibling.querySelector('.indicator-item');
+            if (badge) { if (d.unread > 0) { badge.textContent = d.unread + ' new'; } else { badge.remove(); } }
+            if (dot && d.unread === 0) { dot.remove(); }
+            if (!list.querySelector('li[data-notif]')) { document.getElementById('bellEmpty').classList.remove('hidden'); }
+            if (d.all_read_removed) { var dr = document.getElementById('bellDeleteRead'); if (dr) { dr.remove(); } }
+        }
+        list.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-notif-delete]');
+            if (!b) { return; }
+            e.preventDefault(); e.stopPropagation();
+            var fd = new FormData(); fd.append('action', 'delete'); fd.append('id', b.dataset.notifDelete);
+            var li = b.closest('li'); li.style.opacity = '.4';
+            menu.focus();   // keep the dropdown open while the clicked row disappears
+            post(fd).then(function (d) { if (d && d.success) { li.remove(); after(d); } else { li.style.opacity = ''; } }).catch(function () { li.style.opacity = ''; });
+        });
+        var all = document.getElementById('bellDeleteRead');
+        if (all) {
+            all.addEventListener('click', function (e) {
+                e.preventDefault();
+                menu.focus();
+                var fd = new FormData(); fd.append('action', 'delete_read');
+                post(fd).then(function (d) {
+                    if (!d || !d.success) { return; }
+                    list.querySelectorAll('li[data-read="1"]').forEach(function (li) { li.remove(); });
+                    after(d);
+                });
+            });
+        }
+    })();
+    </script>
 
     <!-- Account -->
     <div class="dropdown dropdown-end">

@@ -95,6 +95,7 @@ $exact = [
     'Delete read notifications?' => 'Padam notifikasi yang telah dibaca?',
     'The notifications you have already read are removed. Unread ones stay.' => 'Notifikasi yang telah anda baca akan dipadam. Yang belum dibaca kekal.',
     'Remove this notification' => 'Buang notifikasi ini',
+    'Remove all read notifications' => 'Buang semua notifikasi yang telah dibaca',
     'Remove' => 'Buang',
     'The notification was removed.' => 'Notifikasi telah dibuang.',
     'That notification was not found.' => 'Notifikasi itu tidak dijumpai.',
