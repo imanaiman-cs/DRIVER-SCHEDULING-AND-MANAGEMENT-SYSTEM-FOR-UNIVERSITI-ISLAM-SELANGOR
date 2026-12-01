@@ -131,10 +131,16 @@ class ApprovalController
                 $lines = [];
                 foreach (Task::findByRequest($rid) as $x) { $lines[] = $x['trip_type'] . ': ' . ($x['driver_name'] ?? $x['vendor_name'] . ' (vendor)') . ' (' . ($x['plate_no'] ?? $x['vendor_plate_no']) . ')'; }
                 $this->notifier->notify([(int)$r['requester_id']], "Your vehicle request #$rid was approved. " . implode('; ', $lines) . '.', 'staff/request.php?id=' . $rid);
-                foreach ($tasks as $t) {
-                    if (!$t['driver_id']) { continue; }
-                    $this->notifier->notify([(int)$t['driver_id']], 'New ' . strtolower((string)$t['trip_type']) . ' task: ' . fmtDT($t['start_datetime']) . ', ' . $t['plate_no'] . ', to ' . $r['destination']
-                        . '. Wait at ' . $r['waiting_location'] . '. Officer: ' . $r['requester_name'] . ' ' . $r['requester_phone'] . '.', 'driver/task.php?id=' . $t['task_id']);
+                // One message per driver: a driver with both the outbound and the return trip gets the whole period
+                $byDriver = [];
+                foreach ($tasks as $t) { if ($t['driver_id']) { $byDriver[(int)$t['driver_id']][] = $t; } }
+                foreach ($byDriver as $driverID => $own) {
+                    usort($own, fn($a, $b) => strcmp($a['start_datetime'], $b['start_datetime']));
+                    foreach ($own as $t) {
+                        $this->notifier->notify([$driverID], 'New ' . strtolower((string)$t['trip_type']) . ' task: ' . fmtDT($t['start_datetime']) . ', ' . $t['plate_no'] . ', to ' . $r['destination']
+                            . '. Wait at ' . $r['waiting_location'] . '. Officer: ' . $r['officer_name'] . ' ' . $r['officer_phone'] . '.', 'driver/task.php?id=' . $t['task_id'],
+                            $t === $own[0] ? DriverMessage::requestTask($r, $own) : '');
+                    }
                 }
                 $this->notifier->notifyRole(User::AA, "The driver assignment of request #$rid was approved by the Head of Admin.", 'staff/request.php?id=' . $rid);
                 return wfOk("Request #$rid was approved. The requester and the drivers were notified.");
@@ -147,7 +153,7 @@ class ApprovalController
             Database::commit();
             $week = fmtD($first['week_start_date']);
             if ($decision === 'Approve') {
-                foreach ($tasks as $t) { $this->notifier->notify([(int)$t['driver_id']], 'Welfare duty (24 hours) on ' . date('l, d M Y', strtotime($t['start_datetime'])) . ', vehicle ' . $t['plate_no'] . '.', 'driver/task.php?id=' . $t['task_id']); }
+                foreach ($tasks as $t) { $this->notifier->notify([(int)$t['driver_id']], 'Welfare duty (24 hours) on ' . date('l, d M Y', strtotime($t['start_datetime'])) . ', vehicle ' . $t['plate_no'] . '.', 'driver/task.php?id=' . $t['task_id'], DriverMessage::welfareDuty($t)); }
                 $this->notifier->notifyRole(User::AA, "The Head of Admin approved the welfare duty schedule of the week of $week.", 'admin/welfare.php?week=' . $first['week_start_date']);
                 return wfOk('The welfare duty schedule was approved and the drivers were notified.');
             }
@@ -157,7 +163,7 @@ class ApprovalController
         Database::commit();
         $label = $first['task_type'] . ', ' . fmtPeriod($first['start_datetime'], $first['end_datetime']);
         if ($decision === 'Approve') {
-            $this->notifier->notify([(int)$first['driver_id']], "New internal task: $label, {$first['plate_no']}. {$first['description']}", 'driver/task.php?id=' . $first['task_id']);
+            $this->notifier->notify([(int)$first['driver_id']], "New internal task: $label, {$first['plate_no']}. {$first['description']}", 'driver/task.php?id=' . $first['task_id'], DriverMessage::internalTask($first));
             $this->notifier->notifyRole(User::AA, "The Head of Admin approved internal task $label ({$first['driver_name']}).", 'admin/internal_tasks.php');
             return wfOk('The internal task was approved and the driver was notified.');
         }
@@ -193,8 +199,12 @@ class ApprovalController
             }
             Database::commit();
             $when = fmtPeriod($t['start_datetime'], $t['end_datetime']);
-            $this->notifier->notify([(int)$rp['old_driver_id']], "You were replaced on the task of $when ({$t['plate_no']}). Reason: {$rp['reason']}", 'driver/tasks.php');
-            $this->notifier->notify([(int)$rp['new_driver_id']], "New task (replacement): $when, {$t['plate_no']}" . ($t['destination'] ? ", to {$t['destination']}. Officer: {$t['officer_name']} {$t['officer_phone']}" : '') . '.', 'driver/task.php?id=' . $t['task_id']);
+            $this->notifier->notify([(int)$rp['old_driver_id']], "You were replaced on the task of $when ({$t['plate_no']}). Reason: {$rp['reason']}", 'driver/tasks.php',
+                DriverMessage::removedFromTask($t, (string)$rp['old_driver_name'], (string)$rp['reason']));
+            $nt = Task::findByID((int)$t['task_id']);   // now with the new driver's name
+            $waNew = $nt['task_source'] === Task::REQUEST ? DriverMessage::requestTask(Request::findByID((int)$nt['request_id']), [$nt], true)
+                   : ($nt['task_source'] === Task::INTERNAL ? DriverMessage::internalTask($nt, true) : DriverMessage::welfareDuty($nt));
+            $this->notifier->notify([(int)$rp['new_driver_id']], "New task (replacement): $when, {$t['plate_no']}" . ($t['destination'] ? ", to {$t['destination']}. Officer: {$t['officer_name']} {$t['officer_phone']}" : '') . '.', 'driver/task.php?id=' . $t['task_id'], $waNew);
             if ($t['requester_id']) { $this->notifier->notify([(int)$t['requester_id']], 'The driver of the ' . strtolower((string)$t['trip_type']) . " trip of your request #{$t['request_id']} was changed to {$rp['new_driver_name']}.", 'staff/request.php?id=' . $t['request_id']); }
             $this->notifier->notifyRole(User::AA, "The Head of Admin approved the driver replacement on $when ({$rp['new_driver_name']}).", 'admin/task.php?id=' . $t['task_id']);
             return wfOk('The replacement was approved. The previous driver, the new driver and the requester were notified.');
