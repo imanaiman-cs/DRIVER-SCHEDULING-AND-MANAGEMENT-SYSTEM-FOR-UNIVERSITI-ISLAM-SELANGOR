@@ -15,6 +15,16 @@ $roles = [
     'Administrative Assistant' => 'Pembantu Tadbir',
 ];
 
+$departments = [
+    'Office of the Vice-Chancellor'                    => 'Pejabat Naib Canselor',
+    'Registrar Office'                                 => 'Pejabat Pendaftar',
+    'Faculty of Education'                             => 'Fakulti Pendidikan',
+    'Student Affairs Division'                         => 'Bahagian Hal Ehwal Pelajar',
+    'Administration and Infrastructure Division (BPI)' => 'Bahagian Pentadbiran dan Infrastruktur (BPI)',
+    'Faculty of Science and Technology'                => 'Fakulti Sains dan Teknologi',
+    'Bursary'                                          => 'Pejabat Bendahari',
+];
+
 $exact = [
     // ---- final SRS (UC001-UC028) ----
     'New Request' => 'Permohonan Baharu',
@@ -1320,12 +1330,29 @@ $exact = [
     'Approval Letter (Surat Kelulusan)' => 'Surat Kelulusan',
     'Programme Schedule (Aturcara Program)' => 'Aturcara Program',
     'Other Document (Lain-lain)' => 'Dokumen Lain-lain',
-];
+    // ---- database enum & lookup values ----
+    'Approved by HoD' => 'Diluluskan oleh KJ',
+    'Full' => 'Penuh',
+    'Empty' => 'Kosong',
+    'Released' => 'Dilepaskan',
+    'Internal' => 'Dalaman',
+    'Other' => 'Lain-lain',
+    'Others' => 'Lain-lain',
+    'Plate Number' => 'Nombor Plat',
+    'Tyre' => 'Tayar',
+    'Lights' => 'Lampu',
+    'Body Damage' => 'Kerosakan Badan',
+    'Engine' => 'Enjin',
+] + $departments;
 
-// role names inside longer texts ("Requests this month · Head of Admin")
+// role and department names inside longer texts ("Requests this month · Head of Admin", "Ali (Faculty of Education)")
 $patterns = [];
 foreach ($roles as $en => $ms) {
     $patterns[] = ['\b' . preg_quote($en, '/') . '\b', $ms];
+}
+foreach ($departments as $en => $ms) {
+    $suffix = preg_match('/\w$/', $en) ? '\b' : '';
+    $patterns[] = ['\b' . str_replace('\-', '-', preg_quote($en, '/')) . $suffix, $ms];
 }
 
 $patterns = array_merge([
@@ -1608,6 +1635,7 @@ $patterns = array_merge([
     ['^Car ([x×]) ', 'Kereta $1 '], ['^Lorry ([x×]) ', 'Lori $1 '], ['^Bus ([x×]) ', 'Bas $1 '],
     ['\(Car, ', '(Kereta, '], ['\(Lorry, ', '(Lori, '], ['\(Bus, ', '(Bas, '],
     ['\(Car\)$', '(Kereta)'], ['\(Lorry\)$', '(Lori)'], ['\(Bus\)$', '(Bas)'],
+    ['\bWith Driver\b', 'Dengan Pemandu'],
     ['\bNeed Driver\b', 'Perlu Pemandu'],
     ['\bSelf Drive\b', 'Pandu Sendiri'],
     ['\bPay and Claim\b', 'Bayar & Tuntut'],
