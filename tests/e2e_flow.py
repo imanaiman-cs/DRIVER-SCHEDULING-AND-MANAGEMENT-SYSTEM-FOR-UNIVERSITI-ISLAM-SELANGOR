@@ -95,12 +95,12 @@ def main():
         ('stf001', 'staff001@uis'): ['staff/dashboard.php', 'staff/request_vehicle.php', 'staff/my_requests.php', 'profile.php', 'notifications.php', 'help.php'],
         ('hos002', 'hos002@uis'): ['supervisor/dashboard.php', 'supervisor/approvals.php', 'supervisor/approvals.php?tab=all', 'help.php'],
         ('drv001', 'driver001@uis'): ['driver/dashboard.php', 'driver/tasks.php', 'driver/tasks.php?tab=past', 'driver/schedule_change.php', 'help.php'],
-        ('admin', 'admin123'): ['admin/dashboard.php', 'admin/vehicle_requests.php', 'admin/assign_driver.php', 'admin/schedule.php', 'admin/schedule.php?view=month',
+        ('3304', 'admin123'): ['admin/dashboard.php', 'admin/vehicle_requests.php', 'admin/assign_driver.php', 'admin/schedule.php', 'admin/schedule.php?view=month',
                                 'admin/schedule.php?view=replace', 'admin/internal_tasks.php', 'admin/welfare.php', 'admin/users.php', 'admin/users.php?tab=pending',
                                 'admin/add_driver.php', 'admin/view_user.php?id=11', 'admin/edit_user.php?id=11', 'admin/edit_user.php?id=8', 'admin/vehicles.php',
                                 'admin/add_vehicle.php', 'admin/view_vehicle.php?id=1', 'admin/edit_vehicle.php?id=1', 'admin/reports.php', 'admin/reports.php?type=replacement',
                                 'admin/reports.php?type=vehicle', 'help.php'],
-        ('head001', 'head001@uis'): ['admin/dashboard.php', 'admin/approvals.php', 'admin/approvals.php?tab=head', 'admin/approvals.php?tab=internal', 'admin/approvals.php?tab=welfare',
+        ('1109', 'head001@uis'): ['admin/dashboard.php', 'admin/approvals.php', 'admin/approvals.php?tab=head', 'admin/approvals.php?tab=internal', 'admin/approvals.php?tab=welfare',
                                      'admin/approvals.php?tab=replacement', 'admin/schedule_changes.php', 'admin/schedule_changes.php?tab=history', 'help.php'],
     }
     for (u, p), paths in pages.items():
@@ -108,11 +108,11 @@ def main():
         for path in paths:
             usr.get(path)
     ok(User('stf001', 'staff001@uis').s.get(BASE + '/admin/users.php', allow_redirects=False).status_code == 302, 'staff cannot open admin pages')
-    ok(User('admin', 'admin123').s.get(BASE + '/admin/schedule_changes.php', allow_redirects=False).status_code == 302, 'only the Head of Admin decides schedule changes')
+    ok(User('3304', 'admin123').s.get(BASE + '/admin/schedule_changes.php', allow_redirects=False).status_code == 302, 'only the Head of Admin decides schedule changes')
 
     print('\nUC018 Submit (With Driver, car) -> UC025 HoD -> UC003 assign -> UC026 HoA -> UC023/UC024 driver')
     stf = User('stf001', 'staff001@uis')
-    html = stf.get(f'staff/request_vehicle.php?depart_date={day(5)}&depart_time=09:00&return_date={day(5)}&return_time=16:00')
+    html = stf.get(f'staff/request_vehicle.php?depart_date={day(5)}&depart_time=09:00&return_date={day(5)}&return_time=16:00&no_of_passengers=2')
     ok('units left' in html, 'availability shows units left per type')
     stf.post('staff/request_vehicle.php', form(day(5), '09:00', day(5), '16:00', 'Car', 'With Driver', 'Official'), files={'document': pdf})
     rid = last()
@@ -134,7 +134,7 @@ def main():
     ok(status(rid) == 'Approved by HoD', 'HoD approved')
     ok(one(f"SELECT hod_id FROM request WHERE request_id={rid}") == '3', 'hod_id recorded')
 
-    adm = User('admin', 'admin123')
+    adm = User('3304', 'admin123')
     html = adm.get(f'admin/assign_driver.php?id={rid}')
     res = one(f"SELECT reservation_id FROM vehicle_reservation WHERE request_id={rid}")
     veh = re.search(r'name="plan\[' + res + r'\]\[vehicle_id\]".*?<option value="(\d+)" selected', html, re.S).group(1)
@@ -144,7 +144,7 @@ def main():
     ok(status(rid) == 'Driver Assigned', 'Driver Assigned')
     ok(one(f"SELECT vehicle_id FROM vehicle_reservation WHERE reservation_id={res}") == veh, 'vehicle set on the reservation')
     ok(one(f"SELECT COUNT(*) FROM task WHERE request_id={rid} AND task_source='Request'") == '2', 'outbound and return tasks created')
-    hoa = User('head001', 'head001@uis')
+    hoa = User('1109', 'head001@uis')
     hoa.get('admin/approvals.php')
     hoa.post('admin/approvals.php', {'id': rid, 'action': 'assign_reject', 'reason': 'Driver on leave'})
     ok(status(rid) == 'Approved by HoD', 'HoA reject returns the task to the Assistant (UC026 A1)')
@@ -222,7 +222,7 @@ def main():
     ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={r4} AND status='Active'") == '0', 'lapsed request releases the reservation')
 
     print('\nUC018 by the Administrative Assistant and the Head of Admin')
-    adm.get(f'staff/request_vehicle.php?depart_date={day(12)}&depart_time=09:00&return_date={day(12)}&return_time=12:00')
+    adm.get(f'staff/request_vehicle.php?depart_date={day(12)}&depart_time=09:00&return_date={day(12)}&return_time=12:00&no_of_passengers=1')
     adm.post('staff/request_vehicle.php', form(day(12), '09:00', day(12), '12:00', 'Car', 'With Driver', 'Official', purpose='Road tax renewal', dest='JPJ Shah Alam', pax='1'), files={'document': pdf})
     ra = last()
     ok(one(f"SELECT requester_id FROM request WHERE request_id={ra}") == '6', 'Assistant submits a request')
@@ -269,7 +269,7 @@ def main():
     ok(one(f"SELECT COUNT(*) FROM task WHERE request_id={r6} AND vendor_plate_no IS NOT NULL") >= '2', 'vendor details recorded')
 
     d1 = User('drv001', 'driver001@uis')
-    q = f'staff/request_vehicle.php?depart_date={day(10)}&depart_time=08:00&return_date={day(10)}&return_time=17:00'
+    q = f'staff/request_vehicle.php?depart_date={day(10)}&depart_time=08:00&return_date={day(10)}&return_time=17:00&no_of_passengers=1'
     ok('Self Drive' in re.search(r'value="Lorry"[^>]*>', d1.get(q)).group(0), 'Self Drive offered to a GDL driver')
     ok('Self Drive' not in re.search(r'value="Lorry"[^>]*>', stf.get(q)).group(0), 'Self Drive not offered to other users')
     d1.post('staff/request_vehicle.php', form(day(10), '08:00', day(10), '17:00', 'Lorry', 'Self Drive', 'Personal', purpose='Moving house', dest='Kajang', pax='1', distance_km='60'))
