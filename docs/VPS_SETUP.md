@@ -43,11 +43,11 @@ sudo mysql
 In the MariaDB prompt (use your own strong password, not this text):
 ```
 CREATE USER 'dsms'@'localhost' IDENTIFIED BY 'CHANGE-ME';
-GRANT ALL PRIVILEGES ON uis_driver_db.* TO 'dsms'@'localhost';
+GRANT ALL PRIVILEGES ON dsms_db.* TO 'dsms'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;
 ```
-`database.sql` creates the database itself; import it as root, then the `dsms` user has access to it. **Warning: the file starts with `DROP DATABASE IF EXISTS uis_driver_db`, so importing it again later erases all data. Use it once on a fresh server; later upgrades of the code only need `git pull`; a release that changes the schema says so in its notes.**
+`database.sql` creates the database itself; import it as root, then the `dsms` user has access to it. **Warning: the file starts with `DROP DATABASE IF EXISTS dsms_db`, so importing it again later erases all data. Use it once on a fresh server; later upgrades of the code only need `git pull`; a release that changes the schema says so in its notes.**
 ```
 sudo mysql < /var/www/dsms/database.sql
 ```
@@ -104,7 +104,7 @@ Follow `docs/OPENWA_SETUP.md` from step 2 (admin key, session, QR with a dedicat
 (copy of `whatsapp.sample.php`): `base_url` `http://127.0.0.1:2785`, the operator `api_key`, the `session_id`, `enabled` true.
 
 ## 7. Backups and updates
-- Database: `mysqldump uis_driver_db | gzip > /root/backup/dsms-$(date +%F).sql.gz` from a nightly cron; copy it off the VPS. Also use the Hostinger snapshot/backup option.
+- Database: `mysqldump dsms_db | gzip > /root/backup/dsms-$(date +%F).sql.gz` from a nightly cron; copy it off the VPS. Also use the Hostinger snapshot/backup option.
 - OpenWA data volume (`/app/data` in the container) holds the linked WhatsApp session; losing it means scanning the QR again.
 - Update the DSMS: `cd /var/www/dsms && sudo git pull` .
 - `sudo apt update && sudo apt upgrade` regularly; renew of HTTPS is automatic (certbot timer).
@@ -114,7 +114,7 @@ Follow `docs/OPENWA_SETUP.md` from step 2 (admin key, session, QR with a dedicat
 - [ ] `https://dsms.yourdomain.my/config/database.php`, `/database.sql`, `/tools/` answer **403/404**
 - [ ] Demo accounts removed or passwords changed; real staff imported
 - [ ] Cron line runs (check `/var/log/dsms-cron.log` after the hour)
-- [ ] A test request goes Pending to Confirmed; the e-mail arrives; `email_log` shows `sent`
-- [ ] `whatsapp_log` shows `sent` with `redirect_to` set to your own number, then clear `redirect_to`
+- [ ] A test request goes from Pending to Approved; the e-mail arrives; `logs/email.log` shows `SENT`
+- [ ] `logs/whatsapp.log` shows `SENT` with `redirect_to` set to your own number, then clear `redirect_to`
 - [ ] `http://<VPS-IP>:2785` does not answer from outside
 - [ ] Backups run and one restore was tried
