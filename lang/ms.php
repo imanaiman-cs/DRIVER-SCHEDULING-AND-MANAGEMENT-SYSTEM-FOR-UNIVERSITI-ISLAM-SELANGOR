@@ -1343,6 +1343,21 @@ $exact = [
     'Lights' => 'Lampu',
     'Body Damage' => 'Kerosakan Badan',
     'Engine' => 'Enjin',
+    // ---- role/status/problem badges ----
+    'Asks: Head of Department' => 'Mohon: Ketua Jabatan',
+    'asks: Head of Department' => 'mohon: Ketua Jabatan',
+    'Head of Department role waiting for confirmation' => 'Peranan Ketua Jabatan menunggu pengesahan',
+    'expired' => 'tamat tempoh',
+    'weekend' => 'hujung minggu',
+    'Problem: Plate Number' => 'Masalah: Nombor Plat',
+    'Problem: Tyre' => 'Masalah: Tayar',
+    'Problem: Lights' => 'Masalah: Lampu',
+    'Problem: Body Damage' => 'Masalah: Kerosakan Badan',
+    'Problem: Engine' => 'Masalah: Enjin',
+    'Problem: Others' => 'Masalah: Lain-lain',
+    'Can still be used' => 'Masih boleh digunakan',
+    'Cannot be used' => 'Tidak boleh digunakan',
+    'Cannot be used (set Under Maintenance)' => 'Tidak boleh digunakan (ditetapkan Dalam Penyelenggaraan)',
 ] + $departments;
 
 // role and department names inside longer texts ("Requests this month · Head of Admin", "Ali (Faculty of Education)")
