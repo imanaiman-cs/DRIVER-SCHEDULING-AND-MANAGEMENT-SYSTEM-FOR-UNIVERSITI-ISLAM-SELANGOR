@@ -641,26 +641,57 @@
     border-top: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent); }
 }
 
-/* ---------- Login Page (login.php): Interactive Route-Network Canvas & Aurora ---------- */
+/* ---------- Login & Auth Pages (login.php, register.php, forgot_password.php): UIS Islamic Geometric Lattice ---------- */
 @layer utilities {
-  .login-bg { position: relative; overflow-x: hidden;
-    background-color: var(--uis-page);
+  .login-bg {
+    position: relative;
+    overflow-x: hidden;
+    background-color: #f3f6f4;
     background-image:
-      radial-gradient(ellipse 75% 55% at 15% 15%, color-mix(in oklab, var(--color-primary) 22%, transparent), transparent 60%),
-      radial-gradient(ellipse 65% 55% at 85% 85%, color-mix(in oklab, var(--color-secondary) 18%, transparent), transparent 60%),
-      radial-gradient(ellipse 50% 45% at 80% 15%, color-mix(in oklab, var(--color-accent) 12%, transparent), transparent 55%); }
+      radial-gradient(ellipse 80% 55% at 50% -10%, color-mix(in oklab, var(--color-primary) 12%, transparent), transparent 65%),
+      radial-gradient(ellipse 55% 45% at 92% 92%, color-mix(in oklab, var(--color-secondary) 10%, transparent), transparent 60%),
+      radial-gradient(ellipse 50% 45% at 8% 88%, color-mix(in oklab, var(--color-primary) 7%, transparent), transparent 60%),
+      linear-gradient(180deg, #f6f8f7 0%, #eef3f0 55%, #f4f2eb 100%);
+    background-attachment: fixed;
+  }
   [data-theme=uis] .login-bg {
+    background-color: #0a120e;
     background-image:
-      radial-gradient(ellipse 75% 55% at 15% 15%, rgb(16 185 129 / .26), transparent 60%),
-      radial-gradient(ellipse 65% 55% at 85% 85%, rgb(212 160 23 / .18), transparent 60%),
-      radial-gradient(ellipse 50% 45% at 80% 15%, rgb(52 211 153 / .12), transparent 55%); }
-  .login-canvas { pointer-events: none; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
-  .login-spotlight { pointer-events: none; position: fixed; inset: 0; z-index: 0;
-    background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 40%), color-mix(in oklab, var(--color-primary) 16%, transparent), transparent 70%); }
-  .login-bg > *:not(.login-spotlight):not(.login-canvas) { position: relative; z-index: 1; }
-  /* the 3D road scene can be dark behind the footer, so the footer sits on a small pill */
-  .login-footer { display: inline-block; border-radius: 999px; padding: .3rem .85rem; color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
-    background: color-mix(in oklab, var(--color-base-100) 82%, transparent); backdrop-filter: blur(4px); }
+      radial-gradient(ellipse 80% 55% at 50% -10%, rgb(16 185 129 / .16), transparent 65%),
+      radial-gradient(ellipse 55% 45% at 92% 92%, rgb(212 160 23 / .10), transparent 60%),
+      radial-gradient(ellipse 50% 45% at 8% 88%, rgb(11 93 59 / .16), transparent 60%),
+      linear-gradient(180deg, #09110d 0%, #0d1712 55%, #0c120e 100%);
+  }
+  /* Seamless Islamic 8-pointed star (Rub el Hizb) & octagonal lattice watermark */
+  .login-bg::before {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    opacity: .09;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' fill='none' stroke='%230b5d3b' stroke-width='0.9'%3E%3Crect x='34' y='34' width='28' height='28'/%3E%3Crect x='34' y='34' width='28' height='28' transform='rotate(45 48 48)'/%3E%3Cpolygon points='48,41 55,48 48,55 41,48'/%3E%3Cpath d='M48 0V28.2M48 67.8V96M0 48H28.2M67.8 48H96M14 14L34 34M82 14L62 34M82 82L62 62M14 82L34 62'/%3E%3Cpath d='M14 0V14H0M82 0V14H96M82 96V82H96M14 96V82H0M19.8 0L0 19.8M76.2 0L96 19.8M76.2 96L96 76.2M19.8 96L0 76.2'/%3E%3C/svg%3E");
+    background-size: 96px 96px;
+    background-position: center;
+    -webkit-mask-image: radial-gradient(ellipse 88% 82% at 50% 48%, rgb(0 0 0 / .95) 35%, transparent 100%);
+    mask-image: radial-gradient(ellipse 88% 82% at 50% 48%, rgb(0 0 0 / .95) 35%, transparent 100%);
+  }
+  [data-theme=uis] .login-bg::before {
+    opacity: .12;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' fill='none' stroke='%2334d399' stroke-width='0.9'%3E%3Crect x='34' y='34' width='28' height='28'/%3E%3Crect x='34' y='34' width='28' height='28' transform='rotate(45 48 48)'/%3E%3Cpolygon points='48,41 55,48 48,55 41,48'/%3E%3Cpath d='M48 0V28.2M48 67.8V96M0 48H28.2M67.8 48H96M14 14L34 34M82 14L62 34M82 82L62 62M14 82L34 62'/%3E%3Cpath d='M14 0V14H0M82 0V14H96M82 96V82H96M14 96V82H0M19.8 0L0 19.8M76.2 0L96 19.8M76.2 96L96 76.2M19.8 96L0 76.2'/%3E%3C/svg%3E");
+  }
+  /* Institutional UIS green-gold top hairline accent */
+  .login-bg::after {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    height: 3px;
+    z-index: 2;
+    background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-secondary) 50%, var(--color-primary) 100%);
+  }
+  .login-bg > * { position: relative; z-index: 1; }
 }
 
 /* ---------- Driver task (driver/task.php): navigation buttons and the map pin ---------- */
