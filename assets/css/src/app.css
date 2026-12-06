@@ -227,10 +227,8 @@
     --ember-lift-strong: 0 2px 4px rgba(0,0,0,0.15), 0 8px 24px -12px rgba(0,0,0,0.3);
     --ember-dark: #17211c;
     --uis-ink: #17211c; --uis-ink-content: #ffffff;
-    --uis-page: radial-gradient(circle at 12% 10%, rgb(11 93 59 / .08) 0%, transparent 42%),
-                radial-gradient(circle at 88% 18%, rgb(184 134 11 / .07) 0%, transparent 38%),
-                radial-gradient(circle at 75% 88%, rgb(19 168 106 / .06) 0%, transparent 45%),
-                linear-gradient(160deg, #f3f7f5 0%, #eef3f0 55%, #f5f3ec 100%);
+    --uis-page: radial-gradient(ellipse 90% 40% at 50% -10%, rgb(11 93 59 / .055) 0%, transparent 70%),
+                #f4f6f5;
     --uis-panel: transparent; --uis-rail: var(--color-base-100);
     --uis-btn: var(--color-base-100); --uis-line: #cfd8d3; --uis-chip-fg: var(--color-primary);
     --uis-active-bg: #cdecd9;
@@ -239,10 +237,8 @@
   [data-theme=uis] {
     --ember-lift: 0 10px 30px -18px rgb(0 0 0 / .8);
     --ember-dark: #e7eeea; --uis-ink: #e7eeea; --uis-ink-content: #0b120f; --uis-chip-fg: #6ee7b7;
-    --uis-page: radial-gradient(circle at 14% 12%, rgb(16 185 129 / .13) 0%, transparent 44%),
-                radial-gradient(circle at 88% 16%, rgb(212 160 23 / .08) 0%, transparent 38%),
-                radial-gradient(circle at 78% 88%, rgb(11 93 59 / .14) 0%, transparent 46%),
-                linear-gradient(160deg, #09110d 0%, #0b1410 55%, #11140d 100%);
+    --uis-page: radial-gradient(ellipse 90% 40% at 50% -10%, rgb(16 185 129 / .075) 0%, transparent 70%),
+                #0b120f;
     --uis-line: var(--color-base-300); --uis-active-bg: rgb(16 185 129 / .14);
     --uis-stripe-a: rgb(16 185 129 / .30); --uis-stripe-b: rgb(16 185 129 / .08);
     /* New foundation tokens */
@@ -253,14 +249,6 @@
     --focus-ring: 3px solid var(--color-primary);
   }
   .uis-page { background: var(--uis-page); background-attachment: fixed; }
-  .uis-spotlight {
-    position: fixed; inset: 0; pointer-events: none; z-index: 0;
-    background: radial-gradient(620px circle at var(--mx, 55%) var(--my, 28%), rgb(11 93 59 / .09), rgb(184 134 11 / .05) 38%, transparent 70%);
-    transition: opacity .25s ease;
-  }
-  [data-theme=uis] .uis-spotlight {
-    background: radial-gradient(680px circle at var(--mx, 55%) var(--my, 28%), rgb(16 185 129 / .14), rgb(212 160 23 / .06) 38%, transparent 70%);
-  }
 
   /* ---- Sidebar: white, full width with labels and section names; collapses to icons on request ---- */
   .ember-rail { background: var(--uis-rail); border-inline-end: 1px solid var(--color-base-300); }

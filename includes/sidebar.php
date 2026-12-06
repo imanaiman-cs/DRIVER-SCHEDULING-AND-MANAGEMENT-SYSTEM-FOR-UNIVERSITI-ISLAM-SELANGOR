@@ -160,11 +160,7 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
 </aside>
 
 <div class="drawer-content min-w-0 relative">
-<div class="uis-spotlight no-print" id="uisSpotlight" aria-hidden="true"></div>
 <div class="ember-panel relative z-[1] flex min-h-dvh flex-col">
-<script>
-(function(){var s=document.getElementById('uisSpotlight');if(!s)return;window.addEventListener('mousemove',function(e){s.style.setProperty('--mx',e.clientX+'px');s.style.setProperty('--my',e.clientY+'px');},{passive:true});})();
-</script>
 
 <header class="uis-topbar sticky top-0 z-30 flex flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8 no-print">
     <button type="button" class="btn btn-square btn-sm hidden lg:inline-flex" id="railToggle" aria-controls="appRail" aria-expanded="true" aria-label="Collapse sidebar" title="Expand / collapse sidebar">
