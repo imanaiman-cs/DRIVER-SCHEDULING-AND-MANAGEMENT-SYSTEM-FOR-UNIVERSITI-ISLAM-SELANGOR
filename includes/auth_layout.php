@@ -21,11 +21,9 @@ function authPageStart(string $title, string $sub): void
     <?php uisThemeHead(); ?>
 </head>
 <body class="uis-page login-bg flex min-h-screen flex-col">
-    <canvas class="login-canvas" id="loginNet" aria-hidden="true"></canvas>
-    <div class="login-spotlight" id="loginSpotlight" aria-hidden="true"></div>
     <div class="flex justify-end gap-2 px-4 pt-4"><?= uisLangSwitch() ?><?= uisThemeSwitch() ?></div>
     <main class="flex flex-1 items-center justify-center px-4 pt-4 pb-10">
-        <div class="w-full max-w-lg overflow-hidden rounded-lg bg-base-100 shadow-2xl">
+        <div class="w-full max-w-lg overflow-hidden rounded-lg border border-base-300 bg-base-100 shadow-xl">
             <div class="bg-gradient-to-br from-[#07301f] to-primary px-6 pt-6 pb-5 text-center text-white">
                 <span class="mx-auto mb-3 grid size-14 place-items-center rounded-full bg-white shadow-lg ring-4 ring-secondary/60">
                     <img src="assets/images/uis-favicon.png" alt="UIS crest" class="size-10 object-contain">
@@ -45,9 +43,8 @@ function authPageEnd(): void
             <div class="border-t border-base-300 bg-base-200 px-6 py-3.5 text-center text-sm"><a class="link link-primary" href="login.php"><i class="fas fa-arrow-left me-1"></i>Back to Sign In</a></div>
         </div>
     </main>
-    <footer class="pb-6 text-center text-xs"><span class="login-footer">&copy; <?= date('Y') ?> Universiti Islam Selangor. All rights reserved.</span></footer>
+    <footer class="pb-6 text-center text-xs text-base-content/65">&copy; <?= date('Y') ?> Universiti Islam Selangor. All rights reserved.</footer>
     <script src="assets/js/ui.js"></script>
-    <script src="assets/js/login-bg.js"></script>
 </body>
 </html>
     <?php
