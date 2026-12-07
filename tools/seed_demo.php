@@ -45,7 +45,7 @@ function headDecide(int $id, bool $approve, string $comment = ''): void
 function hoaApproveAssignment(int $id): void
 {
     global $ap;
-    must($ap->decideAssignment(u('head001'), array_column(Task::findByRequest($id), 'task_id'), 'Approve'), "hoa approves #$id");
+    must($ap->decideAssignment(u('1109'), array_column(Task::findByRequest($id), 'task_id'), 'Approve'), "hoa approves #$id");
 }
 /** The Assistant picks the vehicle of each reservation and the best recommended drivers. */
 function autoAssign(int $id, float $hours = 1, bool $sameDriver = true): void
@@ -66,7 +66,7 @@ function autoAssign(int $id, float $hours = 1, bool $sameDriver = true): void
             }
         }
     }
-    must($as->assignRequestTask(u('admin'), $id, $plan, $hours), "assign #$id");
+    must($as->assignRequestTask(u('3304'), $id, $plan, $hours), "assign #$id");
 }
 function bestDriver(int $taskID, int $exclude = 0): int
 {
@@ -136,8 +136,8 @@ headDecide($r2, true); autoAssign($r2); hoaApproveAssignment($r2);
 
 // a driver replacement that the Head of Admin approved
 $t = array_values(array_filter(Task::findByRequest($r1), fn($x) => $x['trip_type'] === 'Return'))[0];
-must($as->replaceDriver(u('admin'), (int)$t['task_id'], bestDriver((int)$t['task_id'], (int)$t['driver_id']), 'The driver has a medical appointment.'), 'replace');
-must($ap->decideReplacement(u('head001'), (int)DriverReplacement::findPendingByTask((int)$t['task_id'])['replacement_id'], 'Approve'), 'replacement');
+must($as->replaceDriver(u('3304'), (int)$t['task_id'], bestDriver((int)$t['task_id'], (int)$t['driver_id']), 'The driver has a medical appointment.'), 'replace');
+must($ap->decideReplacement(u('1109'), (int)DriverReplacement::findPendingByTask((int)$t['task_id'])['replacement_id'], 'Approve'), 'replacement');
 
 // ---------- requests waiting at each step ----------
 $r3 = submit('stf001', $trip(['depart_date' => d(9), 'depart_time' => '07:30', 'return_date' => d(9), 'return_time' => '18:00', 'vehicle_type' => 'Bus', 'quantity' => 4,
@@ -154,24 +154,24 @@ submit('stf003', $trip(['depart_date' => d(6), 'depart_time' => '08:00', 'return
 submit('hos002', $trip(['depart_date' => d(5), 'depart_time' => '10:00', 'return_date' => d(5), 'return_time' => '16:00', 'vehicle_type' => 'Car',
     'purpose' => 'Deans meeting', 'destination' => 'Universiti Malaya', 'address' => 'Jalan Profesor Diraja Ungku Aziz, 50603 Kuala Lumpur', 'no_of_passengers' => 1]));   // HoD request -> parent HoD (hos005)
 
-submit('admin', $trip(['depart_date' => d(6), 'depart_time' => '09:00', 'return_date' => d(6), 'return_time' => '12:00', 'vehicle_type' => 'Car',
+submit('3304', $trip(['depart_date' => d(6), 'depart_time' => '09:00', 'return_date' => d(6), 'return_time' => '12:00', 'vehicle_type' => 'Car',
     'purpose' => 'Road tax renewal for the fleet', 'destination' => 'JPJ Shah Alam', 'address' => 'Persiaran Damai, Seksyen 11, 40000 Shah Alam', 'no_of_passengers' => 1,
     'waiting_location' => 'Vehicle yard']));   // Administrative Assistant's request -> Head of Admin (head of BPI)
 
 $r7 = submit('stf002', $trip(['depart_date' => d(4), 'depart_time' => '09:00', 'return_date' => d(4), 'return_time' => '12:00', 'vehicle_type' => 'Car', 'driver_option' => Request::PAY_AND_CLAIM,
     'purpose' => 'Seminar on records management', 'destination' => 'Arkib Negara Malaysia', 'address' => 'Jalan Tuanku Abdul Halim, 50480 Kuala Lumpur', 'no_of_passengers' => 1]));
-headDecide($r7, true); must($ap->decideRequest(u('head001'), $r7, 'Approve'), 'hoa');   // approved Pay and Claim (letter)
+headDecide($r7, true); must($ap->decideRequest(u('1109'), $r7, 'Approve'), 'hoa');   // approved Pay and Claim (letter)
 
 $r8 = submit('drv001', $trip(['depart_date' => d(8), 'depart_time' => '08:00', 'return_date' => d(8), 'return_time' => '14:00', 'vehicle_type' => 'Lorry', 'driver_option' => Request::SELF_DRIVE,
     'purpose_type' => Request::PERSONAL, 'purpose' => 'Moving house', 'destination' => 'Taman Bukit Mewah', 'address' => 'Jalan BM 1/2, Taman Bukit Mewah, 43000 Kajang', 'distance_km' => 46,
     'waiting_location' => 'Vehicle yard']), false);
-must($as->assignRequestTask(u('admin'), $r8, [], 1, 46.0), 'confirm'); must($ap->decideRequest(u('head001'), $r8, 'Approve'), 'hoa');   // approved Personal (letter)
+must($as->assignRequestTask(u('3304'), $r8, [], 1, 46.0), 'confirm'); must($ap->decideRequest(u('1109'), $r8, 'Approve'), 'hoa');   // approved Personal (letter)
 
 submit('stf003', $trip(['depart_date' => d(11), 'depart_time' => '09:00', 'return_date' => d(11), 'return_time' => '13:00', 'vehicle_type' => 'Lorry', 'purpose_type' => Request::PERSONAL,
     'purpose' => 'Transport furniture for a family wedding', 'destination' => 'Kampung Sungai Merab', 'address' => 'Kampung Sungai Merab Luar, 43000 Kajang', 'distance_km' => 24]), false);   // Personal, waiting for the Assistant
 
 $r10 = submit('stf002', $trip(['depart_date' => d(5), 'depart_time' => '09:00', 'return_date' => d(5), 'return_time' => '12:00', 'vehicle_type' => 'MPV',
-    'purpose' => 'Collect certificates from the printer', 'destination' => 'Percetakan Nasional Malaysia', 'address' => 'Jalan Chan Sow Lin, 55200 Kuala Lumpur', 'no_of_passengers' => 2]));
+    'purpose' => 'Collect certificates from the printer', 'destination' => 'Percetakan Nasional Malaysia', 'address' => 'Jalan Chan Sow Lin, 55200 Kuala Lumpur', 'no_of_passengers' => 3]));
 headDecide($r10, false, 'The printer will deliver the certificates by courier.');
 
 $r11 = submit('stf001', $trip(['depart_date' => d(7), 'depart_time' => '08:30', 'return_date' => d(7), 'return_time' => '12:30', 'vehicle_type' => 'Car',
@@ -185,7 +185,7 @@ withHistoryUnlocked(fn() => Database::execute('UPDATE request_status_history SET
 (new ScheduledJob())->run();   // r12 lapses (not approved within two days)
 
 // ---------- internal tasks ----------
-$adm = u('admin'); $hoa = u('head001');
+$adm = u('3304'); $hoa = u('1109');
 $it = fn(array $f) => (int)must($tc->addInternalTask($adm, $f), 'internal task')['task_id'];
 $i1 = $it(['task_type' => 'Workshop', 'task_date' => d(2), 'start_time' => '09:00', 'end_time' => '11:00', 'vehicle_id' => 7, 'description' => 'Collect the Urvan after the gearbox repair (Auto Service Klang)']);
 $i2 = $it(['task_type' => 'Refuelling', 'task_date' => d(1), 'start_time' => '08:00', 'end_time' => '08:45', 'vehicle_id' => 8, 'description' => 'Refuel bus BGN 9595 before the field trip']);
