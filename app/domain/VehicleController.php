@@ -18,7 +18,7 @@ class VehicleController
     }
 
     /** UC002A: checks the plate number is unique and adds the vehicle (Active). */
-    public function addVehicle(array $f): array
+    public function addVehicle(array $f, array $files = []): array
     {
         $errors = [];
         $isVendor = !empty($f['is_vendor']) ? 1 : 0;
@@ -43,12 +43,15 @@ class VehicleController
         if (!in_array($d['fuel_level'], Vehicle::FUEL_LEVELS, true)) { $errors['fuel_level'] = 'Select the current fuel level.'; }
         if ($errors) { return wfFail('Please fill in all required fields.', ['errors' => $errors]); }
         if (Vehicle::findByPlate($plateNo)) { return wfFail('The vehicle already exists.', ['errors' => ['plate_no' => 'This plate number is already registered.']]); }
+        $photo = saveUploadedImage($files['photo'] ?? ['error' => UPLOAD_ERR_NO_FILE], 'vehicles');
+        if (!$photo['ok']) { return wfFail('Please correct the highlighted fields.', ['errors' => ['photo' => $photo['error']]]); }
         $id = Vehicle::create($d);
+        if ($photo['path']) { Vehicle::setPhoto($id, $photo['path']); }
         return wfOk("The vehicle $plateNo was added with the Active status.", ['vehicle_id' => $id]);
     }
 
     /** UC002C: updates the current fuel level, current mileage and status (Active or Under Maintenance). */
-    public function updateVehicle(int $vehicleID, array $f): array
+    public function updateVehicle(int $vehicleID, array $f, array $files = []): array
     {
         $v = Vehicle::findByID($vehicleID);
         if (!$v || $v['status'] === Vehicle::INACTIVE) { return wfFail('Only an active vehicle can be updated.'); }
@@ -58,11 +61,15 @@ class VehicleController
         elseif ((int)$mil < (int)$v['current_mileage']) { $errors['current_mileage'] = 'The mileage is not valid: it is lower than the current mileage (' . number_format((int)$v['current_mileage']) . ' km).'; }
         if (!in_array($lvl, Vehicle::FUEL_LEVELS, true)) { $errors['fuel_level'] = 'Select the fuel level.'; }
         if (!in_array($st, [Vehicle::ACTIVE, Vehicle::MAINTENANCE], true)) { $errors['status'] = 'Select the status.'; }
-        if ($errors) { return wfFail('Please correct the highlighted fields.', ['errors' => $errors]); }
+        $photo = saveUploadedImage($files['photo'] ?? ['error' => UPLOAD_ERR_NO_FILE], 'vehicles');
+        if (!$photo['ok']) { $errors['photo'] = $photo['error']; }
+        if ($errors) { deleteUploadedImage($photo['path'] ?? null); return wfFail('Please correct the highlighted fields.', ['errors' => $errors]); }
         if ($st === Vehicle::MAINTENANCE && $v['status'] !== Vehicle::MAINTENANCE && ($b = $this->blockingBookings($v))) {
+            deleteUploadedImage($photo['path']);
             return wfFail('The vehicle has ' . count($b) . ' upcoming booking(s). Assign another vehicle to each booking first.', ['bookings' => $b]);
         }
         Vehicle::update($vehicleID, ['current_mileage' => (int)$mil, 'fuel_level' => $lvl, 'status' => $st]);
+        if ($photo['path']) { deleteUploadedImage($v['photo'] ?? null); Vehicle::setPhoto($vehicleID, $photo['path']); }
         return wfOk('The vehicle ' . $v['plate_no'] . ' was updated.');
     }
 

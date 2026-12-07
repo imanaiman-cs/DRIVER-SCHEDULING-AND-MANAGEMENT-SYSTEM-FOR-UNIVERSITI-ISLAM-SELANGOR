@@ -240,9 +240,12 @@ function paginate(int $total_rows, int $current_page = 1, int $rows_per_page = 1
             'offset' => ($current_page - 1) * $rows_per_page, 'rows_per_page' => $rows_per_page];
 }
 
-/** The picture of a vehicle type. */
+/** The photo of the vehicle if one was uploaded, otherwise the picture of its type. */
 function vehiclePhotoUrl(?string $photo, string $type = 'Car'): string
 {
+    if ($photo && preg_match('#^uploads/vehicles/[a-f0-9]+\.(jpg|png|webp)$#', $photo)) {
+        return SITE_URL . '/' . $photo;
+    }
     $slug = strtolower($type === 'MPV' ? 'minibus' : $type);
     return SITE_URL . '/assets/images/vehicles/' . (in_array($slug, ['bus', 'minibus', 'van', 'car', 'lorry'], true) ? $slug : 'car') . '.svg';
 }

@@ -25,7 +25,7 @@ pageHeader($v['plate_no'] . ' ' . $v['brand'] . ' ' . $v['model'], 'bus', $v['ty
 <div class="grid grid-cols-12 gap-5">
 <div class="col-span-12 lg:col-span-5">
 <?php cardStart('Vehicle details', 'circle-info'); ?>
-<img class="mb-3 h-32 w-full rounded-lg bg-base-200 object-contain" src="<?= h(vehiclePhotoUrl(null, $v['type'])) ?>" alt="">
+<img class="mb-3 h-32 w-full rounded-lg bg-base-200 object-contain" src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="">
 <dl>
     <?= dlRow('Plate number', plate($v['plate_no'])) ?>
     <?= dlRow('Vehicle type', h($v['type'])) ?>
