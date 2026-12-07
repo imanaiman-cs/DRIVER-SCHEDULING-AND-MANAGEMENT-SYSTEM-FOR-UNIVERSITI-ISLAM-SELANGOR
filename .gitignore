@@ -25,3 +25,6 @@ __pycache__/
 
 # Runtime logs (e-mail, WhatsApp, errors); keep the folder protection only
 logs/*.log
+
+# Old copy of the whole system (not part of this repository)
+kiro/
