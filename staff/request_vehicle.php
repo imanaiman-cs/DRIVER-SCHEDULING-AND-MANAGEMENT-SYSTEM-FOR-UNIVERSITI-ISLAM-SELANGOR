@@ -233,6 +233,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             <input type="file" class="file-input w-full<?= errClass($errors, 'document', 'file-input') ?>" id="document" name="document" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
             <?= fieldError($errors, 'document') ?>
             <div class="mt-1 text-xs text-base-content/60">Required for Official and Unofficial. PDF, JPG or PNG, max 5 MB.</div>
+            <div class="mt-1 text-xs text-primary" id="docHint" data-official="Attach the invitation letter or instruction minuted by an officer or management." data-unofficial="Attach the meeting minutes or the paper work with its budget."></div>
         </div>
         <div class="col-span-12 hidden md:col-span-6" id="distanceBox">
             <label class="mb-1 block text-sm font-medium" for="distance_km">Round-trip distance (km)</label>
@@ -296,6 +297,8 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         Array.prototype.forEach.call(ptype.options, function (o) { if (o.value === 'Personal') { o.hidden = o.disabled = type !== 'Lorry'; } });
         if (ptype.value === 'Personal' && type !== 'Lorry') { ptype.value = 'Official'; }
         var personal = ptype.value === 'Personal';
+        var dh = document.getElementById('docHint');
+        dh.textContent = personal ? '' : t(ptype.value === 'Unofficial' ? dh.dataset.unofficial : dh.dataset.official);
         doc.classList.toggle('hidden', personal); dist.classList.toggle('hidden', !personal);
         out.textContent = 'RM ' + ((parseFloat(km.value) || 0) * rate).toFixed(2);
         route.textContent = personal ? t('A Personal request goes to the Administrative Assistant, then the Head of Admin. You pay the charge.')
