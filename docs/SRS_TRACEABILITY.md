@@ -1,6 +1,6 @@
 # SRS / SDD traceability — use case → class → file
 
-The system follows the final SRS (UC001–UC028) and the SDD (three layers, SDD_CLASS_101–314, data dictionary of
+The system follows the final SRS (UC001–UC033) and the SDD (three layers, SDD_CLASS_101–314, data dictionary of
 `dsms_db`). Every use case below is covered by `tests/e2e_flow.py` (end-to-end over HTTP) and the rules by
 `tests/RulesTest.php` / `tests/RecommenderTest.php`.
 
@@ -75,7 +75,7 @@ The system follows the final SRS (UC001–UC028) and the SDD (three layers, SDD_
 | UC027 Approve/Reject Schedule Change | `admin/schedule_changes.php` | `ApprovalController::decideScheduleChange` |
 | UC028 Add Comment | the reason dialog on every Reject (`assets/js/ui.js`) | stored in `request_status_history.remark` and the `reject_reason` columns |
 
-## Data dictionary → tables (`dsms_db`, 14 tables)
+## Data dictionary → tables (`dsms_db`, 15 tables)
 
 `department` · `user` · `driver` · `driver_licence` · `vehicle` · `request` · `vehicle_reservation` · `welfare_duty` ·
-`task` · `task_report` · `schedule_change` · `driver_replacement` · `notification` · `request_status_history` (insert-only).
+`task` · `task_report` · `task_report_change` · `schedule_change` · `driver_replacement` · `notification` · `request_status_history` (insert-only) · `task_report_change` (insert-only, edit history of a task report, UC024).
