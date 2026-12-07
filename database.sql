@@ -86,6 +86,7 @@ CREATE TABLE `vehicle` (
   `status` ENUM('Active','Under Maintenance','Inactive') NOT NULL DEFAULT 'Active',
   `is_vendor` TINYINT NOT NULL DEFAULT 0,
   `vendor_name` VARCHAR(150) DEFAULT NULL,
+  `photo` VARCHAR(255) DEFAULT NULL COMMENT 'uploads/vehicles/<file>; empty shows the picture of the vehicle type',
   PRIMARY KEY (`vehicle_id`),
   UNIQUE KEY `uq_vehicle_plate` (`plate_no`),
   KEY `idx_vehicle_type` (`type`,`status`),
