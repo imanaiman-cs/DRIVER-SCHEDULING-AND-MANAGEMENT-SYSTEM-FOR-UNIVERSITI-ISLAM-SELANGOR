@@ -43,6 +43,11 @@ $units = $periodOk ? $rc->checkAvailability($depart, $return) : null;
 $urgent = $depart && $units !== null && $rc->isUrgent($depart);
 $chargePerKm = $rc->getChargePerKm();
 $v = fn($k, $d = '') => h($_POST[$k] ?? $d);
+$waitingPlaces = $rc->getWaitingLocations();
+$waitValue = trim((string)($_POST['waiting_location'] ?? ''));
+$waitChoice = (string)($_POST['waiting_choice'] ?? '');
+if ($waitChoice === '' && $waitValue !== '') { $waitChoice = in_array($waitValue, $waitingPlaces, true) ? $waitValue : 'Others'; }
+$waitOther = $waitChoice === 'Others' ? (string)($_POST['waiting_other'] ?? $waitValue) : '';
 $selType = (string)($_POST['vehicle_type'] ?? '');
 $pax = max(1, (int)$p['no_of_passengers']);
 $canOverride = $rc->canOverridePassengerRule($me);
@@ -205,8 +210,14 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             </div>
         </div>
         <div class="col-span-12 md:col-span-6">
-            <label class="mb-1 block text-sm font-medium" for="waiting_location">Waiting location</label>
-            <input class="input w-full<?= errClass($errors, 'waiting_location') ?>" id="waiting_location" name="waiting_location" maxlength="150" required value="<?= $v('waiting_location') ?>" placeholder="Where the driver picks you up, e.g. Main entrance, Block A">
+            <label class="mb-1 block text-sm font-medium" for="waiting_choice">Waiting location</label>
+            <select class="select w-full<?= errClass($errors, 'waiting_location', 'select') ?>" id="waiting_choice" name="waiting_choice" required>
+                <option value="">Select the waiting location</option>
+                <?php foreach ($waitingPlaces as $wl): ?><option value="<?= h($wl) ?>" <?= $waitChoice === $wl ? 'selected' : '' ?>><?= h($wl) ?></option><?php endforeach; ?>
+                <option value="Others" <?= $waitChoice === 'Others' ? 'selected' : '' ?>>Others</option>
+            </select>
+            <input class="input mt-2 w-full<?= $waitChoice === 'Others' ? '' : ' hidden' ?><?= errClass($errors, 'waiting_location') ?>" id="waiting_other" name="waiting_other" maxlength="150" value="<?= h($waitOther) ?>" placeholder="Type the waiting location" <?= $waitChoice === 'Others' ? 'required' : '' ?>>
+            <input type="hidden" id="waiting_location" name="waiting_location" value="<?= h($waitValue) ?>">
             <?= fieldError($errors, 'waiting_location') ?>
         </div>
         <div class="col-span-6 md:col-span-3">
@@ -292,7 +303,15 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
     }
     [opt, qty, ptype, km].forEach(function (el) { el.addEventListener('input', refresh); el.addEventListener('change', refresh); });
     types.forEach(function (r) { r.addEventListener('change', refresh); });
+    var wChoice = document.getElementById('waiting_choice'), wOther = document.getElementById('waiting_other'), wValue = document.getElementById('waiting_location');
+    function syncWaiting() {
+        var other = wChoice.value === 'Others';
+        wOther.classList.toggle('hidden', !other); wOther.required = other;
+        wValue.value = other ? wOther.value.trim() : wChoice.value;
+    }
+    wChoice.addEventListener('change', syncWaiting); wOther.addEventListener('input', syncWaiting); syncWaiting();
     form.addEventListener('submit', function (e) {
+        syncWaiting();
         var c = sel();
         if (!c) { e.preventDefault(); window.UIS.alert(t('Select a vehicle type.')); return; }
         if (!qErr.classList.contains('hidden')) { e.preventDefault(); window.UIS.alert(t('Not enough vehicles are available. Lower the quantity or pick another vehicle type.')); return; }
