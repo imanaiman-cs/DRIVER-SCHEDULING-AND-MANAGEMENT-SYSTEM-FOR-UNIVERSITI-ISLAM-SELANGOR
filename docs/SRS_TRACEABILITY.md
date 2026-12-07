@@ -74,6 +74,11 @@ The system follows the final SRS (UC001–UC033) and the SDD (three layers, SDD_
 | UC026 Approve/Reject Driver Assignment | `admin/approvals.php`, `staff/request.php` | `ApprovalController::decideAssignment`, `decideReplacement` |
 | UC027 Approve/Reject Schedule Change | `admin/schedule_changes.php` | `ApprovalController::decideScheduleChange` |
 | UC028 Add Comment | the reason dialog on every Reject (`assets/js/ui.js`) | stored in `request_status_history.remark` and the `reject_reason` columns |
+| UC029 View Notification | `notifications.php`, bell in `includes/sidebar.php`, `ajax/notifications.php` | `NotificationService::listForUser`, `openNotification`, `markAllRead`, `countUnread` |
+| UC030 Delete Notification | `notifications.php`, `ajax/notifications.php` | `NotificationService::deleteNotification`, `deleteMany`, `deleteRead`, `deleteAll` |
+| UC031 View Staff Account | `admin/users.php`, `admin/view_user.php` | `AccountController::listAccounts`, `getProfile` |
+| UC032 Update Staff Role | `admin/edit_user.php`, `admin/view_user.php` (Deactivate/Activate) | `AccountController::updateAccount`, `deactivateAccount`, `activateAccount`, `deactivateBlockers` |
+| UC033 Approve/Reject Staff Role | `admin/users.php` (Pending tab) | `AccountController::confirmRole` |
 
 ## Data dictionary → tables (`dsms_db`, 15 tables)
 
