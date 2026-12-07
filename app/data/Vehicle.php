@@ -22,6 +22,9 @@ class Vehicle
         if (!Database::queryOne("SHOW COLUMNS FROM vehicle LIKE 'is_vendor'")) {
             Database::execute('ALTER TABLE vehicle ADD COLUMN is_vendor TINYINT NOT NULL DEFAULT 0, ADD COLUMN vendor_name VARCHAR(150) DEFAULT NULL');
         }
+        if (!Database::queryOne("SHOW COLUMNS FROM vehicle LIKE 'photo'")) {
+            Database::execute('ALTER TABLE vehicle ADD COLUMN photo VARCHAR(255) DEFAULT NULL');
+        }
     }
 
     /** Vehicles that match the filter (type, status, ownership). */
@@ -65,6 +68,13 @@ class Vehicle
         Database::execute("INSERT INTO vehicle (plate_no, type, brand, model, fuel_type, capacity, licence_required, current_mileage, fuel_level, status, is_vendor, vendor_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?)",
             [$d['plate_no'], $d['type'], $d['brand'], $d['model'], $d['fuel_type'], (int)$d['capacity'], $d['licence_required'], (int)$d['current_mileage'], $d['fuel_level'], $isVendor, $vName]);
         return Database::lastInsertId();
+    }
+
+    /** Stores the path of the vehicle photo (null goes back to the picture of its type). */
+    public static function setPhoto(int $vehicleID, ?string $path): void
+    {
+        self::ensureVendorCols();
+        Database::execute('UPDATE vehicle SET photo = ? WHERE vehicle_id = ?', [$path, $vehicleID]);
     }
 
     /** Saves the current fuel level, current mileage and status. */
