@@ -34,10 +34,10 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
 <div class="card border border-base-300 bg-base-100 p-8 text-center text-sm text-base-content/60">No record is found.</div>
 <?php else: ?>
 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-<?php foreach ($rows as $v): $id = (int)$v['vehicle_id']; $isVendor = !empty($v['is_vendor']); ?>
+<?php foreach ($rows as $v): $id = (int)$v['vehicle_id']; $isVendor = !empty($v['is_vendor']); $hasPhoto = hasVehiclePhoto($v['photo'] ?? null); ?>
     <div class="group card overflow-hidden border border-base-300 bg-base-100 shadow-xs transition hover:border-primary/40">
-        <a href="view_vehicle.php?id=<?= $id ?>" class="relative block aspect-[5/3] w-full overflow-hidden bg-[#eef5f1]">
-            <img src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model']) ?>" class="h-full w-full object-contain transition duration-300 group-hover:scale-105">
+        <a href="view_vehicle.php?id=<?= $id ?>" class="relative block aspect-[5/3] w-full overflow-hidden <?= $hasPhoto ? 'border-b border-base-200 bg-white' : 'bg-[#eef5f1]' ?>">
+            <img src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>" class="h-full w-full object-contain transition duration-300 group-hover:scale-105">
             <span class="absolute top-2.5 right-2.5"><?= vehicleStatusBadge($v['status']) ?></span>
             <?php if ($isVendor): ?><span class="badge badge-warning badge-soft badge-xs absolute top-2.5 left-2.5">Vendor</span><?php endif; ?>
         </a>

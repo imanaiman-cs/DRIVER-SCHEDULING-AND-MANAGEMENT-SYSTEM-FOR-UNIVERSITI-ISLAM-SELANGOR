@@ -18,7 +18,7 @@ class VehicleController
     }
 
     /** UC002A: checks the plate number is unique and adds the vehicle (Active). */
-    public function addVehicle(array $f): array
+    public function addVehicle(array $f, ?array $photoFile = null): array
     {
         $errors = [];
         $isVendor = !empty($f['is_vendor']) ? 1 : 0;
@@ -30,7 +30,7 @@ class VehicleController
               'licence_required' => (string)(!empty($f['licence_required']) ? $f['licence_required'] : ($isVendor ? 'PSV' : '')),
               'current_mileage' => trim((string)(($f['current_mileage'] ?? '') !== '' ? $f['current_mileage'] : ($isVendor ? '0' : ''))),
               'fuel_level' => (string)(!empty($f['fuel_level']) ? $f['fuel_level'] : ($isVendor ? 'Full' : '')),
-              'is_vendor' => $isVendor, 'vendor_name' => $vendorName];
+              'is_vendor' => $isVendor, 'vendor_name' => $vendorName, 'photo' => null];
         if ($isVendor && $vendorName === '') { $errors['vendor_name'] = 'Enter the vendor name.'; }
         if ($plateNo === '' || mb_strlen($plateNo) > 15) { $errors['plate_no'] = 'Enter the plate number.'; }
         if (!in_array($d['type'], Vehicle::TYPES, true)) { $errors['type'] = 'Select the vehicle type.'; }
@@ -43,12 +43,17 @@ class VehicleController
         if (!in_array($d['fuel_level'], Vehicle::FUEL_LEVELS, true)) { $errors['fuel_level'] = 'Select the current fuel level.'; }
         if ($errors) { return wfFail('Please fill in all required fields.', ['errors' => $errors]); }
         if (Vehicle::findByPlate($plateNo)) { return wfFail('The vehicle already exists.', ['errors' => ['plate_no' => 'This plate number is already registered.']]); }
+        if ($photoFile && (int)($photoFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $up = saveUploadedImage($photoFile, 'vehicles');
+            if (!$up['ok']) { return wfFail((string)$up['error'], ['errors' => ['photo' => $up['error']]]); }
+            $d['photo'] = $up['path'];
+        }
         $id = Vehicle::create($d);
         return wfOk("The vehicle $plateNo was added with the Active status.", ['vehicle_id' => $id]);
     }
 
-    /** UC002C: updates the current fuel level, current mileage and status (Active or Under Maintenance). */
-    public function updateVehicle(int $vehicleID, array $f): array
+    /** UC002C: updates the current fuel level, current mileage, status (Active or Under Maintenance) and optional photo. */
+    public function updateVehicle(int $vehicleID, array $f, ?array $photoFile = null): array
     {
         $v = Vehicle::findByID($vehicleID);
         if (!$v || $v['status'] === Vehicle::INACTIVE) { return wfFail('Only an active vehicle can be updated.'); }
@@ -62,7 +67,18 @@ class VehicleController
         if ($st === Vehicle::MAINTENANCE && $v['status'] !== Vehicle::MAINTENANCE && ($b = $this->blockingBookings($v))) {
             return wfFail('The vehicle has ' . count($b) . ' upcoming booking(s). Assign another vehicle to each booking first.', ['bookings' => $b]);
         }
-        Vehicle::update($vehicleID, ['current_mileage' => (int)$mil, 'fuel_level' => $lvl, 'status' => $st]);
+        $upd = ['current_mileage' => (int)$mil, 'fuel_level' => $lvl, 'status' => $st];
+        $newPhoto = null;
+        if ($photoFile && (int)($photoFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $up = saveUploadedImage($photoFile, 'vehicles');
+            if (!$up['ok']) { return wfFail((string)$up['error'], ['errors' => ['photo' => $up['error']]]); }
+            $newPhoto = $up['path'];
+            $upd['photo'] = $newPhoto;
+        }
+        Vehicle::update($vehicleID, $upd);
+        if ($newPhoto !== null && !empty($v['photo']) && $v['photo'] !== $newPhoto) {
+            deleteUploadedImage($v['photo']);
+        }
         return wfOk('The vehicle ' . $v['plate_no'] . ' was updated.');
     }
 
