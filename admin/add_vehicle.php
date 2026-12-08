@@ -10,7 +10,7 @@ requireAdmin();
 
 $errors = []; $formError = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $res = (new VehicleController())->addVehicle($_POST);
+    $res = (new VehicleController())->addVehicle($_POST, $_FILES['photo'] ?? null);
     if ($res['ok']) { redirectWithResult($res, 'view_vehicle.php?id=' . $res['vehicle_id']); }
     $errors = $res['errors'] ?? []; $formError = $res['message'];
 }
@@ -21,7 +21,7 @@ pageHeader('Add Vehicle', 'plus', 'The required licence class is used to filter 
 if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class="fas fa-circle-exclamation"></i><span>' . h($formError) . '</span></div>'; }
 cardStart();
 ?>
-<form method="post" class="grid grid-cols-12 gap-4" novalidate>
+<form method="post" enctype="multipart/form-data" class="grid grid-cols-12 gap-4" novalidate>
     <div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="is_vendor">Ownership</label>
         <select class="select w-full" id="is_vendor" name="is_vendor"><option value="0" <?= $sel('is_vendor', '0') ?>>UIS</option><option value="1" <?= $sel('is_vendor', '1') ?>>Vendor</option></select></div>
     <div class="col-span-6 md:col-span-5 <?= ($_POST['is_vendor'] ?? '0') === '1' ? '' : 'hidden' ?>" id="vendorNameWrap"><label class="mb-1 block text-sm font-medium" for="vendor_name">Vendor name</label>
@@ -49,6 +49,15 @@ cardStart();
     <div class="col-span-6 md:col-span-2 uis-only <?= ($_POST['is_vendor'] ?? '0') === '1' ? 'hidden' : '' ?>"><label class="mb-1 block text-sm font-medium" for="fuel_level">Current fuel level</label>
         <select class="select w-full<?= errClass($errors, 'fuel_level', 'select') ?>" id="fuel_level" name="fuel_level"><option value="">Select</option>
             <?php foreach (Vehicle::FUEL_LEVELS as $f): ?><option <?= $sel('fuel_level', $f) ?>><?= $f ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_level') ?></div>
+    <div class="col-span-12 flex flex-wrap items-center gap-4 rounded-xl border border-base-300 bg-base-200/40 p-3">
+        <img id="vehiclePhotoPreview" src="" alt="" class="hidden h-20 w-32 shrink-0 rounded-lg border border-base-200 bg-white object-contain">
+        <div class="min-w-0 flex-1">
+            <label class="mb-1 block text-sm font-medium" for="photo">Vehicle photo <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
+            <input type="file" class="file-input file-input-sm w-full<?= errClass($errors, 'photo', 'file-input') ?>" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
+            <?= fieldError($errors, 'photo') ?>
+            <div class="mt-1 text-xs text-base-content/60">JPG, PNG or WebP, max 2 MB.</div>
+        </div>
+    </div>
     <div class="col-span-12 flex justify-end gap-2"><a class="btn btn-ghost" href="vehicles.php">Cancel</a><button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i>Save</button></div>
 </form>
 <script>
@@ -68,6 +77,11 @@ document.getElementById('is_vendor').addEventListener('change', function () {
         var vt = document.getElementById('vehicle_type');
         if (!vt.value) { vt.value = 'Bus'; vt.dispatchEvent(new Event('change')); }
     }
+});
+document.getElementById('photo').addEventListener('change', function () {
+    var p = document.getElementById('vehiclePhotoPreview'), f = this.files && this.files[0];
+    if (f) { p.src = URL.createObjectURL(f); p.classList.remove('hidden'); }
+    else { p.src = ''; p.classList.add('hidden'); }
 });
 </script>
 <?php cardEnd(); adminPageEnd(); ?>

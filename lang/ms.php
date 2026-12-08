@@ -1018,6 +1018,8 @@ $exact = [
     'Deactivate this vehicle?' => 'Nyahaktifkan kenderaan ini?',
     'Only an active vehicle can be updated.' => 'Hanya kenderaan aktif boleh dikemas kini.',
     'Only the current fuel level, current mileage and status can be updated.' => 'Hanya paras minyak semasa, odometer semasa dan status boleh dikemas kini.',
+    'Update the current fuel level, current mileage, status or photo.' => 'Kemas kini paras minyak semasa, odometer semasa, status atau gambar.',
+    'Vehicle photo' => 'Gambar kenderaan',
     'The required licence class is used to filter drivers in Recommend Driver.' => 'Kelas lesen yang diperlukan digunakan untuk menapis pemandu dalam Cadangan Pemandu.',
     'Cars, MPVs, vans, buses and lorries. A vehicle is never deleted: deactivate it.' => 'Kereta, MPV, van, bas dan lori. Kenderaan tidak pernah dipadam: nyahaktifkannya.',
 
