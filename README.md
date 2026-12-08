@@ -1,7 +1,7 @@
 # Driver Scheduling & Management System — Universiti Islam Selangor (UIS)
 
-A web system for the UIS Vehicle Section, built on the final SRS (use cases UC001–UC028) and the SDD (three-layer design,
-SDD_CLASS_101–314, the 14-table data dictionary of `dsms_db`).
+A web system for the UIS Vehicle Section, built on the final SRS (use cases UC001–UC033) and the SDD (three-layer design,
+SDD_CLASS_101–314, the 15-table data dictionary of `dsms_db`).
 Staff request vehicles, the Head of Department approves, the Administrative Assistant assigns the vehicles and drivers
 with a driver recommendation, the Head of Admin approves, and drivers see their tasks and report each trip.
 
