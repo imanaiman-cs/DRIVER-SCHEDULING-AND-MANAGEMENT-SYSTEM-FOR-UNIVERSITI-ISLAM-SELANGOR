@@ -17,13 +17,15 @@ return [
     // A type that is not listed (Lorry) has no rule. The Administrative Assistant and the Head of Admin may override with a reason.
     'PASSENGER_RANGES'    => ['Car' => [1, 4], 'MPV' => [3, 6], 'Van' => [7, 13], 'Bus' => [14, 44]],
     'URGENT_HOURS'        => 48,       // a request departing within this many hours is Urgent
+    // Waiting locations shown on New Request (UC018). "Others" lets the staff type a place.
+    'WAITING_LOCATIONS'   => ['Parking Pengurusan', 'Bulatan', 'Susur Gajah', '1st Café'],
     // AssignmentController
     'TASK_DURATION_HOURS' => 1,        // default length of the outbound and the return task
     // TaskController: starter suggestions for the Locations / Waiting point of an internal task.
     // Places typed in earlier internal tasks are suggested anyway (most used first); add the usual ones here
     // so the list is not empty on a new server, e.g. ['Cleanpro, BSP', 'Smart Laundry, BSP'].
     'INTERNAL_PLACES'     => [],
-    'INTERNAL_WAITING'    => [],
+    'INTERNAL_WAITING'    => ['Parking Pengurusan', 'Bulatan', 'Susur Gajah', '1st Café'],
     // NotificationService / DriverMessage: layout of the WhatsApp message to drivers
     //   'classic' = label, then the value on the next line   'compact' = label and value on one line, in groups
     //   'icons'   = compact with a small icon before each label

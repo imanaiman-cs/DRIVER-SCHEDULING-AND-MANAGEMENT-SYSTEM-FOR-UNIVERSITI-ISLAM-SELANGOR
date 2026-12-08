@@ -28,6 +28,9 @@ class RequestController
 
     public function getChargePerKm(): float { return $this->chargePerKm; }
 
+    /** The usual waiting locations offered on New Request (the staff may also pick Others and type a place). */
+    public function getWaitingLocations(): array { return array_values((array)setting('WAITING_LOCATIONS')); }
+
     /** Passengers one vehicle of the type may carry, [min, max], or null when the type has no rule (lorry). */
     public function passengerRange(string $type): ?array
     {
@@ -185,7 +188,7 @@ class RequestController
         $vals = [];
         foreach (['purpose' => 255, 'destination' => 255, 'address' => 255, 'waiting_location' => 150] as $k => $max) {
             $vals[$k] = mb_substr(trim((string)($f[$k] ?? '')), 0, $max);
-            if ($vals[$k] === '') { $errors[$k] = 'This field is required.'; }
+            if ($vals[$k] === '') { $errors[$k] = $k === 'waiting_location' && ($f['waiting_choice'] ?? '') === 'Others' ? 'Please type the waiting location.' : 'This field is required.'; }
         }
         $offName = mb_substr(trim((string)($f['officer_name'] ?? '')), 0, 120);
         $offPhone = mb_substr(trim((string)($f['officer_phone'] ?? '')), 0, 30);
