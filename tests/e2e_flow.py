@@ -245,9 +245,10 @@ def main():
     ok(status(r5) == 'Approved', 'Pay and Claim approved by the HoA (UC025 A2)')
     ok('APPROVAL OF VEHICLE USE' in stf.get(f'staff/approval_letter.php?id={r5}'), 'approval letter printable (UC017 A3)')
 
+    uis_buses = int(one("SELECT COUNT(*) FROM vehicle WHERE type='Bus' AND status='Active' AND is_vendor=0"))
     stf.post('staff/request_vehicle.php', form(day(8), '07:00', day(8), '18:00', 'Bus', 'With Driver', 'Official', purpose='Student trip', dest='Melaka', pax='200', qty='5'), files={'document': pdf})
     r6 = last()
-    ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={r6} AND is_vendor=1") == '2', 'missing buses reserved as vendor buses')
+    ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={r6} AND is_vendor=1") == str(max(0, 5 - uis_buses)), 'missing buses reserved as vendor buses')
     hod.post('staff/request.php', {'id': r6, 'action': 'approve'})
     html = adm.get(f'admin/assign_driver.php?id={r6}')
     data = {'id': r6, 'task_hours': '2'}
@@ -265,8 +266,8 @@ def main():
         data[f'same[{resid}]'] = '1'
     adm.post('admin/assign_driver.php', data)
     ok(status(r6) == 'Driver Assigned', 'bus request assigned with vendor buses')
-    ok(one(f"SELECT COUNT(DISTINCT vehicle_id) FROM vehicle_reservation WHERE request_id={r6} AND is_vendor=0") == '3', 'three different UIS buses')
-    ok(one(f"SELECT COUNT(*) FROM task WHERE request_id={r6} AND vendor_plate_no IS NOT NULL") >= '2', 'vendor details recorded')
+    ok(one(f"SELECT COUNT(DISTINCT vehicle_id) FROM vehicle_reservation WHERE request_id={r6} AND is_vendor=0") == str(min(5, uis_buses)), 'distinct UIS buses assigned')
+    ok(int(one(f"SELECT COUNT(*) FROM task WHERE request_id={r6} AND vendor_plate_no IS NOT NULL")) >= 2, 'vendor details recorded')
 
     d1 = User('drv001', 'driver001@uis')
     q = f'staff/request_vehicle.php?depart_date={day(10)}&depart_time=08:00&return_date={day(10)}&return_time=17:00&no_of_passengers=1'
