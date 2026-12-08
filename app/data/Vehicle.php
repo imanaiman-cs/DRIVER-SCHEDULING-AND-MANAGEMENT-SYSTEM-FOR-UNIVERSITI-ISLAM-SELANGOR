@@ -13,7 +13,7 @@ class Vehicle
     public const MAINTENANCE = 'Under Maintenance';
     public const INACTIVE = 'Inactive';
 
-    /** Adds is_vendor / vendor_name columns automatically if an older database is missing them. */
+    /** Adds is_vendor / vendor_name / photo columns automatically if an older database is missing them. */
     public static function ensureVendorCols(): void
     {
         static $checked = false;
@@ -21,6 +21,9 @@ class Vehicle
         $checked = true;
         if (!Database::queryOne("SHOW COLUMNS FROM vehicle LIKE 'is_vendor'")) {
             Database::execute('ALTER TABLE vehicle ADD COLUMN is_vendor TINYINT NOT NULL DEFAULT 0, ADD COLUMN vendor_name VARCHAR(150) DEFAULT NULL');
+        }
+        if (!Database::queryOne("SHOW COLUMNS FROM vehicle LIKE 'photo'")) {
+            Database::execute('ALTER TABLE vehicle ADD COLUMN photo VARCHAR(255) DEFAULT NULL');
         }
     }
 
@@ -48,11 +51,13 @@ class Vehicle
 
     public static function findByID(int $vehicleID, bool $forUpdate = false): ?array
     {
+        self::ensureVendorCols();
         return Database::queryOne('SELECT * FROM vehicle WHERE vehicle_id = ?' . ($forUpdate ? ' FOR UPDATE' : ''), [$vehicleID]);
     }
 
     public static function findByPlate(string $plateNo): ?array
     {
+        self::ensureVendorCols();
         return Database::queryOne('SELECT * FROM vehicle WHERE plate_no = ?', [$plateNo]);
     }
 
@@ -62,16 +67,18 @@ class Vehicle
         self::ensureVendorCols();
         $isVendor = !empty($d['is_vendor']) ? 1 : 0;
         $vName = $isVendor ? (trim((string)($d['vendor_name'] ?? '')) ?: null) : null;
-        Database::execute("INSERT INTO vehicle (plate_no, type, brand, model, fuel_type, capacity, licence_required, current_mileage, fuel_level, status, is_vendor, vendor_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?)",
-            [$d['plate_no'], $d['type'], $d['brand'], $d['model'], $d['fuel_type'], (int)$d['capacity'], $d['licence_required'], (int)$d['current_mileage'], $d['fuel_level'], $isVendor, $vName]);
+        $photo = isset($d['photo']) && $d['photo'] !== '' ? (string)$d['photo'] : null;
+        Database::execute("INSERT INTO vehicle (plate_no, type, brand, model, fuel_type, capacity, licence_required, current_mileage, fuel_level, status, is_vendor, vendor_name, photo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?, ?)",
+            [$d['plate_no'], $d['type'], $d['brand'], $d['model'], $d['fuel_type'], (int)$d['capacity'], $d['licence_required'], (int)$d['current_mileage'], $d['fuel_level'], $isVendor, $vName, $photo]);
         return Database::lastInsertId();
     }
 
-    /** Saves the current fuel level, current mileage and status. */
+    /** Saves the current fuel level, current mileage, status and optional photo. */
     public static function update(int $vehicleID, array $fields): bool
     {
+        self::ensureVendorCols();
         $set = []; $p = [];
-        foreach (['current_mileage', 'fuel_level', 'status'] as $k) {
+        foreach (['current_mileage', 'fuel_level', 'status', 'photo'] as $k) {
             if (array_key_exists($k, $fields)) { $set[] = "$k = ?"; $p[] = $fields[$k]; }
         }
         if (!$set) { return false; }
