@@ -32,6 +32,7 @@ $roleTone = match ($u['role']) {
     default => 'badge-neutral',
 };
 $memberSince = !empty($u['created_at']) ? date('M Y', strtotime($u['created_at'])) : '-';
+$avatarUrl = userPhotoUrl($u['photo'] ?? null, $u['staff_id'] ?? null);
 
 $driverTasks = [];
 $monthCounts = ['request' => 0, 'internal' => 0, 'welfare' => 0, 'weekend' => 0, 'tasks' => 0, 'hours' => 0];
@@ -79,8 +80,8 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-5">
                 <div class="relative -mt-12 h-24 w-24 shrink-0 sm:-mt-14 sm:h-28 sm:w-28">
-                    <?php if (!empty($u['photo'])): ?>
-                        <img src="<?= h(SITE_URL . '/' . $u['photo']) ?>" alt="<?= h($u['name']) ?>" class="h-full w-full rounded-2xl border-4 border-base-100 bg-base-200 object-cover object-top shadow-md">
+                    <?php if ($avatarUrl): ?>
+                        <img src="<?= h($avatarUrl) ?>" alt="<?= h($u['name']) ?>" class="h-full w-full rounded-2xl border-4 border-base-100 bg-base-200 object-cover object-top shadow-md">
                     <?php else: ?>
                         <div class="flex h-full w-full items-center justify-center rounded-2xl border-4 border-base-100 bg-primary text-3xl font-extrabold tracking-tight text-primary-content shadow-md">
                             <?= h($initials) ?>
