@@ -49,7 +49,7 @@ if ($isDriver) {
         ['icon' => 'award', 'label' => 'Experience', 'value' => Driver::getYearsOfExperience($u) . ' yrs', 'tone' => 'text-secondary'],
     ];
 } else {
-    $userRequests = Request::findByRequester($uid);
+    $userRequests = Request::findByRequester($uid)['rows'] ?? [];
     $totalReq = count($userRequests);
     $approvedReq = count(array_filter($userRequests, fn($r) => in_array($r['status'], [Request::APPROVED, Request::COMPLETED], true)));
     $pendingReq = count(array_filter($userRequests, fn($r) => in_array($r['status'], [Request::PENDING, Request::APPROVED_BY_HOD, Request::DRIVER_ASSIGNED], true)));
