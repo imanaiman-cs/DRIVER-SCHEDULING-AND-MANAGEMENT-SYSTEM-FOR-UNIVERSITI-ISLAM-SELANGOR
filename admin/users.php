@@ -54,8 +54,9 @@ echo tabsNav(['all' => 'All users', 'pending' => 'Pending Role'], $tab, fn($k) =
     <td class="font-mono text-sm"><?= h($u['staff_id']) ?></td>
     <td>
         <div class="flex items-center gap-3">
-            <?php if (!empty($u['photo'])): ?>
-                <img src="<?= h(SITE_URL . '/' . $u['photo']) ?>" alt="" class="size-9 shrink-0 rounded-full object-cover object-top border border-base-300">
+            <?php $_uPhoto = userPhotoUrl($u['photo'] ?? null, $u['staff_id'] ?? null); ?>
+            <?php if ($_uPhoto): ?>
+                <img src="<?= h($_uPhoto) ?>" alt="" class="size-9 shrink-0 rounded-full object-cover object-top border border-base-300">
             <?php else: ?>
                 <span class="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary"><?= h(mb_strtoupper(mb_substr(trim((string)$u['name']), 0, 2))) ?></span>
             <?php endif; ?>

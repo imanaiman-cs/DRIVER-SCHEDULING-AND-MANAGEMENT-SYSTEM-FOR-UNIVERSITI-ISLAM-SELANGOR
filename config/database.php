@@ -262,3 +262,33 @@ function vehiclePhotoUrl(?string $photo, string $type = 'Car'): string
     $slug = strtolower($type === 'MPV' ? 'minibus' : $type);
     return SITE_URL . '/assets/images/vehicles/' . (in_array($slug, ['bus', 'minibus', 'van', 'car', 'lorry'], true) ? $slug : 'car') . '.svg';
 }
+
+/**
+ * Resolves a user's avatar URL: uses the stored photo path when valid, otherwise automatically detects
+ * uploads/avatars/<staff_id>.(webp|png|jpg|jpeg) if placed there. Returns null when no photo exists.
+ */
+function userPhotoUrl(?string $photo, ?string $staffId = null): ?string
+{
+    if ($photo !== null && $photo !== '' && strpos($photo, "\0") === false && strpos($photo, '..') === false) {
+        $clean = ltrim(str_replace('\\', '/', $photo), '/');
+        if ((strpos($clean, 'uploads/avatars/') === 0 || strpos($clean, 'assets/images/drivers/') === 0)
+            && is_file(__DIR__ . '/../' . $clean)) {
+            return SITE_URL . '/' . $clean;
+        }
+    }
+    if ($staffId !== null && trim($staffId) !== '') {
+        $id = preg_replace('/[^A-Za-z0-9._-]/', '', trim($staffId));
+        if ($id !== '') {
+            $candidates = array_unique([$id, strtolower($id)]);
+            foreach ($candidates as $base) {
+                foreach (['webp', 'png', 'jpg', 'jpeg'] as $ext) {
+                    $rel = 'uploads/avatars/' . $base . '.' . $ext;
+                    if (is_file(__DIR__ . '/../' . $rel)) {
+                        return SITE_URL . '/' . $rel;
+                    }
+                }
+            }
+        }
+    }
+    return null;
+}

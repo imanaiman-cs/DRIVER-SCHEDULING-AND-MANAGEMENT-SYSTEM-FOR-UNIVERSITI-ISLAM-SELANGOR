@@ -98,9 +98,83 @@ function saveUploadedImage(array $file, string $subdir, int $maxBytes = 2097152)
     if (!move_uploaded_file($tmp, $dir . $filename)) {
         return $fail('The server could not store the uploaded photo.');
     }
+    if ($subdir === 'avatars') {
+        normalizeAvatarImage($dir . $filename, $mime, 512);
+    }
     @chmod($dir . $filename, 0644);
 
     return ['ok' => true, 'path' => 'uploads/' . $subdir . '/' . $filename, 'error' => null];
+}
+
+/**
+ * Crops an uploaded avatar into a clean 1:1 square (top-biased for portraits so faces stay framed)
+ * and scales it down to at most $maxSize x $maxSize pixels. Silently no-ops if GD is unavailable.
+ */
+function normalizeAvatarImage(string $path, string $mime, int $maxSize = 512): bool
+{
+    if (!function_exists('imagecreatetruecolor') || !is_file($path)) {
+        return false;
+    }
+    $src = match ($mime) {
+        'image/jpeg' => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($path) : false,
+        'image/png'  => function_exists('imagecreatefrompng') ? @imagecreatefrompng($path) : false,
+        'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
+        default      => false,
+    };
+    if (!$src) {
+        return false;
+    }
+
+    // Respect phone camera EXIF orientation on JPEGs so selfies never appear sideways.
+    if ($mime === 'image/jpeg' && function_exists('exif_read_data') && function_exists('imagerotate')) {
+        $exif = @exif_read_data($path);
+        $orient = (int)($exif['Orientation'] ?? 1);
+        $angle = match ($orient) { 3 => 180, 6 => -90, 8 => 90, default => 0 };
+        if ($angle !== 0) {
+            $rot = @imagerotate($src, $angle, 0);
+            if ($rot) {
+                imagedestroy($src);
+                $src = $rot;
+            }
+        }
+    }
+
+    $w = imagesx($src);
+    $h = imagesy($src);
+    if ($w < 1 || $h < 1) {
+        imagedestroy($src);
+        return false;
+    }
+
+    $side = min($w, $h);
+    $srcX = $w > $h ? (int)round(($w - $h) / 2) : 0;
+    $srcY = $h > $w ? (int)round(($h - $w) * 0.18) : 0;
+    $outSize = min($maxSize, $side);
+
+    $dst = imagecreatetruecolor($outSize, $outSize);
+    if (!$dst) {
+        imagedestroy($src);
+        return false;
+    }
+    if ($mime === 'image/png' || $mime === 'image/webp') {
+        imagealphablending($dst, false);
+        imagesavealpha($dst, true);
+        $transparent = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+        imagefilledrectangle($dst, 0, 0, $outSize, $outSize, $transparent);
+    }
+
+    imagecopyresampled($dst, $src, 0, 0, $srcX, $srcY, $outSize, $outSize, $side, $side);
+
+    $ok = match ($mime) {
+        'image/jpeg' => function_exists('imagejpeg') && @imagejpeg($dst, $path, 86),
+        'image/png'  => function_exists('imagepng') && @imagepng($dst, $path, 6),
+        'image/webp' => function_exists('imagewebp') && @imagewebp($dst, $path, 85),
+        default      => false,
+    };
+
+    imagedestroy($src);
+    imagedestroy($dst);
+    return $ok;
 }
 
 /**

@@ -57,6 +57,7 @@ $roleTone = match ($me['role']) {
 };
 $isDriver = $me['role'] === User::DRIVER;
 $memberSince = !empty($me['created_at']) ? date('M Y', strtotime($me['created_at'])) : '-';
+$avatarUrl = userPhotoUrl($me['photo'] ?? null, $me['staff_id'] ?? null);
 
 if ($isDriver) {
     $driverTasks = Task::findByDriver($uid, null, null, Task::BUSY, 'DESC');
@@ -100,8 +101,8 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-5">
                 <!-- Overlapping Avatar -->
                 <div class="relative -mt-12 h-24 w-24 shrink-0 sm:-mt-14 sm:h-28 sm:w-28">
-                    <?php if (!empty($me['photo'])): ?>
-                        <img src="<?= h(SITE_URL . '/' . $me['photo']) ?>" alt="<?= h($me['name']) ?>" class="h-full w-full rounded-2xl border-4 border-base-100 bg-base-200 object-cover object-top shadow-md">
+                    <?php if ($avatarUrl): ?>
+                        <img src="<?= h($avatarUrl) ?>" alt="<?= h($me['name']) ?>" class="h-full w-full rounded-2xl border-4 border-base-100 bg-base-200 object-cover object-top shadow-md">
                     <?php else: ?>
                         <div class="flex h-full w-full items-center justify-center rounded-2xl border-4 border-base-100 bg-primary text-3xl font-extrabold tracking-tight text-primary-content shadow-md">
                             <?= h($initials) ?>
@@ -280,12 +281,12 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
         <form method="post" action="profile.php" enctype="multipart/form-data" class="grid grid-cols-2 gap-4 p-5" novalidate>
             <input type="hidden" name="action" value="profile">
             <div class="col-span-2 flex flex-wrap items-center gap-4 rounded-xl border border-base-300 bg-base-200/40 p-3">
-                <img id="photoPreview" src="<?= !empty($me['photo']) ? h(SITE_URL . '/' . $me['photo']) : '' ?>" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover object-top ring-1 ring-base-300 <?= empty($me['photo']) ? 'hidden' : '' ?>">
+                <img id="photoPreview" src="<?= $avatarUrl ? h($avatarUrl) : '' ?>" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover object-top ring-1 ring-base-300 <?= !$avatarUrl ? 'hidden' : '' ?>">
                 <div class="min-w-0 flex-1">
                     <label class="mb-1 block text-sm font-medium" for="photo">Profile picture <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
                     <input type="file" class="file-input file-input-sm w-full<?= errClass($errors, 'photo', 'file-input') ?>" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
                     <?= fieldError($errors, 'photo') ?>
-                    <div class="mt-1 text-xs text-base-content/60">JPG, PNG or WebP, max 2 MB.</div>
+                    <div class="mt-1 text-xs text-base-content/60">JPG, PNG or WebP, max 2 MB. Auto-cropped to 1:1 square.</div>
                 </div>
             </div>
             <div class="col-span-2 sm:col-span-1">

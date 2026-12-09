@@ -309,9 +309,9 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
     <!-- Account -->
     <div class="dropdown dropdown-end">
         <div tabindex="0" role="button" class="flex cursor-pointer items-center gap-2.5 rounded-md py-1 ps-1 pe-2 hover:bg-base-200" aria-label="Account menu">
-            <?php $_nav_photo = currentUser()['photo'] ?? ''; ?>
+            <?php $_nav_user = currentUser(); $_nav_photo = userPhotoUrl($_nav_user['photo'] ?? null, $_nav_user['staff_id'] ?? null); ?>
             <?php if ($_nav_photo): ?>
-                <img src="<?php echo SITE_URL . '/' . htmlspecialchars($_nav_photo); ?>" alt="" class="size-11 rounded-full object-cover object-top ring-2 ring-primary/25">
+                <img src="<?php echo htmlspecialchars($_nav_photo); ?>" alt="" class="size-11 rounded-full object-cover object-top ring-2 ring-primary/25">
             <?php else: ?>
                 <span class="grid size-11 place-items-center rounded-full bg-[#fbf1d6] text-sm font-bold text-[#7a5800]"><?php echo htmlspecialchars($initials); ?></span>
             <?php endif; ?>
