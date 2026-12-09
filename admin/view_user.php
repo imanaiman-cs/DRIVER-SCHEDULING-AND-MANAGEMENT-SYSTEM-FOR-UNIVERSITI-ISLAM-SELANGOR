@@ -111,7 +111,7 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
                 </div>
 
                 <!-- Quick Metrics List -->
-                <div class="divide-y divide-base-200 border-y border-base-200 py-1 text-sm">
+                <div class="divide-y divide-base-200 border-t border-base-200 pt-1 text-sm">
                     <?php foreach ($sidebarStats as $st): ?>
                         <div class="flex items-center justify-between gap-2 py-2">
                             <span class="flex items-center gap-2 text-xs text-base-content/70">
@@ -121,14 +121,6 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
                             <span class="font-bold tabular-nums <?= $st['tone'] ?>"><?= h($st['value']) ?></span>
                         </div>
                     <?php endforeach; ?>
-                </div>
-
-                <!-- Quick Contact Buttons -->
-                <div class="flex flex-col gap-2">
-                    <a class="btn btn-primary btn-sm w-full" href="mailto:<?= h($u['email']) ?>"><i class="fas fa-envelope"></i>Send Email</a>
-                    <?php if (!empty($u['phone_no'])): ?>
-                        <a class="btn btn-outline btn-sm w-full" href="tel:<?= h(preg_replace('/[^0-9+]/', '', $u['phone_no'])) ?>"><i class="fas fa-phone"></i><?= h($u['phone_no']) ?></a>
-                    <?php endif; ?>
                 </div>
             </div>
         </div>
