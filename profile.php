@@ -58,17 +58,12 @@ $roleTone = match ($me['role']) {
 $isDriver = $me['role'] === User::DRIVER;
 $memberSince = !empty($me['created_at']) ? date('M Y', strtotime($me['created_at'])) : '-';
 
-// Real account summary metrics (role-aware)
-$driverTasks = [];
-$monthCounts = ['request' => 0, 'internal' => 0, 'welfare' => 0, 'weekend' => 0, 'tasks' => 0, 'hours' => 0];
-$userRequests = [];
-
 if ($isDriver) {
     $driverTasks = Task::findByDriver($uid, null, null, Task::BUSY, 'DESC');
     $monthCounts = (new DriverTaskController())->monthCounts($uid);
     $completedCount = count(array_filter($driverTasks, fn($t) => $t['status'] === Task::COMPLETED));
     $upcomingCount = count(array_filter($driverTasks, fn($t) => $t['status'] !== Task::COMPLETED && strtotime($t['end_datetime']) > time()));
-    $sidebarStats = [
+    $heroStats = [
         ['icon' => 'circle-check', 'label' => 'Tasks completed', 'value' => (string)$completedCount, 'tone' => 'text-success'],
         ['icon' => 'calendar-day', 'label' => 'Upcoming tasks', 'value' => (string)$upcomingCount, 'tone' => 'text-primary'],
         ['icon' => 'chart-simple', 'label' => 'This month', 'value' => (string)(int)$monthCounts['tasks'], 'tone' => 'text-base-content'],
@@ -79,7 +74,7 @@ if ($isDriver) {
     $totalReq = count($userRequests);
     $approvedReq = count(array_filter($userRequests, fn($r) => in_array($r['status'], [Request::APPROVED, Request::COMPLETED], true)));
     $inProgressReq = count(array_filter($userRequests, fn($r) => in_array($r['status'], [Request::PENDING, Request::APPROVED_BY_HOD, Request::DRIVER_ASSIGNED], true)));
-    $sidebarStats = [
+    $heroStats = [
         ['icon' => 'clipboard-list', 'label' => 'Total requests', 'value' => (string)$totalReq, 'tone' => 'text-base-content'],
         ['icon' => 'circle-check', 'label' => 'Approved', 'value' => (string)$approvedReq, 'tone' => 'text-success'],
         ['icon' => 'hourglass-half', 'label' => 'In progress', 'value' => (string)$inProgressReq, 'tone' => 'text-primary'],
@@ -87,248 +82,307 @@ if ($isDriver) {
 }
 
 adminPageStart('My Profile');
-pageHeader('My Profile', 'user', 'Your account details and password settings.');
+pageHeader('My Profile', 'user', 'Manage your account details and password.');
 ?>
 
-<div class="grid grid-cols-12 <?= $changingPw ? 'items-start' : 'items-stretch' ?> gap-5">
-    <!-- Left Identity & Summary Sidebar -->
-    <div class="col-span-12 lg:col-span-4">
-        <div class="card border border-base-300 bg-base-100 <?= $changingPw ? '' : 'lg:h-full' ?>">
-            <div class="card-body gap-4 p-5">
-                <div class="flex items-start justify-between gap-2 border-s-4 border-primary ps-3">
-                    <div class="min-w-0">
-                        <h2 class="truncate text-lg font-extrabold leading-tight"><?= h($me['name']) ?></h2>
-                        <div class="mt-1 flex items-center gap-1.5 text-xs <?= $me['status'] === User::ACTIVE ? 'text-success' : 'text-base-content/60' ?>">
-                            <span class="inline-block size-2 rounded-full <?= $me['status'] === User::ACTIVE ? 'bg-success' : 'bg-base-content/40' ?>"></span>
-                            <span class="font-medium"><?= h($me['status']) ?></span>
-                        </div>
-                    </div>
-                    <span class="font-mono text-xs text-base-content/55">#<?= h($me['staff_id']) ?></span>
-                </div>
+<!-- Cover Banner Hero Card -->
+<section class="card mb-5 overflow-hidden border border-base-300 bg-base-100">
+    <!-- UIS Emerald Cover Banner -->
+    <div class="relative h-28 overflow-hidden border-b border-secondary/30 bg-gradient-to-r from-[#073b25] via-[#0b5d3b] to-[#12794e] sm:h-32">
+        <div class="pointer-events-none absolute -top-12 -right-12 h-48 w-48 rounded-full bg-white/8 blur-2xl"></div>
+        <div class="pointer-events-none absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-[#d4a017]/15 blur-2xl"></div>
+        <div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image:radial-gradient(#ffffff 1px,transparent 1px);background-size:18px 18px;"></div>
+    </div>
 
-                <!-- Large Square Portrait -->
-                <div class="mx-auto w-full max-w-52">
+    <!-- Identity Row -->
+    <div class="px-5 pb-5 sm:px-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-5">
+                <!-- Overlapping Avatar -->
+                <div class="relative -mt-12 h-24 w-24 shrink-0 sm:-mt-14 sm:h-28 sm:w-28">
                     <?php if (!empty($me['photo'])): ?>
-                        <div class="relative aspect-square w-full overflow-hidden rounded-2xl bg-base-200 ring-2 ring-primary/25">
-                            <img src="<?= h(SITE_URL . '/' . $me['photo']) ?>" alt="<?= h($me['name']) ?>" class="h-full w-full object-cover object-top">
-                        </div>
+                        <img src="<?= h(SITE_URL . '/' . $me['photo']) ?>" alt="<?= h($me['name']) ?>" class="h-full w-full rounded-2xl border-4 border-base-100 bg-base-200 object-cover object-top shadow-md">
                     <?php else: ?>
-                        <div class="flex aspect-square w-full items-center justify-center rounded-2xl bg-primary/12 text-5xl font-extrabold tracking-tight text-primary ring-2 ring-primary/20">
+                        <div class="flex h-full w-full items-center justify-center rounded-2xl border-4 border-base-100 bg-primary text-3xl font-extrabold tracking-tight text-primary-content shadow-md">
                             <?= h($initials) ?>
                         </div>
                     <?php endif; ?>
+                    <span class="absolute right-1 bottom-1 block size-3.5 rounded-full border-2 border-base-100 <?= $me['status'] === User::ACTIVE ? 'bg-success' : 'bg-base-content/40' ?>" title="<?= h($me['status']) ?>"></span>
                 </div>
 
-                <!-- Role Badge & Membership -->
-                <div class="text-center">
-                    <div class="flex flex-wrap items-center justify-center gap-1.5">
-                        <span class="badge <?= $roleTone ?> font-semibold"><?= h($me['role']) ?></span>
-                        <?php if ($me['pending_role']): ?>
-                            <span class="badge badge-warning badge-sm">Head of Department pending</span>
-                        <?php endif; ?>
+                <!-- Name, Role & Meta -->
+                <div class="min-w-0 sm:pb-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-xl font-extrabold leading-tight tracking-tight sm:text-2xl"><?= h($me['name']) ?></h2>
+                        <?= userStatusBadge($me['status']) ?>
+                        <?php if ($me['pending_role']): ?><span class="badge badge-warning badge-sm">Head of Department pending</span><?php endif; ?>
                     </div>
-                    <div class="mt-2 text-xs font-medium text-base-content/80"><?= h($me['department_name'] ?? '-') ?></div>
-                    <div class="mt-0.5 text-xs text-base-content/55">Member since <?= h($memberSince) ?></div>
+                    <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/70">
+                        <span class="badge <?= $roleTone ?> badge-sm font-semibold"><?= h($me['role']) ?></span>
+                        <span><i class="fas fa-building me-1 text-primary/80" aria-hidden="true"></i><?= h($me['department_name'] ?? '-') ?></span>
+                        <span class="font-mono"><i class="fas fa-id-badge me-1 text-primary/80" aria-hidden="true"></i><?= h($me['staff_id']) ?></span>
+                        <span><i class="fas fa-calendar me-1 text-primary/80" aria-hidden="true"></i>Member since <?= h($memberSince) ?></span>
+                    </div>
                 </div>
+            </div>
 
-                <!-- Quick Metrics List -->
-                <div class="divide-y divide-base-200 border-y border-base-200 py-1 text-sm">
-                    <?php foreach ($sidebarStats as $st): ?>
-                        <div class="flex items-center justify-between gap-2 py-2">
-                            <span class="flex items-center gap-2 text-xs text-base-content/70">
-                                <i class="fas fa-<?= h($st['icon']) ?> w-4 text-center text-primary/80" aria-hidden="true"></i>
-                                <?= h($st['label']) ?>
-                            </span>
-                            <span class="font-bold tabular-nums <?= $st['tone'] ?>"><?= h($st['value']) ?></span>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-
-                <!-- Quick Actions -->
-                <div class="mt-auto flex flex-col gap-2">
-                    <?php if (!$editing): ?>
-                        <a class="btn btn-primary btn-sm w-full" href="profile.php?edit=1"><i class="fas fa-pen"></i>Edit Profile</a>
-                    <?php endif; ?>
-                    <?php if ($changingPw): ?>
-                        <a class="btn btn-outline btn-sm w-full" href="profile.php"><i class="fas fa-xmark"></i>Close Password Form</a>
-                    <?php else: ?>
-                        <a class="btn btn-outline btn-sm w-full" href="profile.php?password=1#password"><i class="fas fa-key"></i>Change Password</a>
-                    <?php endif; ?>
-                </div>
+            <!-- Single Clean Action Group -->
+            <div class="flex flex-wrap items-center gap-2 sm:pb-1">
+                <a class="btn btn-primary btn-sm" href="profile.php?edit=1" data-open-modal="editProfileModal"><i class="fas fa-pen"></i>Edit Profile</a>
+                <a class="btn btn-outline btn-sm" href="profile.php?password=1#password" data-open-modal="changePasswordModal"><i class="fas fa-key"></i>Change Password</a>
             </div>
         </div>
     </div>
 
-    <!-- Right Main Workspace: User Info (+ Change Password when opened) -->
-    <div class="col-span-12 space-y-5 lg:col-span-8">
-        <!-- User Info / Inline Edit Card -->
-        <section class="card border border-base-300 bg-base-100 <?= $changingPw ? '' : 'lg:h-full' ?>">
-            <div class="card-body p-5">
-                <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-base-200 pb-3">
-                    <div>
-                        <h3 class="text-base font-bold"><?= $editing ? 'Edit Profile' : 'User info' ?></h3>
-                        <p class="text-xs text-base-content/60">Staff ID, UIS email, department and role are managed by the Vehicle Section.</p>
-                    </div>
-                    <?php if (!$editing): ?>
-                        <a class="btn btn-primary btn-sm" href="profile.php?edit=1"><i class="fas fa-pen"></i>Edit Profile</a>
+    <!-- Horizontal Summary Stats Strip -->
+    <div class="grid grid-cols-1 divide-y divide-base-200 border-t border-base-200 bg-base-200/30 sm:divide-x sm:divide-y-0 <?= $isDriver ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3' ?>">
+        <?php foreach ($heroStats as $st): ?>
+            <div class="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+                <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
+                    <i class="fas fa-<?= h($st['icon']) ?> text-sm" aria-hidden="true"></i>
+                </span>
+                <div class="min-w-0">
+                    <div class="text-xs text-base-content/60"><?= h($st['label']) ?></div>
+                    <div class="text-lg font-extrabold leading-tight tabular-nums <?= $st['tone'] ?>"><?= h($st['value']) ?></div>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</section>
+
+<!-- Account Details Grid Card -->
+<section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-5 sm:p-6">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-base-200 pb-3">
+            <div>
+                <h3 class="text-base font-bold">Account details</h3>
+                <p class="text-xs text-base-content/60">Staff ID, UIS email, department and role are managed by the Vehicle Section.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                    <i class="fas fa-id-card text-primary/80" aria-hidden="true"></i>Staff ID
+                </div>
+                <div class="mt-1 font-mono text-sm font-semibold"><?= h($me['staff_id']) ?></div>
+            </div>
+
+            <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                    <i class="fas fa-envelope text-primary/80" aria-hidden="true"></i>UIS email
+                </div>
+                <div class="mt-1 truncate text-sm font-semibold">
+                    <a class="link link-hover" href="mailto:<?= h($me['email']) ?>"><?= h($me['email']) ?></a>
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                    <i class="fas fa-phone text-primary/80" aria-hidden="true"></i>Phone number
+                </div>
+                <div class="mt-1 text-sm font-semibold tabular-nums">
+                    <?php if (!empty($me['phone_no'])): ?>
+                        <a class="link link-hover" href="tel:<?= h(preg_replace('/[^0-9+]/', '', $me['phone_no'])) ?>"><?= h($me['phone_no']) ?></a>
                     <?php else: ?>
-                        <a class="btn btn-ghost btn-sm" href="profile.php"><i class="fas fa-xmark"></i>Cancel</a>
+                        <span class="text-base-content/50">-</span>
                     <?php endif; ?>
                 </div>
-
-                <?php if (!$editing): ?>
-                    <div class="grid grid-cols-1 gap-6 md:grid-cols-12">
-                        <div class="md:col-span-7">
-                            <dl>
-                                <?= dlRow('Staff ID', '<span class="font-mono font-medium">' . h($me['staff_id']) . '</span>') ?>
-                                <?= dlRow('Name', '<span class="font-medium">' . h($me['name']) . '</span>') ?>
-                                <?= dlRow('Department', h($me['department_name'] ?? '-')) ?>
-                                <?= dlRow('Role', h($me['role']) . ($me['pending_role'] ? ' <span class="badge badge-warning badge-xs ms-1">Head of Department role waiting for confirmation</span>' : '')) ?>
-                                <?= dlRow('Address', nl2br(h($me['address'] ?: '-'))) ?>
-                            </dl>
-                        </div>
-                        <div class="space-y-2.5 md:col-span-5 md:border-s md:border-base-200 md:ps-5">
-                            <div class="text-xs font-semibold uppercase tracking-wide text-base-content/50">Contact &amp; account</div>
-                            <a href="mailto:<?= h($me['email']) ?>" class="flex items-center gap-2.5 rounded-lg border border-base-300/70 bg-base-200/35 px-3 py-2 text-xs transition hover:border-primary/40">
-                                <i class="fas fa-envelope w-4 text-center text-primary" aria-hidden="true"></i>
-                                <span class="min-w-0 truncate font-medium"><?= h($me['email']) ?></span>
-                            </a>
-                            <?php if (!empty($me['phone_no'])): ?>
-                                <a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $me['phone_no'])) ?>" class="flex items-center gap-2.5 rounded-lg border border-base-300/70 bg-base-200/35 px-3 py-2 text-xs transition hover:border-primary/40">
-                                    <i class="fas fa-phone w-4 text-center text-primary" aria-hidden="true"></i>
-                                    <span class="font-medium tabular-nums"><?= h($me['phone_no']) ?></span>
-                                </a>
-                            <?php endif; ?>
-                            <div class="flex items-center gap-2.5 rounded-lg border border-base-300/70 bg-base-200/35 px-3 py-2 text-xs">
-                                <i class="fas fa-calendar-check w-4 text-center text-primary" aria-hidden="true"></i>
-                                <span class="text-base-content/70">Joined <strong class="text-base-content"><?= h(fmtD($me['created_at'] ?? null)) ?></strong></span>
-                            </div>
-
-                            <?php if ($isDriver):
-                                $licList = array_filter(array_map('trim', explode(',', (string)$me['licence_classes'])));
-                                $licExpired = !empty($me['licence_expiry']) && $me['licence_expiry'] < date('Y-m-d');
-                                $licSoon = !$licExpired && !empty($me['licence_expiry']) && $me['licence_expiry'] <= date('Y-m-d', strtotime('+30 days'));
-                            ?>
-                                <div class="pt-2 text-xs font-semibold uppercase tracking-wide text-base-content/50">Driver credentials</div>
-                                <div class="rounded-lg border border-base-300/70 bg-base-200/35 p-3 text-xs space-y-2">
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <span class="text-base-content/65">Licence class</span>
-                                        <span class="flex flex-wrap gap-1">
-                                            <?php foreach ($licList as $lc): ?><span class="badge badge-primary badge-soft badge-xs font-mono font-bold"><?= h($lc) ?></span><?php endforeach; ?>
-                                        </span>
-                                    </div>
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <span class="text-base-content/65">Licence expiry</span>
-                                        <span class="font-medium">
-                                            <?= h(fmtD($me['licence_expiry'])) ?>
-                                            <?php if ($licExpired): ?><span class="badge badge-error badge-xs ms-1">expired</span>
-                                            <?php elseif ($licSoon): ?><span class="badge badge-warning badge-xs ms-1">expiring soon</span><?php endif; ?>
-                                        </span>
-                                    </div>
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <span class="text-base-content/65">Start date of service</span>
-                                        <span class="font-medium"><?= h(fmtD($me['start_date'])) ?></span>
-                                    </div>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                <?php else: ?>
-                    <form method="post" enctype="multipart/form-data" class="grid grid-cols-2 gap-4" novalidate>
-                        <input type="hidden" name="action" value="profile">
-                        <div class="col-span-2 flex flex-wrap items-center gap-4 rounded-xl border border-base-300 bg-base-200/40 p-3">
-                            <img id="photoPreview" src="<?= !empty($me['photo']) ? h(SITE_URL . '/' . $me['photo']) : '' ?>" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover object-top ring-1 ring-base-300 <?= empty($me['photo']) ? 'hidden' : '' ?>">
-                            <div class="min-w-0 flex-1">
-                                <label class="mb-1 block text-sm font-medium" for="photo">Profile picture <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
-                                <input type="file" class="file-input file-input-sm w-full<?= errClass($errors, 'photo', 'file-input') ?>" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
-                                <?= fieldError($errors, 'photo') ?>
-                                <div class="mt-1 text-xs text-base-content/60">JPG, PNG or WebP, max 2 MB.</div>
-                            </div>
-                        </div>
-                        <div class="col-span-2 sm:col-span-1">
-                            <label class="mb-1 block text-sm font-medium" for="full_name">Name</label>
-                            <input class="input w-full<?= errClass($errors, 'name') ?>" id="full_name" name="name" maxlength="150" required value="<?= $val('name') ?>">
-                            <?= fieldError($errors, 'name') ?>
-                        </div>
-                        <div class="col-span-2 sm:col-span-1">
-                            <label class="mb-1 block text-sm font-medium" for="phone">Phone number</label>
-                            <input type="tel" class="input w-full<?= errClass($errors, 'phone_no') ?>" id="phone" name="phone_no" maxlength="20" required value="<?= $val('phone_no') ?>">
-                            <?= fieldError($errors, 'phone_no') ?>
-                        </div>
-                        <div class="col-span-2">
-                            <label class="mb-1 block text-sm font-medium" for="address">Address</label>
-                            <textarea class="textarea w-full<?= errClass($errors, 'address', 'textarea') ?>" id="address" name="address" rows="2" maxlength="255"><?= $val('address') ?></textarea>
-                            <?= fieldError($errors, 'address') ?>
-                        </div>
-                        <div class="col-span-2 flex justify-end gap-2 border-t border-base-200 pt-3">
-                            <a class="btn btn-ghost btn-sm" href="profile.php">Cancel</a>
-                            <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-floppy-disk"></i>Save</button>
-                        </div>
-                    </form>
-                    <script>
-                    document.getElementById('photo').addEventListener('change', function () {
-                        var f = this.files && this.files[0], img = document.getElementById('photoPreview');
-                        if (f && img) { img.src = URL.createObjectURL(f); img.classList.remove('hidden'); }
-                    });
-                    </script>
-                <?php endif; ?>
             </div>
-        </section>
 
-        <?php if ($changingPw): ?>
-        <!-- Change Password Card (shown only when requested) -->
-        <section class="card border border-base-300 bg-base-100" id="password">
-            <div class="card-body p-5">
-                <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-base-200 pb-3">
-                    <div>
-                        <h3 class="text-base font-bold"><i class="fas fa-key me-1.5 text-primary" aria-hidden="true"></i>Change Password</h3>
-                        <p class="text-xs text-base-content/60"><?= $isDriver ? 'You may change the default password you received by email.' : 'Update your account password. At least 8 characters with letters and numbers.' ?></p>
-                    </div>
-                    <a class="btn btn-ghost btn-sm" href="profile.php"><i class="fas fa-xmark"></i>Cancel</a>
+            <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                    <i class="fas fa-building text-primary/80" aria-hidden="true"></i>Department
                 </div>
-                <form method="post" action="profile.php?password=1#password" class="grid max-w-lg grid-cols-1 gap-3" novalidate>
-                    <input type="hidden" name="action" value="password">
-                    <div>
-                        <label class="mb-1 block text-sm font-medium" for="current_password">Current password</label>
-                        <div class="relative">
-                            <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'current_password') ?>" id="current_password" name="current_password" required autocomplete="current-password">
-                            <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="current_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
-                        </div>
-                        <?= fieldError($pwErrors, 'current_password') ?>
-                    </div>
-                    <div>
-                        <label class="mb-1 block text-sm font-medium" for="new_password">New password</label>
-                        <div class="relative">
-                            <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'new_password') ?>" id="new_password" name="new_password" required minlength="8" autocomplete="new-password">
-                            <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="new_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
-                        </div>
-                        <?= fieldError($pwErrors, 'new_password') ?>
-                        <div class="mt-1 text-xs text-base-content/60">At least 8 characters with letters and numbers.</div>
-                    </div>
-                    <div>
-                        <label class="mb-1 block text-sm font-medium" for="confirm_password">Confirm password</label>
-                        <div class="relative">
-                            <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'confirm_password') ?>" id="confirm_password" name="confirm_password" required autocomplete="new-password">
-                            <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="confirm_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
-                        </div>
-                        <?= fieldError($pwErrors, 'confirm_password') ?>
-                    </div>
-                    <div class="mt-1 flex justify-end gap-2">
-                        <a class="btn btn-ghost btn-sm" href="profile.php">Cancel</a>
-                        <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-key"></i>Save</button>
-                    </div>
-                </form>
+                <div class="mt-1 text-sm font-semibold"><?= h($me['department_name'] ?? '-') ?></div>
             </div>
-        </section>
+
+            <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                    <i class="fas fa-user-tag text-primary/80" aria-hidden="true"></i>Role
+                </div>
+                <div class="mt-1 text-sm font-semibold">
+                    <?= h($me['role']) ?>
+                    <?php if ($me['pending_role']): ?>
+                        <div class="mt-1"><span class="badge badge-warning badge-xs">Head of Department role waiting for confirmation</span></div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                    <i class="fas fa-calendar-check text-primary/80" aria-hidden="true"></i>Joined
+                </div>
+                <div class="mt-1 text-sm font-semibold"><?= h(fmtD($me['created_at'] ?? null)) ?></div>
+            </div>
+
+            <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5 sm:col-span-2 lg:col-span-3">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                    <i class="fas fa-location-dot text-primary/80" aria-hidden="true"></i>Address
+                </div>
+                <div class="mt-1 text-sm font-semibold"><?= nl2br(h($me['address'] ?: '-')) ?></div>
+            </div>
+        </div>
+
+        <?php if ($isDriver):
+            $licList = array_filter(array_map('trim', explode(',', (string)$me['licence_classes'])));
+            $licExpired = !empty($me['licence_expiry']) && $me['licence_expiry'] < date('Y-m-d');
+            $licSoon = !$licExpired && !empty($me['licence_expiry']) && $me['licence_expiry'] <= date('Y-m-d', strtotime('+30 days'));
+        ?>
+            <div class="mt-5 border-t border-base-200 pt-5">
+                <h4 class="mb-3 text-xs font-semibold uppercase tracking-wide text-base-content/55">Driver credentials</h4>
+                <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                    <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
+                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                            <i class="fas fa-id-badge text-primary/80" aria-hidden="true"></i>Licence class
+                        </div>
+                        <div class="mt-1.5 flex flex-wrap gap-1.5">
+                            <?php foreach ($licList as $lc): ?>
+                                <span class="badge badge-primary badge-soft badge-sm font-mono font-bold"><?= h($lc) ?></span>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
+                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                            <i class="fas fa-calendar-xmark text-primary/80" aria-hidden="true"></i>Licence expiry date
+                        </div>
+                        <div class="mt-1 flex flex-wrap items-center gap-1.5 text-sm font-semibold">
+                            <span><?= h(fmtD($me['licence_expiry'])) ?></span>
+                            <?php if ($licExpired): ?><span class="badge badge-error badge-xs">expired</span>
+                            <?php elseif ($licSoon): ?><span class="badge badge-warning badge-xs">expiring soon</span><?php endif; ?>
+                        </div>
+                    </div>
+                    <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
+                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                            <i class="fas fa-briefcase text-primary/80" aria-hidden="true"></i>Start date of service
+                        </div>
+                        <div class="mt-1 text-sm font-semibold">
+                            <?= h(fmtD($me['start_date'])) ?>
+                            <span class="text-xs font-normal text-base-content/60">(<?= h(Driver::getYearsOfExperience($me)) ?> years)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         <?php endif; ?>
     </div>
-</div>
+</section>
+
+<!-- Edit Profile Modal -->
+<dialog id="editProfileModal" class="modal">
+    <div class="modal-box max-w-xl border border-base-300 bg-base-100 p-0">
+        <div class="flex items-center justify-between border-b border-base-200 px-5 py-4">
+            <div>
+                <h3 class="text-base font-bold"><i class="fas fa-pen me-1.5 text-primary" aria-hidden="true"></i>Edit Profile</h3>
+                <p class="text-xs text-base-content/60">Update your profile picture, name, phone number or address.</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-xs btn-circle" data-close-modal="editProfileModal" aria-label="Close"><i class="fas fa-xmark"></i></button>
+        </div>
+        <form method="post" action="profile.php" enctype="multipart/form-data" class="grid grid-cols-2 gap-4 p-5" novalidate>
+            <input type="hidden" name="action" value="profile">
+            <div class="col-span-2 flex flex-wrap items-center gap-4 rounded-xl border border-base-300 bg-base-200/40 p-3">
+                <img id="photoPreview" src="<?= !empty($me['photo']) ? h(SITE_URL . '/' . $me['photo']) : '' ?>" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover object-top ring-1 ring-base-300 <?= empty($me['photo']) ? 'hidden' : '' ?>">
+                <div class="min-w-0 flex-1">
+                    <label class="mb-1 block text-sm font-medium" for="photo">Profile picture <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
+                    <input type="file" class="file-input file-input-sm w-full<?= errClass($errors, 'photo', 'file-input') ?>" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
+                    <?= fieldError($errors, 'photo') ?>
+                    <div class="mt-1 text-xs text-base-content/60">JPG, PNG or WebP, max 2 MB.</div>
+                </div>
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+                <label class="mb-1 block text-sm font-medium" for="full_name">Name</label>
+                <input class="input w-full<?= errClass($errors, 'name') ?>" id="full_name" name="name" maxlength="150" required value="<?= $val('name') ?>">
+                <?= fieldError($errors, 'name') ?>
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+                <label class="mb-1 block text-sm font-medium" for="phone">Phone number</label>
+                <input type="tel" class="input w-full<?= errClass($errors, 'phone_no') ?>" id="phone" name="phone_no" maxlength="20" required value="<?= $val('phone_no') ?>">
+                <?= fieldError($errors, 'phone_no') ?>
+            </div>
+            <div class="col-span-2">
+                <label class="mb-1 block text-sm font-medium" for="address">Address</label>
+                <textarea class="textarea w-full<?= errClass($errors, 'address', 'textarea') ?>" id="address" name="address" rows="2" maxlength="255"><?= $val('address') ?></textarea>
+                <?= fieldError($errors, 'address') ?>
+            </div>
+            <div class="col-span-2 flex justify-end gap-2 border-t border-base-200 pt-3">
+                <button type="button" class="btn btn-ghost btn-sm" data-close-modal="editProfileModal">Cancel</button>
+                <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-floppy-disk"></i>Save</button>
+            </div>
+        </form>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<!-- Change Password Modal -->
+<dialog id="changePasswordModal" class="modal">
+    <div class="modal-box max-w-md border border-base-300 bg-base-100 p-0">
+        <div class="flex items-center justify-between border-b border-base-200 px-5 py-4">
+            <div>
+                <h3 class="text-base font-bold"><i class="fas fa-key me-1.5 text-primary" aria-hidden="true"></i>Change Password</h3>
+                <p class="text-xs text-base-content/60"><?= $isDriver ? 'You may change the default password you received by email.' : 'At least 8 characters with letters and numbers.' ?></p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-xs btn-circle" data-close-modal="changePasswordModal" aria-label="Close"><i class="fas fa-xmark"></i></button>
+        </div>
+        <form method="post" action="profile.php" class="flex flex-col gap-3 p-5" novalidate>
+            <input type="hidden" name="action" value="password">
+            <div>
+                <label class="mb-1 block text-sm font-medium" for="current_password">Current password</label>
+                <div class="relative">
+                    <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'current_password') ?>" id="current_password" name="current_password" required autocomplete="current-password">
+                    <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="current_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
+                </div>
+                <?= fieldError($pwErrors, 'current_password') ?>
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium" for="new_password">New password</label>
+                <div class="relative">
+                    <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'new_password') ?>" id="new_password" name="new_password" required minlength="8" autocomplete="new-password">
+                    <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="new_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
+                </div>
+                <?= fieldError($pwErrors, 'new_password') ?>
+                <div class="mt-1 text-xs text-base-content/60">At least 8 characters with letters and numbers.</div>
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium" for="confirm_password">Confirm password</label>
+                <div class="relative">
+                    <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'confirm_password') ?>" id="confirm_password" name="confirm_password" required autocomplete="new-password">
+                    <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="confirm_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
+                </div>
+                <?= fieldError($pwErrors, 'confirm_password') ?>
+            </div>
+            <div class="mt-1 flex justify-end gap-2 border-t border-base-200 pt-3">
+                <button type="button" class="btn btn-ghost btn-sm" data-close-modal="changePasswordModal">Cancel</button>
+                <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-key"></i>Save</button>
+            </div>
+        </form>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
 
 <script>
 (function () {
-    if (window.location.hash === '#password' && !/[?&]password=1/.test(window.location.search)) {
-        window.location.replace('profile.php?password=1#password');
-        return;
+    function openModal(id) {
+        var dlg = document.getElementById(id);
+        if (dlg && typeof dlg.showModal === 'function' && !dlg.open) { dlg.showModal(); }
+    }
+    function closeModal(id) {
+        var dlg = document.getElementById(id);
+        if (dlg && dlg.open) { dlg.close(); }
+    }
+    document.querySelectorAll('[data-open-modal]').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+            e.preventDefault();
+            openModal(el.dataset.openModal);
+        });
+    });
+    document.querySelectorAll('[data-close-modal]').forEach(function (el) {
+        el.addEventListener('click', function () { closeModal(el.dataset.closeModal); });
+    });
+    var photoInput = document.getElementById('photo');
+    if (photoInput) {
+        photoInput.addEventListener('change', function () {
+            var f = this.files && this.files[0], img = document.getElementById('photoPreview');
+            if (f && img) { img.src = URL.createObjectURL(f); img.classList.remove('hidden'); }
+        });
     }
     document.querySelectorAll('[data-pw-toggle]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -338,6 +392,16 @@ pageHeader('My Profile', 'user', 'Your account details and password settings.');
             inp.type = show ? 'text' : 'password';
             btn.querySelector('i').className = 'fas fa-' + (show ? 'eye-slash' : 'eye');
         });
+    });
+    <?php if ($editing): ?>
+    openModal('editProfileModal');
+    <?php elseif ($changingPw): ?>
+    openModal('changePasswordModal');
+    <?php else: ?>
+    if (window.location.hash === '#password') { openModal('changePasswordModal'); }
+    <?php endif; ?>
+    window.addEventListener('hashchange', function () {
+        if (window.location.hash === '#password') { openModal('changePasswordModal'); }
     });
 })();
 </script>
