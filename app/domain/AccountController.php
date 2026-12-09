@@ -219,9 +219,13 @@ class AccountController
             else { $photoPath = $up['path']; }
         }
         if ($errors) { return wfFail('Please fill in all required fields correctly.', ['errors' => $errors]); }
+        $oldPhoto = $photoPath !== null ? (User::findByID($userID)['photo'] ?? null) : null;
         $upd = ['name' => mb_substr($name, 0, 150), 'phone_no' => $phone, 'address' => $addr !== '' ? $addr : null];
         if ($photoPath !== null) { $upd['photo'] = $photoPath; }
         User::update($userID, $upd);
+        if ($photoPath !== null && $oldPhoto && $oldPhoto !== $photoPath) {
+            deleteUploadedImage($oldPhoto);
+        }
         $_SESSION['full_name'] = $name;
         return wfOk('Your profile was updated.');
     }
