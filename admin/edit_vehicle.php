@@ -35,7 +35,7 @@ cardStart();
     <div class="col-span-6 md:col-span-4"><label class="mb-1 block text-sm font-medium" for="status">Status</label>
         <select class="select w-full<?= errClass($errors, 'status', 'select') ?>" id="status" name="status"><option <?= $src['status'] === Vehicle::ACTIVE ? 'selected' : '' ?>>Active</option><option <?= $src['status'] === Vehicle::MAINTENANCE ? 'selected' : '' ?>>Under Maintenance</option></select><?= fieldError($errors, 'status') ?></div>
     <div class="col-span-12 flex flex-wrap items-center gap-4 rounded-xl border border-base-300 bg-base-200/40 p-3">
-        <img id="vehiclePhotoPreview" src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model']) ?>" class="h-20 w-32 shrink-0 rounded-lg border border-base-200 bg-white object-contain">
+        <img id="vehiclePhotoPreview" src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model']) ?>" class="h-20 w-30 shrink-0 rounded-lg bg-base-200 ring-1 ring-base-content/10 object-cover object-center">
         <div class="min-w-0 flex-1">
             <label class="mb-1 block text-sm font-medium" for="photo">Vehicle photo <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
             <input type="file" class="file-input file-input-sm w-full<?= errClass($errors, 'photo', 'file-input') ?>" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
