@@ -326,7 +326,7 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
             <li class="sm:hidden"><a class="rounded-md" href="<?php echo htmlspecialchars(uisLangUrl(uisLang() === 'ms' ? 'en' : 'ms')); ?>" lang="<?php echo uisLang() === 'ms' ? 'en' : 'ms'; ?>" data-no-translate>
                 <i class="fas fa-language w-4" aria-hidden="true"></i><?php echo uisLang() === 'ms' ? 'English' : 'Bahasa Melayu'; ?></a></li>
             <li><a class="rounded-md<?php echo $current_page === 'profile.php' ? ' menu-active' : ''; ?>" href="<?php echo SITE_URL; ?>/profile.php"><i class="fas fa-user w-4" aria-hidden="true"></i>My Profile</a></li>
-            <li><a class="rounded-md" href="<?php echo SITE_URL; ?>/profile.php#password"><i class="fas fa-key w-4" aria-hidden="true"></i>Change Password</a></li>
+            <li><a class="rounded-md" href="<?php echo SITE_URL; ?>/profile.php?password=1#password"><i class="fas fa-key w-4" aria-hidden="true"></i>Change Password</a></li>
             <li><a class="rounded-md" href="<?php echo SITE_URL; ?>/help.php"><i class="fas fa-circle-question w-4" aria-hidden="true"></i>Help</a></li>
             <li><a class="rounded-md text-error" href="<?php echo SITE_URL; ?>/logout.php"
                    data-confirm="You will need to sign in again to continue." data-confirm-title="Log out?" data-confirm-button="Log Out" data-confirm-tone="danger">
