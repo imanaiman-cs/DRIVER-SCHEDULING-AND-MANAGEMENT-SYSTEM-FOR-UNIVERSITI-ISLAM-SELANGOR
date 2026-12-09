@@ -17,6 +17,7 @@ $uid = (int)$_SESSION['user_id'];
 $errors = [];
 $editing = isset($_GET['edit']);
 $pwErrors = [];
+$changingPw = isset($_GET['password']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
@@ -30,6 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $res = $ac->changePassword($uid, (string)($_POST['current_password'] ?? ''), (string)($_POST['new_password'] ?? ''), (string)($_POST['confirm_password'] ?? ''));
         if ($res['ok']) { redirectWithResult($res, 'profile.php'); }
         $pwErrors = $res['errors'] ?? ['current_password' => $res['message']];
+        $changingPw = true;
     }
 }
 
@@ -88,10 +90,10 @@ adminPageStart('My Profile');
 pageHeader('My Profile', 'user', 'Your account details and password settings.');
 ?>
 
-<div class="grid grid-cols-12 items-start gap-5">
+<div class="grid grid-cols-12 <?= $changingPw ? 'items-start' : 'items-stretch' ?> gap-5">
     <!-- Left Identity & Summary Sidebar -->
     <div class="col-span-12 lg:col-span-4">
-        <div class="card border border-base-300 bg-base-100">
+        <div class="card border border-base-300 bg-base-100 <?= $changingPw ? '' : 'lg:h-full' ?>">
             <div class="card-body gap-4 p-5">
                 <div class="flex items-start justify-between gap-2 border-s-4 border-primary ps-3">
                     <div class="min-w-0">
@@ -143,20 +145,24 @@ pageHeader('My Profile', 'user', 'Your account details and password settings.');
                 </div>
 
                 <!-- Quick Actions -->
-                <div class="flex flex-col gap-2">
+                <div class="mt-auto flex flex-col gap-2">
                     <?php if (!$editing): ?>
                         <a class="btn btn-primary btn-sm w-full" href="profile.php?edit=1"><i class="fas fa-pen"></i>Edit Profile</a>
                     <?php endif; ?>
-                    <a class="btn btn-outline btn-sm w-full" href="#password"><i class="fas fa-key"></i>Change Password</a>
+                    <?php if ($changingPw): ?>
+                        <a class="btn btn-outline btn-sm w-full" href="profile.php"><i class="fas fa-xmark"></i>Close Password Form</a>
+                    <?php else: ?>
+                        <a class="btn btn-outline btn-sm w-full" href="profile.php?password=1#password"><i class="fas fa-key"></i>Change Password</a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Right Main Workspace: User Info + Tabbed Activity / Notifications / Security -->
+    <!-- Right Main Workspace: User Info (+ Change Password when opened) -->
     <div class="col-span-12 space-y-5 lg:col-span-8">
         <!-- User Info / Inline Edit Card -->
-        <section class="card border border-base-300 bg-base-100">
+        <section class="card border border-base-300 bg-base-100 <?= $changingPw ? '' : 'lg:h-full' ?>">
             <div class="card-body p-5">
                 <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-base-200 pb-3">
                     <div>
@@ -269,14 +275,18 @@ pageHeader('My Profile', 'user', 'Your account details and password settings.');
             </div>
         </section>
 
-        <!-- Change Password Card -->
+        <?php if ($changingPw): ?>
+        <!-- Change Password Card (shown only when requested) -->
         <section class="card border border-base-300 bg-base-100" id="password">
             <div class="card-body p-5">
-                <div class="mb-4 border-b border-base-200 pb-3">
-                    <h3 class="text-base font-bold"><i class="fas fa-key me-1.5 text-primary" aria-hidden="true"></i>Change Password</h3>
-                    <p class="text-xs text-base-content/60"><?= $isDriver ? 'You may change the default password you received by email.' : 'Update your account password. At least 8 characters with letters and numbers.' ?></p>
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-base-200 pb-3">
+                    <div>
+                        <h3 class="text-base font-bold"><i class="fas fa-key me-1.5 text-primary" aria-hidden="true"></i>Change Password</h3>
+                        <p class="text-xs text-base-content/60"><?= $isDriver ? 'You may change the default password you received by email.' : 'Update your account password. At least 8 characters with letters and numbers.' ?></p>
+                    </div>
+                    <a class="btn btn-ghost btn-sm" href="profile.php"><i class="fas fa-xmark"></i>Cancel</a>
                 </div>
-                <form method="post" action="profile.php#password" class="grid max-w-lg grid-cols-1 gap-3" novalidate>
+                <form method="post" action="profile.php?password=1#password" class="grid max-w-lg grid-cols-1 gap-3" novalidate>
                     <input type="hidden" name="action" value="password">
                     <div>
                         <label class="mb-1 block text-sm font-medium" for="current_password">Current password</label>
@@ -303,15 +313,23 @@ pageHeader('My Profile', 'user', 'Your account details and password settings.');
                         </div>
                         <?= fieldError($pwErrors, 'confirm_password') ?>
                     </div>
-                    <div class="mt-1 flex justify-end"><button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-key"></i>Save</button></div>
+                    <div class="mt-1 flex justify-end gap-2">
+                        <a class="btn btn-ghost btn-sm" href="profile.php">Cancel</a>
+                        <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-key"></i>Save</button>
+                    </div>
                 </form>
             </div>
         </section>
+        <?php endif; ?>
     </div>
 </div>
 
 <script>
 (function () {
+    if (window.location.hash === '#password' && !/[?&]password=1/.test(window.location.search)) {
+        window.location.replace('profile.php?password=1#password');
+        return;
+    }
     document.querySelectorAll('[data-pw-toggle]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             var inp = document.getElementById(btn.dataset.pwToggle);
