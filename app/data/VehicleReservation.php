@@ -64,13 +64,13 @@ class VehicleReservation
 
     public static function findByID(int $reservationID): ?array
     {
-        return Database::queryOne('SELECT r.*, v.plate_no, v.brand, v.model, v.licence_required, v.capacity FROM vehicle_reservation r LEFT JOIN vehicle v ON v.vehicle_id = r.vehicle_id WHERE r.reservation_id = ?', [$reservationID]);
+        return Database::queryOne('SELECT r.*, v.plate_no, v.brand, v.model, v.photo, v.licence_required, v.capacity FROM vehicle_reservation r LEFT JOIN vehicle v ON v.vehicle_id = r.vehicle_id WHERE r.reservation_id = ?', [$reservationID]);
     }
 
     /** The reservations of a request (with the chosen vehicle), vendor units last. */
     public static function findByRequest(int $requestID): array
     {
-        return Database::query('SELECT r.*, v.plate_no, v.brand, v.model, v.licence_required, v.capacity FROM vehicle_reservation r LEFT JOIN vehicle v ON v.vehicle_id = r.vehicle_id
+        return Database::query('SELECT r.*, v.plate_no, v.brand, v.model, v.photo, v.licence_required, v.capacity FROM vehicle_reservation r LEFT JOIN vehicle v ON v.vehicle_id = r.vehicle_id
                                 WHERE r.request_id = ? ORDER BY r.is_vendor, r.reservation_id', [$requestID]);
     }
 

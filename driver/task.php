@@ -86,11 +86,28 @@ if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class=
 <div class="grid grid-cols-12 gap-5">
 <div class="col-span-12 lg:col-span-6">
 <?php cardStart('Task details', 'circle-info', $hasMap ? 'lg:h-full lg:mb-0' : ''); ?>
+<?php
+$vehLabel = trim(($t['brand'] ?? '') . ' ' . ($t['model'] ?? ''));
+if (!empty($t['vehicle_id'])) {
+    $vehPhoto = vehiclePhotoUrl($t['vehicle_photo'] ?? null, $t['vehicle_type'] ?? 'Car');
+    $vehHtml = '<div class="flex flex-wrap items-center gap-3">'
+             . '<a href="' . h($vehPhoto) . '" target="_blank" rel="noopener" class="group relative block h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">'
+             . '<img src="' . h($vehPhoto) . '" alt="' . h($vehLabel . ' (' . ($t['plate_no'] ?? '') . ')') . '" class="h-full w-full object-cover object-center transition duration-200 group-hover:scale-105">'
+             . '<div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/10"></div>'
+             . '</a>'
+             . '<div class="min-w-0">' . plate($t['plate_no'])
+             . '<div class="mt-1 text-sm font-medium">' . h($vehLabel) . '</div>'
+             . (!empty($t['vehicle_type']) ? '<div class="text-xs text-base-content/60">' . h($t['vehicle_type']) . '</div>' : '')
+             . '</div></div>';
+} else {
+    $vehHtml = plate($t['plate_no']) . ' ' . h($vehLabel);
+}
+?>
 <dl>
     <?= dlRow('Status', taskStatusBadge($t['status'])) ?>
     <?= dlRow('Date and time', h(fmtPeriod($t['start_datetime'], $t['end_datetime']))) ?>
     <?= dlRow('Task', h(taskTypeLabel($t))) ?>
-    <?= dlRow('Vehicle', plate($t['plate_no']) . ' ' . h(trim(($t['brand'] ?? '') . ' ' . ($t['model'] ?? '')))) ?>
+    <?= dlRow('Vehicle', $vehHtml) ?>
     <?php if ($t['task_source'] === Task::REQUEST): ?>
         <?= dlRow('Destination', '<strong>' . h($t['destination']) . '</strong><div class="text-sm">' . nl2br(h($t['address'])) . '</div>') ?>
         <?= dlRow('Waiting location', h($t['waiting_location'])) ?>

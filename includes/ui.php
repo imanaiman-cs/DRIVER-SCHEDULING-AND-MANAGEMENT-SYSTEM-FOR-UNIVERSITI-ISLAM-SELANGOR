@@ -194,9 +194,73 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
         $show = !$staffView || in_array($r['status'], ['Approved', 'Completed'], true);
         $byVehicle = [];
         foreach ($r['tasks'] as $t) { $byVehicle[$t['vehicle_id'] ? 'v' . $t['vehicle_id'] : 'x' . $t['vendor_plate_no']][$t['trip_type']] = $t; }
-        $h .= '<section class="card mb-5 border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-1 text-base font-bold">Vehicles and drivers</h2>';
+        $hasAssignedCard = false;
+        if ($show) {
+            foreach ($r['reservations'] as $res) {
+                if (!$res['is_vendor'] && !empty($res['vehicle_id'])) { $hasAssignedCard = true; break; }
+            }
+        }
+        $h .= '<section class="card mb-5 border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-2 text-base font-bold">Vehicles and drivers</h2>';
         if (!$r['reservations']) { $h .= '<p class="text-sm text-base-content/60">No vehicle reserved.</p>'; }
-        else {
+        elseif ($hasAssignedCard) {
+            $cell = function (?array $t) use ($show) {
+                if (!$t) { return '<span class="text-base-content/50">-</span>'; }
+                if (!$show) { return '<span class="text-base-content/60">Shown after approval</span>'; }
+                if ($t['vendor_name']) { return '<span>' . h($t['vendor_name']) . ' (vendor driver)</span>'; }
+                return '<div class="font-medium text-base-content">' . h($t['driver_name']) . '</div>'
+                     . '<div class="text-[11px] text-base-content/65">' . h($t['driver_phone']) . ' &middot; ' . h(date('d M, g:i a', strtotime($t['start_datetime']))) . '</div>';
+            };
+            $h .= '<div class="space-y-2.5">';
+            foreach ($r['reservations'] as $res) {
+                $released = $res['status'] === 'Released' ? ' <span class="badge badge-ghost badge-xs">released</span>' : '';
+                if ($res['is_vendor']) {
+                    $vt = null;
+                    foreach ($r['tasks'] as $t) { if ($t['vendor_name'] && str_ends_with((string)$t['description'], '#' . $res['reservation_id'] . ')')) { $vt = $t; } }
+                    $h .= '<div class="flex flex-col gap-3 rounded-xl border border-base-300/80 bg-base-200/35 p-3 sm:flex-row sm:items-center">'
+                        . '<div class="grid h-20 w-30 shrink-0 place-items-center rounded-lg bg-base-200 text-warning/80 ring-1 ring-base-content/10"><i class="fas fa-bus text-2xl" aria-hidden="true"></i></div>'
+                        . '<div class="min-w-0 flex-1 space-y-1">'
+                        . '<div class="flex flex-wrap items-center gap-2"><span class="badge badge-warning badge-sm">Vendor bus</span>'
+                        . ($vt ? plate($vt['vendor_plate_no']) . '<span class="text-sm font-semibold">' . h($vt['vendor_name']) . '</span>' : '<span class="text-xs text-base-content/60">Vendor Bus Needed</span>')
+                        . $released . '</div>'
+                        . '<div class="text-xs text-base-content/65">The vendor provides the driver.</div>'
+                        . '</div></div>';
+                    continue;
+                }
+                if (!$res['vehicle_id']) {
+                    $h .= '<div class="flex items-center justify-between gap-2 rounded-xl border border-base-300/80 bg-base-200/35 px-3 py-2.5 text-sm">'
+                        . '<div><span class="font-medium">' . h($res['vehicle_type']) . '</span> <span class="text-xs text-base-content/60">(vehicle not chosen yet)</span>' . $released . '</div>'
+                        . '</div>';
+                    continue;
+                }
+                $key = 'v' . $res['vehicle_id'];
+                $photoUrl = vehiclePhotoUrl($res['photo'] ?? null, $res['vehicle_type']);
+                $vehTitle = trim(($res['brand'] ?? '') . ' ' . ($res['model'] ?? ''));
+                $href = $staffView ? $photoUrl : SITE_URL . '/admin/view_vehicle.php?id=' . (int)$res['vehicle_id'];
+                $targetAttr = $staffView ? ' target="_blank" rel="noopener"' : '';
+                $h .= '<div class="flex flex-col gap-3 rounded-xl border border-base-300/80 bg-base-200/35 p-3 sm:flex-row sm:items-center">'
+                    . '<a href="' . h($href) . '"' . $targetAttr . ' class="group relative block h-20 w-30 shrink-0 overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">'
+                    . '<img src="' . h($photoUrl) . '" alt="' . h($vehTitle . ' (' . $res['plate_no'] . ')') . '" class="h-full w-full object-cover object-center transition duration-200 group-hover:scale-105">'
+                    . '<div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/10"></div>'
+                    . '</a>'
+                    . '<div class="min-w-0 flex-1 space-y-2">'
+                    . '<div class="flex flex-wrap items-center gap-2">'
+                    . plate($res['plate_no'])
+                    . '<span class="text-sm font-semibold">' . h($vehTitle) . '</span>'
+                    . '<span class="text-xs text-base-content/60">&middot; ' . h($res['vehicle_type']) . '</span>'
+                    . $released . '</div>';
+                if ($r['driver_option'] === 'Self Drive') {
+                    $h .= '<div class="text-xs text-base-content/65">Self Drive</div>';
+                } else {
+                    $h .= '<div class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">'
+                        . '<div class="rounded-lg bg-base-100/80 px-2.5 py-1.5 ring-1 ring-base-300/70"><div class="text-[11px] text-base-content/55">Outbound driver</div><div class="mt-0.5">' . $cell($byVehicle[$key]['Outbound'] ?? null) . '</div></div>'
+                        . '<div class="rounded-lg bg-base-100/80 px-2.5 py-1.5 ring-1 ring-base-300/70"><div class="text-[11px] text-base-content/55">Return driver</div><div class="mt-0.5">' . $cell($byVehicle[$key]['Return'] ?? null) . '</div></div>'
+                        . '</div>';
+                }
+                $h .= '</div></div>';
+            }
+            $h .= '</div>';
+            if (!$staffView) { $h .= '<p class="mt-2 text-xs text-base-content/60">Reserved ' . h(fmtPeriod($r['depart_datetime'], $rc->reservationEnd($r['return_datetime']))) . '.</p>'; }
+        } else {
             $h .= '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Reserved unit</th><th>Outbound driver</th><th>Return driver</th></tr></thead><tbody>';
             $cell = function (?array $t) use ($show) {
                 if (!$t) { return '<span class="text-base-content/50">-</span>'; }

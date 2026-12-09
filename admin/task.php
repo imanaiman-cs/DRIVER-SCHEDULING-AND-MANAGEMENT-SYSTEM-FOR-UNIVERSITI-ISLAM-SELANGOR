@@ -28,10 +28,29 @@ if ($pending) { echo '<div class="alert alert-soft alert-info mb-5"><i class="fa
 <div class="grid grid-cols-12 gap-5">
 <div class="col-span-12 lg:col-span-6">
 <?php cardStart('Task details', 'circle-info'); ?>
+<?php
+if ($t['vendor_name']) {
+    $vehHtml = plate($t['vendor_plate_no']) . ' ' . h($t['vendor_name']) . ' (vendor)';
+} elseif (!empty($t['vehicle_id'])) {
+    $vehLabel = trim(($t['brand'] ?? '') . ' ' . ($t['model'] ?? ''));
+    $vehPhoto = vehiclePhotoUrl($t['vehicle_photo'] ?? null, $t['vehicle_type'] ?? 'Car');
+    $vehHtml = '<div class="flex flex-wrap items-center gap-3">'
+             . '<a href="view_vehicle.php?id=' . (int)$t['vehicle_id'] . '" class="group relative block h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">'
+             . '<img src="' . h($vehPhoto) . '" alt="' . h($vehLabel . ' (' . ($t['plate_no'] ?? '') . ')') . '" class="h-full w-full object-cover object-center transition duration-200 group-hover:scale-105">'
+             . '<div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/10"></div>'
+             . '</a>'
+             . '<div class="min-w-0"><a href="view_vehicle.php?id=' . (int)$t['vehicle_id'] . '" class="hover:text-primary">' . plate($t['plate_no']) . '</a>'
+             . '<div class="mt-1 text-sm font-medium">' . h($vehLabel) . '</div>'
+             . (!empty($t['vehicle_type']) ? '<div class="text-xs text-base-content/60">' . h($t['vehicle_type']) . '</div>' : '')
+             . '</div></div>';
+} else {
+    $vehHtml = plate($t['plate_no']) . ' ' . h(trim(($t['brand'] ?? '') . ' ' . ($t['model'] ?? '')));
+}
+?>
 <dl>
     <?= dlRow('Status', taskStatusBadge($t['status'])) ?>
     <?= dlRow('Date and time', h(fmtPeriod($t['start_datetime'], $t['end_datetime']))) ?>
-    <?= dlRow('Vehicle', $t['vendor_name'] ? plate($t['vendor_plate_no']) . ' ' . h($t['vendor_name']) . ' (vendor)' : plate($t['plate_no']) . ' ' . h(($t['brand'] ?? '') . ' ' . ($t['model'] ?? ''))) ?>
+    <?= dlRow('Vehicle', $vehHtml) ?>
     <?= dlRow('Driver', h($t['driver_name'] ?? '-') . ($t['driver_phone'] ? ' &middot; ' . h($t['driver_phone']) : '')) ?>
     <?php if ($t['task_source'] === Task::REQUEST): ?>
         <?= dlRow('Destination', h($t['destination']) . '<div class="text-xs">' . h($t['address']) . '</div>') ?>
