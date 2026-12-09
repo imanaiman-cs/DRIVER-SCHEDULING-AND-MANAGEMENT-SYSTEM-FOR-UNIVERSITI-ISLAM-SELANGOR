@@ -218,20 +218,22 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
         <!-- Bottom Activity / Workload Card -->
         <?php if ($isDriver):
             $recentTasks = array_slice($driverTasks, 0, 8);
+            $driverTab = ($_GET['tab'] ?? '') === 'tasks' ? 'tasks' : 'month';
         ?>
-            <section class="card border border-base-300 bg-base-100">
+            <section class="card border border-base-300 bg-base-100" id="driver-tabs">
                 <div class="card-body p-5">
-                    <div role="tablist" class="tabs tabs-border mb-4 border-b border-base-200">
-                        <button type="button" role="tab" class="tab tab-active gap-1.5 font-medium" data-tab-btn="month">
+                    <nav class="tabs tabs-border mb-4 border-b border-base-200" aria-label="Driver activity">
+                        <a class="tab gap-1.5 font-medium <?= $driverTab === 'month' ? 'tab-active' : '' ?>" href="view_user.php?id=<?= $uid ?>&tab=month#driver-tabs"<?= $driverTab === 'month' ? ' aria-current="page"' : '' ?>>
                             <i class="fas fa-chart-simple text-xs" aria-hidden="true"></i>This month
-                        </button>
-                        <button type="button" role="tab" class="tab gap-1.5 font-medium" data-tab-btn="tasks">
+                        </a>
+                        <a class="tab gap-1.5 font-medium <?= $driverTab === 'tasks' ? 'tab-active' : '' ?>" href="view_user.php?id=<?= $uid ?>&tab=tasks#driver-tabs"<?= $driverTab === 'tasks' ? ' aria-current="page"' : '' ?>>
                             <i class="fas fa-clock-rotate-left text-xs" aria-hidden="true"></i>Recent tasks
                             <span class="badge badge-ghost badge-xs"><?= count($driverTasks) ?></span>
-                        </button>
-                    </div>
+                        </a>
+                    </nav>
 
-                    <div data-tab-panel="month">
+                    <?php if ($driverTab === 'month'): ?>
+                    <div>
                         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                             <div class="rounded-xl border border-base-300/70 bg-base-200/45 p-3">
                                 <div class="text-xs text-base-content/60">Request tasks</div>
@@ -252,8 +254,8 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
                         </div>
                         <a class="btn btn-sm btn-outline mt-4" href="schedule.php?driver_id=<?= $uid ?>"><i class="fas fa-calendar-days"></i>Open the schedule</a>
                     </div>
-
-                    <div data-tab-panel="tasks" class="hidden">
+                    <?php else: ?>
+                    <div>
                         <?php if (!$recentTasks): ?>
                             <div class="rounded-xl border border-dashed border-base-300 py-8 text-center text-sm text-base-content/60">No tasks assigned yet.</div>
                         <?php else: ?>
@@ -283,19 +285,9 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
                             </div>
                         <?php endif; ?>
                     </div>
+                    <?php endif; ?>
                 </div>
             </section>
-            <script>
-            (function () {
-                document.querySelectorAll('[data-tab-btn]').forEach(function (b) {
-                    b.addEventListener('click', function () {
-                        var name = b.dataset.tabBtn;
-                        document.querySelectorAll('[data-tab-btn]').forEach(function (x) { x.classList.toggle('tab-active', x.dataset.tabBtn === name); });
-                        document.querySelectorAll('[data-tab-panel]').forEach(function (p) { p.classList.toggle('hidden', p.dataset.tabPanel !== name); });
-                    });
-                });
-            })();
-            </script>
         <?php else:
             $recentReq = array_slice($userRequests, 0, 8);
         ?>
