@@ -56,9 +56,7 @@ $roleTone = match ($me['role']) {
 $isDriver = $me['role'] === User::DRIVER;
 $memberSince = !empty($me['created_at']) ? date('M Y', strtotime($me['created_at'])) : '-';
 
-// Real account activity & summary metrics (role-aware)
-$recentNotifs = Notification::findByUser($uid, 8);
-$unreadNotifs = Notification::countUnread($uid);
+// Real account summary metrics (role-aware)
 $driverTasks = [];
 $monthCounts = ['request' => 0, 'internal' => 0, 'welfare' => 0, 'weekend' => 0, 'tasks' => 0, 'hours' => 0];
 $userRequests = [];
@@ -75,7 +73,7 @@ if ($isDriver) {
         ['icon' => 'award', 'label' => 'Experience', 'value' => Driver::getYearsOfExperience($me) . ' yrs', 'tone' => 'text-secondary'],
     ];
 } else {
-    $userRequests = Request::findByRequester($uid);
+    $userRequests = Request::findByRequester($uid)['rows'] ?? [];
     $totalReq = count($userRequests);
     $approvedReq = count(array_filter($userRequests, fn($r) => in_array($r['status'], [Request::APPROVED, Request::COMPLETED], true)));
     $inProgressReq = count(array_filter($userRequests, fn($r) => in_array($r['status'], [Request::PENDING, Request::APPROVED_BY_HOD, Request::DRIVER_ASSIGNED], true)));
@@ -83,14 +81,11 @@ if ($isDriver) {
         ['icon' => 'clipboard-list', 'label' => 'Total requests', 'value' => (string)$totalReq, 'tone' => 'text-base-content'],
         ['icon' => 'circle-check', 'label' => 'Approved', 'value' => (string)$approvedReq, 'tone' => 'text-success'],
         ['icon' => 'hourglass-half', 'label' => 'In progress', 'value' => (string)$inProgressReq, 'tone' => 'text-primary'],
-        ['icon' => 'bell', 'label' => 'Unread alerts', 'value' => (string)$unreadNotifs, 'tone' => $unreadNotifs ? 'text-warning' : 'text-base-content/70'],
     ];
 }
 
-$activeTab = $pwErrors ? 'security' : (in_array($_GET['tab'] ?? '', ['activity', 'notifications', 'security'], true) ? $_GET['tab'] : 'activity');
-
 adminPageStart('My Profile');
-pageHeader('My Profile', 'user', 'Your account details, recent activity and password settings.');
+pageHeader('My Profile', 'user', 'Your account details and password settings.');
 ?>
 
 <div class="grid grid-cols-12 items-start gap-5">
@@ -152,7 +147,7 @@ pageHeader('My Profile', 'user', 'Your account details, recent activity and pass
                     <?php if (!$editing): ?>
                         <a class="btn btn-primary btn-sm w-full" href="profile.php?edit=1"><i class="fas fa-pen"></i>Edit Profile</a>
                     <?php endif; ?>
-                    <a class="btn btn-outline btn-sm w-full" href="profile.php?tab=security#password"><i class="fas fa-key"></i>Change Password</a>
+                    <a class="btn btn-outline btn-sm w-full" href="#password"><i class="fas fa-key"></i>Change Password</a>
                 </div>
             </div>
         </div>
@@ -274,150 +269,42 @@ pageHeader('My Profile', 'user', 'Your account details, recent activity and pass
             </div>
         </section>
 
-        <!-- Tabbed Activity / Notifications / Security Card -->
+        <!-- Change Password Card -->
         <section class="card border border-base-300 bg-base-100" id="password">
             <div class="card-body p-5">
-                <nav class="tabs tabs-border mb-4 border-b border-base-200" aria-label="Profile sections">
-                    <a class="tab gap-1.5 font-medium <?= $activeTab === 'activity' ? 'tab-active' : '' ?>" href="profile.php?tab=activity#password"<?= $activeTab === 'activity' ? ' aria-current="page"' : '' ?>>
-                        <i class="fas fa-clock-rotate-left text-xs" aria-hidden="true"></i>Activity
-                    </a>
-                    <a class="tab gap-1.5 font-medium <?= $activeTab === 'notifications' ? 'tab-active' : '' ?>" href="profile.php?tab=notifications#password"<?= $activeTab === 'notifications' ? ' aria-current="page"' : '' ?>>
-                        <i class="fas fa-bell text-xs" aria-hidden="true"></i>Notifications
-                        <?php if ($unreadNotifs > 0): ?><span class="badge badge-primary badge-xs"><?= (int)$unreadNotifs ?></span><?php endif; ?>
-                    </a>
-                    <a class="tab gap-1.5 font-medium <?= $activeTab === 'security' ? 'tab-active' : '' ?>" href="profile.php?tab=security#password"<?= $activeTab === 'security' ? ' aria-current="page"' : '' ?>>
-                        <i class="fas fa-key text-xs" aria-hidden="true"></i>Change Password
-                    </a>
-                </nav>
-
-                <?php if ($activeTab === 'activity'): ?>
-                <!-- Tab 1: Activity -->
-                <div>
-                    <?php if ($isDriver):
-                        $recentTasks = array_slice($driverTasks, 0, 8);
-                    ?>
-                        <?php if (!$recentTasks): ?>
-                            <div class="rounded-xl border border-dashed border-base-300 py-8 text-center text-sm text-base-content/60">No tasks assigned yet.</div>
-                        <?php else: ?>
-                            <div class="space-y-2">
-                                <?php foreach ($recentTasks as $t):
-                                    $tIcon = $t['task_source'] === Task::WELFARE ? 'shield-heart' : ($t['task_source'] === Task::INTERNAL ? 'wrench' : 'route');
-                                    $tSub = $t['task_source'] === Task::REQUEST ? ($t['destination'] ?: '-') : ($t['description'] ?: taskTypeLabel($t));
-                                ?>
-                                    <a href="driver/task.php?id=<?= (int)$t['task_id'] ?>" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-base-300/75 bg-base-200/35 px-3.5 py-2.5 text-sm transition hover:border-primary/40 hover:bg-base-200/60">
-                                        <div class="flex min-w-0 items-center gap-3">
-                                            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary"><i class="fas fa-<?= $tIcon ?> text-xs" aria-hidden="true"></i></span>
-                                            <div class="min-w-0">
-                                                <div class="flex flex-wrap items-center gap-1.5 font-medium">
-                                                    <span class="truncate"><?= h(taskTypeLabel($t)) ?></span>
-                                                    <?php if (!empty($t['plate_no'])): ?><?= plate($t['plate_no']) ?><?php endif; ?>
-                                                    <?= taskStatusBadge($t['status']) ?>
-                                                </div>
-                                                <div class="mt-0.5 truncate text-xs text-base-content/65"><?= h($tSub) ?></div>
-                                            </div>
-                                        </div>
-                                        <div class="shrink-0 text-right text-xs text-base-content/60 tabular-nums"><?= h(fmtPeriod($t['start_datetime'], $t['end_datetime'])) ?></div>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
-                            <div class="mt-3 flex justify-end">
-                                <a class="btn btn-ghost btn-xs" href="driver/tasks.php">View all tasks <i class="fas fa-arrow-right ms-1"></i></a>
-                            </div>
-                        <?php endif; ?>
-                    <?php else:
-                        $recentReq = array_slice($userRequests, 0, 8);
-                    ?>
-                        <?php if (!$recentReq): ?>
-                            <div class="rounded-xl border border-dashed border-base-300 py-8 text-center text-sm text-base-content/60">
-                                No vehicle requests submitted yet.
-                                <div class="mt-3"><a class="btn btn-primary btn-xs" href="staff/request_vehicle.php"><i class="fas fa-plus"></i>New Request</a></div>
-                            </div>
-                        <?php else: ?>
-                            <div class="space-y-2">
-                                <?php foreach ($recentReq as $rq):
-                                    $vIcon = match ($rq['vehicle_type']) { 'Bus' => 'bus', 'Lorry' => 'truck', 'Van' => 'van-shuttle', default => 'car-side' };
-                                ?>
-                                    <a href="staff/request.php?id=<?= (int)$rq['request_id'] ?>" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-base-300/75 bg-base-200/35 px-3.5 py-2.5 text-sm transition hover:border-primary/40 hover:bg-base-200/60">
-                                        <div class="flex min-w-0 items-center gap-3">
-                                            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary"><i class="fas fa-<?= $vIcon ?> text-xs" aria-hidden="true"></i></span>
-                                            <div class="min-w-0">
-                                                <div class="flex flex-wrap items-center gap-1.5 font-medium">
-                                                    <span class="font-mono text-xs text-base-content/60">#<?= (int)$rq['request_id'] ?></span>
-                                                    <span class="truncate"><?= h($rq['destination']) ?></span>
-                                                    <?= requestStatusBadge($rq['status']) ?>
-                                                </div>
-                                                <div class="mt-0.5 text-xs text-base-content/65"><?= h($rq['vehicle_type']) ?> &times; <?= (int)$rq['quantity'] ?> &middot; <?= h($rq['driver_option']) ?></div>
-                                            </div>
-                                        </div>
-                                        <div class="shrink-0 text-right text-xs text-base-content/60 tabular-nums"><?= h(fmtPeriod($rq['depart_datetime'], $rq['return_datetime'])) ?></div>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
-                            <div class="mt-3 flex justify-end">
-                                <a class="btn btn-ghost btn-xs" href="staff/my_requests.php">View all requests <i class="fas fa-arrow-right ms-1"></i></a>
-                            </div>
-                        <?php endif; ?>
-                    <?php endif; ?>
+                <div class="mb-4 border-b border-base-200 pb-3">
+                    <h3 class="text-base font-bold"><i class="fas fa-key me-1.5 text-primary" aria-hidden="true"></i>Change Password</h3>
+                    <p class="text-xs text-base-content/60"><?= $isDriver ? 'You may change the default password you received by email.' : 'Update your account password. At least 8 characters with letters and numbers.' ?></p>
                 </div>
-
-                <?php elseif ($activeTab === 'notifications'): ?>
-                <!-- Tab 2: Notifications -->
-                <div>
-                    <?php if (!$recentNotifs): ?>
-                        <div class="rounded-xl border border-dashed border-base-300 py-8 text-center text-sm text-base-content/60">No notifications yet.</div>
-                    <?php else: ?>
-                        <div class="space-y-2">
-                            <?php foreach ($recentNotifs as $nf): $isUnread = empty($nf['is_read']); ?>
-                                <a href="notifications.php?open=<?= (int)$nf['notification_id'] ?>" class="flex items-start justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition hover:border-primary/40 <?= $isUnread ? 'border-primary/35 bg-primary/5' : 'border-base-300/75 bg-base-200/35' ?>">
-                                    <div class="flex min-w-0 items-start gap-2.5">
-                                        <span class="mt-1.5 inline-block size-2 shrink-0 rounded-full <?= $isUnread ? 'bg-primary' : 'bg-base-content/25' ?>"></span>
-                                        <span class="min-w-0 leading-snug <?= $isUnread ? 'font-medium text-base-content' : 'text-base-content/80' ?>"><?= h($nf['message']) ?></span>
-                                    </div>
-                                    <span class="shrink-0 text-xs text-base-content/55 tabular-nums"><?= h(fmtDT($nf['date_sent'])) ?></span>
-                                </a>
-                            <?php endforeach; ?>
+                <form method="post" action="profile.php#password" class="grid max-w-lg grid-cols-1 gap-3" novalidate>
+                    <input type="hidden" name="action" value="password">
+                    <div>
+                        <label class="mb-1 block text-sm font-medium" for="current_password">Current password</label>
+                        <div class="relative">
+                            <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'current_password') ?>" id="current_password" name="current_password" required autocomplete="current-password">
+                            <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="current_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
                         </div>
-                        <div class="mt-3 flex justify-end">
-                            <a class="btn btn-ghost btn-xs" href="notifications.php">View all notifications <i class="fas fa-arrow-right ms-1"></i></a>
+                        <?= fieldError($pwErrors, 'current_password') ?>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium" for="new_password">New password</label>
+                        <div class="relative">
+                            <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'new_password') ?>" id="new_password" name="new_password" required minlength="8" autocomplete="new-password">
+                            <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="new_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
                         </div>
-                    <?php endif; ?>
-                </div>
-
-                <?php else: ?>
-                <!-- Tab 3: Change Password -->
-                <div>
-                    <?php if ($isDriver): ?><p class="mb-3 text-sm text-base-content/65">You may change the default password you received by email.</p><?php endif; ?>
-                    <form method="post" action="profile.php?tab=security#password" class="grid max-w-lg grid-cols-1 gap-3" novalidate>
-                        <input type="hidden" name="action" value="password">
-                        <div>
-                            <label class="mb-1 block text-sm font-medium" for="current_password">Current password</label>
-                            <div class="relative">
-                                <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'current_password') ?>" id="current_password" name="current_password" required autocomplete="current-password">
-                                <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="current_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
-                            </div>
-                            <?= fieldError($pwErrors, 'current_password') ?>
+                        <?= fieldError($pwErrors, 'new_password') ?>
+                        <div class="mt-1 text-xs text-base-content/60">At least 8 characters with letters and numbers.</div>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium" for="confirm_password">Confirm password</label>
+                        <div class="relative">
+                            <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'confirm_password') ?>" id="confirm_password" name="confirm_password" required autocomplete="new-password">
+                            <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="confirm_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
                         </div>
-                        <div>
-                            <label class="mb-1 block text-sm font-medium" for="new_password">New password</label>
-                            <div class="relative">
-                                <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'new_password') ?>" id="new_password" name="new_password" required minlength="8" autocomplete="new-password">
-                                <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="new_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
-                            </div>
-                            <?= fieldError($pwErrors, 'new_password') ?>
-                            <div class="mt-1 text-xs text-base-content/60">At least 8 characters with letters and numbers.</div>
-                        </div>
-                        <div>
-                            <label class="mb-1 block text-sm font-medium" for="confirm_password">Confirm password</label>
-                            <div class="relative">
-                                <input type="password" class="input w-full pe-10<?= errClass($pwErrors, 'confirm_password') ?>" id="confirm_password" name="confirm_password" required autocomplete="new-password">
-                                <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2" data-pw-toggle="confirm_password" aria-label="Show password"><i class="fas fa-eye"></i></button>
-                            </div>
-                            <?= fieldError($pwErrors, 'confirm_password') ?>
-                        </div>
-                        <div class="mt-1 flex justify-end"><button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-key"></i>Save</button></div>
-                    </form>
-                </div>
-                <?php endif; ?>
+                        <?= fieldError($pwErrors, 'confirm_password') ?>
+                    </div>
+                    <div class="mt-1 flex justify-end"><button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-key"></i>Save</button></div>
+                </form>
             </div>
         </section>
     </div>
@@ -425,10 +312,6 @@ pageHeader('My Profile', 'user', 'Your account details, recent activity and pass
 
 <script>
 (function () {
-    if (window.location.hash === '#password' && !/[?&]tab=/.test(window.location.search)) {
-        window.location.replace('profile.php?tab=security#password');
-        return;
-    }
     document.querySelectorAll('[data-pw-toggle]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             var inp = document.getElementById(btn.dataset.pwToggle);
