@@ -25,8 +25,12 @@ pageHeader($v['plate_no'] . ' ' . $v['brand'] . ' ' . $v['model'], 'bus', $v['ty
 <div class="grid grid-cols-12 gap-5">
 <div class="col-span-12 lg:col-span-5">
 <?php cardStart('Vehicle details', 'circle-info'); ?>
-<?php $hasPhoto = hasVehiclePhoto($v['photo'] ?? null); ?>
-<img class="mb-3 <?= $hasPhoto ? 'h-48 border border-base-200 bg-white' : 'h-32 bg-base-200' ?> w-full rounded-lg object-contain" src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>">
+<div class="relative mb-4 aspect-[3/2] w-full overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">
+    <img class="h-full w-full object-cover object-center" src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>">
+    <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/10"></div>
+    <span class="absolute top-2.5 right-2.5 shadow-sm"><?= vehicleStatusBadge($v['status']) ?></span>
+    <?php if (!empty($v['is_vendor'])): ?><span class="badge badge-warning badge-soft badge-xs absolute top-2.5 left-2.5 shadow-sm">Vendor</span><?php endif; ?>
+</div>
 <dl>
     <?= dlRow('Plate number', plate($v['plate_no'])) ?>
     <?= dlRow('Vehicle type', h($v['type'])) ?>
