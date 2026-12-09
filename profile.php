@@ -152,7 +152,7 @@ pageHeader('My Profile', 'user', 'Your account details, recent activity and pass
                     <?php if (!$editing): ?>
                         <a class="btn btn-primary btn-sm w-full" href="profile.php?edit=1"><i class="fas fa-pen"></i>Edit Profile</a>
                     <?php endif; ?>
-                    <button type="button" class="btn btn-outline btn-sm w-full" data-open-tab="security"><i class="fas fa-key"></i>Change Password</button>
+                    <a class="btn btn-outline btn-sm w-full" href="profile.php?tab=security#password"><i class="fas fa-key"></i>Change Password</a>
                 </div>
             </div>
         </div>
@@ -277,21 +277,22 @@ pageHeader('My Profile', 'user', 'Your account details, recent activity and pass
         <!-- Tabbed Activity / Notifications / Security Card -->
         <section class="card border border-base-300 bg-base-100" id="password">
             <div class="card-body p-5">
-                <div role="tablist" class="tabs tabs-border mb-4 border-b border-base-200">
-                    <button type="button" role="tab" class="tab gap-1.5 font-medium <?= $activeTab === 'activity' ? 'tab-active' : '' ?>" data-tab-btn="activity">
+                <nav class="tabs tabs-border mb-4 border-b border-base-200" aria-label="Profile sections">
+                    <a class="tab gap-1.5 font-medium <?= $activeTab === 'activity' ? 'tab-active' : '' ?>" href="profile.php?tab=activity#password"<?= $activeTab === 'activity' ? ' aria-current="page"' : '' ?>>
                         <i class="fas fa-clock-rotate-left text-xs" aria-hidden="true"></i>Activity
-                    </button>
-                    <button type="button" role="tab" class="tab gap-1.5 font-medium <?= $activeTab === 'notifications' ? 'tab-active' : '' ?>" data-tab-btn="notifications">
+                    </a>
+                    <a class="tab gap-1.5 font-medium <?= $activeTab === 'notifications' ? 'tab-active' : '' ?>" href="profile.php?tab=notifications#password"<?= $activeTab === 'notifications' ? ' aria-current="page"' : '' ?>>
                         <i class="fas fa-bell text-xs" aria-hidden="true"></i>Notifications
                         <?php if ($unreadNotifs > 0): ?><span class="badge badge-primary badge-xs"><?= (int)$unreadNotifs ?></span><?php endif; ?>
-                    </button>
-                    <button type="button" role="tab" class="tab gap-1.5 font-medium <?= $activeTab === 'security' ? 'tab-active' : '' ?>" data-tab-btn="security">
+                    </a>
+                    <a class="tab gap-1.5 font-medium <?= $activeTab === 'security' ? 'tab-active' : '' ?>" href="profile.php?tab=security#password"<?= $activeTab === 'security' ? ' aria-current="page"' : '' ?>>
                         <i class="fas fa-key text-xs" aria-hidden="true"></i>Change Password
-                    </button>
-                </div>
+                    </a>
+                </nav>
 
+                <?php if ($activeTab === 'activity'): ?>
                 <!-- Tab 1: Activity -->
-                <div data-tab-panel="activity" class="<?= $activeTab === 'activity' ? '' : 'hidden' ?>">
+                <div>
                     <?php if ($isDriver):
                         $recentTasks = array_slice($driverTasks, 0, 8);
                     ?>
@@ -359,8 +360,9 @@ pageHeader('My Profile', 'user', 'Your account details, recent activity and pass
                     <?php endif; ?>
                 </div>
 
+                <?php elseif ($activeTab === 'notifications'): ?>
                 <!-- Tab 2: Notifications -->
-                <div data-tab-panel="notifications" class="<?= $activeTab === 'notifications' ? '' : 'hidden' ?>">
+                <div>
                     <?php if (!$recentNotifs): ?>
                         <div class="rounded-xl border border-dashed border-base-300 py-8 text-center text-sm text-base-content/60">No notifications yet.</div>
                     <?php else: ?>
@@ -381,10 +383,11 @@ pageHeader('My Profile', 'user', 'Your account details, recent activity and pass
                     <?php endif; ?>
                 </div>
 
+                <?php else: ?>
                 <!-- Tab 3: Change Password -->
-                <div data-tab-panel="security" class="<?= $activeTab === 'security' ? '' : 'hidden' ?>">
+                <div>
                     <?php if ($isDriver): ?><p class="mb-3 text-sm text-base-content/65">You may change the default password you received by email.</p><?php endif; ?>
-                    <form method="post" class="grid max-w-lg grid-cols-1 gap-3" novalidate>
+                    <form method="post" action="profile.php?tab=security#password" class="grid max-w-lg grid-cols-1 gap-3" novalidate>
                         <input type="hidden" name="action" value="password">
                         <div>
                             <label class="mb-1 block text-sm font-medium" for="current_password">Current password</label>
@@ -414,6 +417,7 @@ pageHeader('My Profile', 'user', 'Your account details, recent activity and pass
                         <div class="mt-1 flex justify-end"><button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-key"></i>Save</button></div>
                     </form>
                 </div>
+                <?php endif; ?>
             </div>
         </section>
     </div>
@@ -421,28 +425,10 @@ pageHeader('My Profile', 'user', 'Your account details, recent activity and pass
 
 <script>
 (function () {
-    function openTab(name) {
-        document.querySelectorAll('[data-tab-btn]').forEach(function (b) {
-            b.classList.toggle('tab-active', b.dataset.tabBtn === name);
-        });
-        document.querySelectorAll('[data-tab-panel]').forEach(function (p) {
-            p.classList.toggle('hidden', p.dataset.tabPanel !== name);
-        });
+    if (window.location.hash === '#password' && !/[?&]tab=/.test(window.location.search)) {
+        window.location.replace('profile.php?tab=security#password');
+        return;
     }
-    document.querySelectorAll('[data-tab-btn]').forEach(function (b) {
-        b.addEventListener('click', function () { openTab(b.dataset.tabBtn); });
-    });
-    document.querySelectorAll('[data-open-tab]').forEach(function (b) {
-        b.addEventListener('click', function () {
-            openTab(b.dataset.openTab);
-            var card = document.getElementById('password');
-            if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-        });
-    });
-    if (window.location.hash === '#password') { openTab('security'); }
-    window.addEventListener('hashchange', function () {
-        if (window.location.hash === '#password') { openTab('security'); }
-    });
     document.querySelectorAll('[data-pw-toggle]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             var inp = document.getElementById(btn.dataset.pwToggle);
