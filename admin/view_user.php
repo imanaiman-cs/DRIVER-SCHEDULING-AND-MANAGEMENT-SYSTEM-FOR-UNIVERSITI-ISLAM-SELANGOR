@@ -103,7 +103,7 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
 
             <!-- Single Clean Action Group -->
             <div class="flex flex-wrap items-center gap-2 sm:pt-4">
-                <a class="btn btn-primary btn-sm" href="edit_user.php?id=<?= $uid ?>"><i class="fas fa-pen"></i>Edit</a>
+                <a class="btn btn-primary btn-sm" href="edit_user.php?id=<?= $uid ?>" data-form-modal="edit_user.php?id=<?= $uid ?>&modal=1&return=view"><i class="fas fa-pen"></i>Edit</a>
                 <?php if ($uid !== (int)$_SESSION['user_id']): ?>
                     <form method="post" action="users.php" class="inline">
                         <input type="hidden" name="user_id" value="<?= $uid ?>">
