@@ -13,70 +13,37 @@ class Vehicle
     public const MAINTENANCE = 'Under Maintenance';
     public const INACTIVE = 'Inactive';
 
-    /** Adds is_vendor / vendor_name / photo columns automatically if an older database is missing them. */
-    public static function ensureVendorCols(): void
-    {
-        static $checked = false;
-        if ($checked) { return; }
-        $checked = true;
-        if (!Database::queryOne("SHOW COLUMNS FROM vehicle LIKE 'is_vendor'")) {
-            Database::execute('ALTER TABLE vehicle ADD COLUMN is_vendor TINYINT NOT NULL DEFAULT 0, ADD COLUMN vendor_name VARCHAR(150) DEFAULT NULL');
-        }
-        if (!Database::queryOne("SHOW COLUMNS FROM vehicle LIKE 'photo'")) {
-            Database::execute('ALTER TABLE vehicle ADD COLUMN photo VARCHAR(255) DEFAULT NULL');
-        }
-    }
-
-    /** Vehicles that match the filter (type, status, ownership). */
+    /** Vehicles that match the filter (type, status). */
     public static function findAll(array $filter = []): array
     {
-        self::ensureVendorCols();
         $w = []; $p = [];
         if (!empty($filter['type'])) { $w[] = 'type = ?'; $p[] = $filter['type']; }
         if (!empty($filter['status'])) { $w[] = 'status = ?'; $p[] = $filter['status']; }
-        if (($filter['ownership'] ?? '') === 'uis') { $w[] = 'is_vendor = 0'; }
-        elseif (($filter['ownership'] ?? '') === 'vendor') { $w[] = 'is_vendor = 1'; }
-        return Database::query('SELECT * FROM vehicle' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . " ORDER BY is_vendor ASC, FIELD(status, 'Active', 'Under Maintenance', 'Inactive'), FIELD(type, 'Car', 'MPV', 'Van', 'Bus', 'Lorry'), plate_no", $p);
-    }
-
-    /** Active saved vendor vehicles (ordered by vendor name and plate). */
-    public static function findVendors(?string $type = 'Bus'): array
-    {
-        self::ensureVendorCols();
-        $p = [];
-        $sql = "SELECT * FROM vehicle WHERE is_vendor = 1 AND status = 'Active'";
-        if ($type) { $sql .= ' AND type = ?'; $p[] = $type; }
-        return Database::query($sql . ' ORDER BY vendor_name, plate_no', $p);
+        return Database::query('SELECT * FROM vehicle' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . " ORDER BY FIELD(status, 'Active', 'Under Maintenance', 'Inactive'), FIELD(type, 'Car', 'MPV', 'Van', 'Bus', 'Lorry'), plate_no", $p);
     }
 
     public static function findByID(int $vehicleID, bool $forUpdate = false): ?array
     {
-        self::ensureVendorCols();
         return Database::queryOne('SELECT * FROM vehicle WHERE vehicle_id = ?' . ($forUpdate ? ' FOR UPDATE' : ''), [$vehicleID]);
     }
 
     public static function findByPlate(string $plateNo): ?array
     {
-        self::ensureVendorCols();
         return Database::queryOne('SELECT * FROM vehicle WHERE plate_no = ?', [$plateNo]);
     }
 
     /** Inserts the vehicle (Active) and returns its ID. */
     public static function create(array $d): int
     {
-        self::ensureVendorCols();
-        $isVendor = !empty($d['is_vendor']) ? 1 : 0;
-        $vName = $isVendor ? (trim((string)($d['vendor_name'] ?? '')) ?: null) : null;
         $photo = isset($d['photo']) && $d['photo'] !== '' ? (string)$d['photo'] : null;
-        Database::execute("INSERT INTO vehicle (plate_no, type, brand, model, fuel_type, capacity, licence_required, current_mileage, fuel_level, status, is_vendor, vendor_name, photo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?, ?)",
-            [$d['plate_no'], $d['type'], $d['brand'], $d['model'], $d['fuel_type'], (int)$d['capacity'], $d['licence_required'], (int)$d['current_mileage'], $d['fuel_level'], $isVendor, $vName, $photo]);
+        Database::execute("INSERT INTO vehicle (plate_no, type, brand, model, fuel_type, capacity, licence_required, current_mileage, fuel_level, status, photo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?)",
+            [$d['plate_no'], $d['type'], $d['brand'], $d['model'], $d['fuel_type'], (int)$d['capacity'], $d['licence_required'], (int)$d['current_mileage'], $d['fuel_level'], $photo]);
         return Database::lastInsertId();
     }
 
     /** Saves the current fuel level, current mileage, status and optional photo. */
     public static function update(int $vehicleID, array $fields): bool
     {
-        self::ensureVendorCols();
         $set = []; $p = [];
         foreach (['current_mileage', 'fuel_level', 'status', 'photo'] as $k) {
             if (array_key_exists($k, $fields)) { $set[] = "$k = ?"; $p[] = $fields[$k]; }
@@ -93,11 +60,54 @@ class Vehicle
         return Database::execute("UPDATE vehicle SET status = 'Inactive' WHERE vehicle_id = ?", [$vehicleID]) > 0;
     }
 
-    /** Counts active UIS-owned vehicles of a type. */
+    /** Counts active vehicles of a type. */
     public static function countActive(string $type): int
     {
-        self::ensureVendorCols();
-        return (int)Database::value("SELECT COUNT(*) FROM vehicle WHERE type = ? AND status = 'Active' AND is_vendor = 0", [$type]);
+        return (int)Database::value("SELECT COUNT(*) FROM vehicle WHERE type = ? AND status = 'Active'", [$type]);
+    }
+
+    /** Locks active vehicle rows of a type inside an open transaction so concurrent submissions serialize cleanly. */
+    public static function lockActiveByType(string $type): void
+    {
+        Database::query("SELECT vehicle_id FROM vehicle WHERE type = ? AND status = 'Active' FOR UPDATE", [$type]);
+    }
+
+    /**
+     * Active vehicles of a type minus overlapping active non-Pay-and-Claim request quantities (with 1-hour buffer)
+     * and overlapping Internal / Welfare Duty tasks holding vehicles of that type. Never below 0.
+     */
+    public static function unitsLeft(string $type, string $start, string $end, int $exceptRequestID = 0, int $exceptTaskID = 0, int $beforeRequestID = 0): int
+    {
+        $total = self::countActive($type);
+        $buf = (int)setting('BUFFER_HOURS');
+        $reqSql = "SELECT COALESCE(SUM(r.quantity), 0) FROM request r
+                   WHERE r.vehicle_type = ?
+                     AND r.depart_datetime < ? AND ? < DATE_ADD(r.return_datetime, INTERVAL ? HOUR)
+                     AND r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned', 'Approved')
+                     AND r.driver_option <> 'Pay and Claim'";
+        $reqP = [$type, $end, $start, $buf];
+        if ($beforeRequestID > 0) {
+            $reqSql .= ' AND r.request_id < ?';
+            $reqP[] = $beforeRequestID;
+        } elseif ($exceptRequestID > 0) {
+            $reqSql .= ' AND r.request_id <> ?';
+            $reqP[] = $exceptRequestID;
+        }
+        $used = (int)Database::value($reqSql, $reqP);
+
+        $taskSql = "SELECT COUNT(DISTINCT t.vehicle_id) FROM task t
+                    JOIN vehicle v ON v.vehicle_id = t.vehicle_id
+                    WHERE v.type = ? AND v.status = 'Active'
+                      AND t.task_source IN ('Internal', 'Welfare Duty')
+                      AND t.status NOT IN ('Rejected', 'Cancelled')
+                      AND t.start_datetime < ? AND ? < t.end_datetime";
+        $taskP = [$type, $end, $start];
+        if ($exceptTaskID > 0) {
+            $taskSql .= ' AND t.task_id <> ?';
+            $taskP[] = $exceptTaskID;
+        }
+        $tasks = (int)Database::value($taskSql, $taskP);
+        return max($total - $used - $tasks, 0);
     }
 
     /** Updates mileage, fuel level and status after a task report (a vehicle that cannot be used goes Under Maintenance). */
@@ -108,21 +118,28 @@ class Vehicle
     }
 
     /**
-     * Active UIS-owned vehicles (of a type, or of any type) that are free in [start, end): not chosen for another active reservation
-     * and not used by an internal task or welfare duty in that period.
+     * Active vehicles (of a type, or of any type) that are free in [start, end): not used by an active request task
+     * (depart to return + 1-hour buffer), internal task or welfare duty in that period.
      */
-    public static function findFree(?string $type, string $start, string $end, int $exceptReservationID = 0, int $exceptTaskID = 0): array
+    public static function findFree(?string $type, string $start, string $end, int $exceptRequestID = 0, int $exceptTaskID = 0): array
     {
-        self::ensureVendorCols();
+        $buf = (int)setting('BUFFER_HOURS');
         $p = [];
-        $sql = "SELECT v.* FROM vehicle v WHERE v.status = 'Active' AND v.is_vendor = 0";
+        $sql = "SELECT v.* FROM vehicle v WHERE v.status = 'Active'";
         if ($type) { $sql .= ' AND v.type = ?'; $p[] = $type; }
-        $sql .= " AND NOT EXISTS (SELECT 1 FROM vehicle_reservation r WHERE r.vehicle_id = v.vehicle_id AND r.status = 'Active' AND r.reservation_id <> ?
-                                     AND r.start_datetime < ? AND r.end_datetime > ?)
-                  AND NOT EXISTS (SELECT 1 FROM task t WHERE t.vehicle_id = v.vehicle_id AND t.task_source IN ('Internal', 'Welfare Duty')
-                                     AND t.status <> 'Cancelled' AND t.task_id <> ? AND t.start_datetime < ? AND t.end_datetime > ?)
+        $sql .= " AND NOT EXISTS (
+                      SELECT 1 FROM task t
+                      LEFT JOIN request r ON r.request_id = t.request_id
+                      WHERE t.vehicle_id = v.vehicle_id
+                        AND t.status NOT IN ('Rejected', 'Cancelled')
+                        AND (t.request_id IS NULL OR r.status NOT IN ('Rejected', 'Cancelled', 'Lapsed'))
+                        AND t.task_id <> ?
+                        AND (t.request_id IS NULL OR t.request_id <> ?)
+                        AND COALESCE(r.depart_datetime, t.start_datetime) < ?
+                        AND COALESCE(DATE_ADD(r.return_datetime, INTERVAL ? HOUR), t.end_datetime) > ?
+                  )
                   ORDER BY FIELD(v.type, 'Car', 'MPV', 'Van', 'Bus', 'Lorry'), v.capacity, v.plate_no";
-        array_push($p, $exceptReservationID, $end, $start, $exceptTaskID, $end, $start);
+        array_push($p, $exceptTaskID, $exceptRequestID, $end, $buf, $start);
         return Database::query($sql, $p);
     }
 }

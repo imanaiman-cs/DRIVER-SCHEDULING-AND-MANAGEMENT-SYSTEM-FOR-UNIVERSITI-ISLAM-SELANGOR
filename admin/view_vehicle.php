@@ -6,14 +6,14 @@
 $current_page = 'view_vehicle.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireAdmin();
+requireRoles([User::AA]);
 
 $id = (int)($_GET['id'] ?? $_POST['vehicle_id'] ?? 0);
 $vc = new VehicleController();
 $v = $vc->getVehicle($id);
 if (!$v) { setFlash('danger', 'No record is found.'); header('Location: vehicles.php'); exit(); }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'move') {
-    redirectWithResult($vc->moveBooking((string)($_POST['kind'] ?? ''), (int)($_POST['booking_id'] ?? 0), (int)($_POST['new_vehicle'] ?? 0)), 'view_vehicle.php?id=' . $id . '#bookings');
+    redirectWithResult($vc->moveBooking((string)($_POST['kind'] ?? ''), (int)($_POST['booking_id'] ?? 0), (int)($_POST['new_vehicle'] ?? 0), $id), 'view_vehicle.php?id=' . $id . '#bookings');
 }
 $bookings = $vc->upcomingBookings($id);
 $reports = $vc->latestReports($id);
@@ -29,7 +29,6 @@ pageHeader($v['plate_no'] . ' ' . $v['brand'] . ' ' . $v['model'], 'bus', $v['ty
     <img class="h-full w-full object-cover object-center" src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>">
     <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/10"></div>
     <span class="absolute top-2.5 right-2.5 shadow-sm"><?= vehicleStatusBadge($v['status']) ?></span>
-    <?php if (!empty($v['is_vendor'])): ?><span class="badge badge-warning badge-soft badge-xs absolute top-2.5 left-2.5 shadow-sm">Vendor</span><?php endif; ?>
 </div>
 <dl>
     <?= dlRow('Plate number', plate($v['plate_no'])) ?>

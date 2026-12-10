@@ -7,7 +7,7 @@
 $current_page = 'edit_vehicle.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireAdmin();
+requireRoles([User::AA]);
 
 $id = (int)($_GET['id'] ?? $_POST['vehicle_id'] ?? 0);
 $vc = new VehicleController();

@@ -10,7 +10,9 @@ require_once '../config/database.php';
 require_once '../includes/ui.php';
 requireAdmin();
 
+$isAA = (currentUser()['role'] ?? '') === User::AA;
 $view = in_array($_GET['view'] ?? '', ['day', 'month', 'replace'], true) ? $_GET['view'] : 'week';
+if ($view === 'replace' && !$isAA) { requireRoles([User::AA]); }
 $date = isValidDate((string)($_GET['date'] ?? '')) ? $_GET['date'] : date('Y-m-d');
 $fDriver = (int)($_GET['driver_id'] ?? 0);
 $fVehicle = (int)($_GET['vehicle_id'] ?? 0);
@@ -27,7 +29,7 @@ if ($view === 'month') {
 
 $report = new ReportController();
 $tasks = $report->getSchedule($from, $to, ['driver_id' => $fDriver, 'vehicle_id' => $fVehicle]);
-$replace = (new AssignmentController())->listWaiting('Replacement');
+$replace = $isAA ? (new AssignmentController())->listWaiting('Replacement') : [];
 $drivers = $report->driverList();
 $vehicles = (new VehicleController())->listVehicles();
 $driverNames = array_column($drivers, 'name', 'driver_id');
@@ -43,7 +45,8 @@ $timeRange = function (array $t): string {
 
 adminPageStart('Driver Schedule');
 pageHeader('Driver Schedule', 'calendar-days', 'Request tasks, internal tasks and welfare duty by date and time. Hover any task for driver and trip details.');
-echo tabsNav(['week' => 'Week', 'day' => 'Day', 'month' => 'Month', 'replace' => 'Needs replacement'], $view, fn($k) => $qs(['view' => $k]), ['replace' => count($replace)]);
+$tabs = ['week' => 'Week', 'day' => 'Day', 'month' => 'Month'] + ($isAA ? ['replace' => 'Needs replacement'] : []);
+echo tabsNav($tabs, $view, fn($k) => $qs(['view' => $k]), $isAA ? ['replace' => count($replace)] : []);
 
 if ($view === 'replace'):
 ?>

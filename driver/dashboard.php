@@ -16,8 +16,10 @@ $toReport = count($dt->listAssignedTasks($did, 'report'));
 $c = $dt->monthCounts($did);
 adminPageStart('Dashboard');
 echo dashHeader([['My Task', 'tasks.php', 'route', true], ['Schedule Change', 'schedule_change.php', 'calendar-xmark', false]], 'Driver · ' . date('l, j F Y'));
-if ($me['licence_expiry'] && $me['licence_expiry'] < date('Y-m-d', strtotime('+30 days'))) {
-    echo '<div class="alert alert-soft alert-warning mb-5"><i class="fas fa-id-card"></i><span>Your licence ' . ($me['licence_expiry'] < date('Y-m-d') ? 'expired' : 'expires') . ' on ' . h(fmtD($me['licence_expiry'])) . '. Please renew it and inform the Vehicle Section.</span></div>';
+foreach (Driver::licenceMap($me) as $cls => $exp) {
+    if ($exp < date('Y-m-d', strtotime('+30 days'))) {
+        echo '<div class="alert alert-soft alert-warning mb-5"><i class="fas fa-id-card"></i><span>Your ' . h($cls) . ' licence ' . ($exp < date('Y-m-d') ? 'expired' : 'expires') . ' on ' . h(fmtD($exp)) . '. Please renew it and inform the Vehicle Section.</span></div>';
+    }
 }
 echo '<div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">'
    . dashKpi('Tasks this month', $c['tasks'], 'route', 'primary', 'tasks.php')

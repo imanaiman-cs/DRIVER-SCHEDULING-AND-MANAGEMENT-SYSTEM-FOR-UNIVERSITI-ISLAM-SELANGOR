@@ -54,22 +54,23 @@ function hoaApproveAssignment(int $id): void
     global $ap;
     must($ap->decideAssignment(u('1109'), array_column(Task::findByRequest($id), 'task_id'), 'Approve'), "hoa approves #$id");
 }
-/** The Assistant picks the vehicle of each reservation and the best recommended drivers. */
+/** The Assistant picks the vehicle of each unit and the best recommended drivers. */
 function autoAssign(int $id, float $hours = 1, bool $sameDriver = true): void
 {
     global $as, $rs;
     $r = Request::findByID($id);
     $win = $as->taskWindows($r, $hours);
     $lic = licenceForVehicleType($r['vehicle_type']);
+    $free = (new VehicleController())->freeForRequest($r);
     $plan = []; $used = []; $usedVeh = [];
-    foreach (VehicleReservation::findByRequest($id) as $res) {
-        $rid = (int)$res['reservation_id'];
-        if ($res['is_vendor']) { $plan[$rid] = ['vendor_bus_id' => demoVendorBus(4400 + $rid)]; continue; }
-        foreach ((new VehicleController())->freeForReservation($res) as $v) { if (!isset($usedVeh[$v['vehicle_id']])) { $plan[$rid]['vehicle_id'] = (int)$v['vehicle_id']; $usedVeh[$v['vehicle_id']] = 1; break; } }
+    foreach ($as->requestUnits($r) as $u) {
+        $unitNo = (int)$u['unit'];
+        if ($u['is_vendor']) { $plan[$unitNo] = ['vendor_bus_id' => demoVendorBus(4400 + $id * 10 + $unitNo)]; continue; }
+        foreach ($free as $v) { if (!isset($usedVeh[$v['vehicle_id']])) { $plan[$unitNo]['vehicle_id'] = (int)$v['vehicle_id']; $usedVeh[$v['vehicle_id']] = 1; break; } }
         foreach (['Outbound' => 'outbound', 'Return' => 'return'] as $leg => $key) {
-            if ($key === 'return' && $sameDriver) { $plan[$rid]['return'] = $plan[$rid]['outbound']; continue; }
+            if ($key === 'return' && $sameDriver) { $plan[$unitNo]['return'] = $plan[$unitNo]['outbound']; continue; }
             foreach ($rs->recommendDrivers($lic, $win[$leg][0], $win[$leg][1], ['except_request' => $id])['ranked'] as $c) {
-                if (!isset($used[$key][$c['driver_id']])) { $plan[$rid][$key] = (int)$c['driver_id']; $used[$key][$c['driver_id']] = 1; break; }
+                if (!isset($used[$key][$c['driver_id']])) { $plan[$unitNo][$key] = (int)$c['driver_id']; $used[$key][$c['driver_id']] = 1; break; }
             }
         }
     }
@@ -87,13 +88,12 @@ function withHistoryUnlocked(callable $f): void
     $f();
     Database::execute("CREATE TRIGGER trg_history_no_update BEFORE UPDATE ON request_status_history FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'request_status_history is insert-only'");
 }
-/** Moves a request (and its reservations, tasks and history) back in time by $days days. */
+/** Moves a request (and its tasks and history) back in time by $days days. */
 function shiftBack(int $id, int $days): void
 {
     Database::execute('UPDATE request SET depart_datetime = DATE_SUB(depart_datetime, INTERVAL ? DAY), return_datetime = DATE_SUB(return_datetime, INTERVAL ? DAY),
                        date_submitted = DATE_SUB(date_submitted, INTERVAL ? DAY), hod_approved_date = DATE_SUB(hod_approved_date, INTERVAL ? DAY),
                        hoa_approved_date = DATE_SUB(hoa_approved_date, INTERVAL ? DAY) WHERE request_id = ?', [$days, $days, $days, $days, $days, $id]);
-    Database::execute('UPDATE vehicle_reservation SET start_datetime = DATE_SUB(start_datetime, INTERVAL ? DAY), end_datetime = DATE_SUB(end_datetime, INTERVAL ? DAY) WHERE request_id = ?', [$days, $days, $id]);
     Database::execute('UPDATE task SET start_datetime = DATE_SUB(start_datetime, INTERVAL ? DAY), end_datetime = DATE_SUB(end_datetime, INTERVAL ? DAY), approved_date = DATE_SUB(approved_date, INTERVAL ? DAY) WHERE request_id = ?', [$days, $days, $days, $id]);
     withHistoryUnlocked(fn() => Database::execute('UPDATE request_status_history SET changed_at = DATE_SUB(changed_at, INTERVAL ? DAY) WHERE request_id = ?', [$days, $id]));
     Database::execute('UPDATE notification SET date_sent = DATE_SUB(date_sent, INTERVAL ? DAY) WHERE link LIKE ?', [$days, '%id=' . $id]);
@@ -151,7 +151,7 @@ $r3 = submit('stf001', $trip(['depart_date' => d(9), 'depart_time' => '07:30', '
     'purpose' => 'Faculty students field trip (Bachelor of Education)', 'destination' => 'Muzium Negara', 'address' => 'Jalan Damansara, 50480 Kuala Lumpur', 'no_of_passengers' => 150]));
 headDecide($r3, true); autoAssign($r3, 2);   // Driver Assigned, waiting for the Head of Admin (with one vendor bus)
 
-$r4 = submit('stf002', $trip(['depart_date' => d(2), 'depart_time' => '09:30', 'return_date' => d(2), 'return_time' => '13:00', 'vehicle_type' => 'MPV',
+$r4 = submit('stf002', $trip(['depart_date' => d(1), 'depart_time' => '09:30', 'return_date' => d(1), 'return_time' => '13:00', 'vehicle_type' => 'MPV',
     'purpose' => 'Benchmarking visit to the Registrar of UNISEL', 'destination' => 'Universiti Selangor (UNISEL)', 'address' => 'Jalan Timur Tambahan, 45600 Bestari Jaya, Selangor', 'no_of_passengers' => 4]));
 headDecide($r4, true);   // waiting for driver assignment (Urgent)
 

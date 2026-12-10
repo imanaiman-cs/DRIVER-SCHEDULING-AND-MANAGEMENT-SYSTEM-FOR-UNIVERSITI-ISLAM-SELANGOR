@@ -16,9 +16,7 @@ return [
     // (2 passengers cannot ask for a van or a bus). Several vehicles share the passengers (100 -> 3 buses).
     // A type that is not listed (Lorry) has no rule. The Administrative Assistant and the Head of Admin may override with a reason.
     'PASSENGER_RANGES'    => ['Car' => [1, 4], 'MPV' => [3, 6], 'Van' => [7, 13], 'Bus' => [14, 44]],
-    'URGENT_HOURS'        => 48,       // a request departing within this many hours is Urgent
-    // Waiting locations shown on New Request (UC018). "Others" lets the staff type a place.
-    'WAITING_LOCATIONS'   => ['Parking Pengurusan', 'Bulatan', 'Susur Gajah', '1st Café'],
+    'URGENT_DAYS'         => 2,        // a request whose departure date is less than this many days after the submission date is Urgent
     // AssignmentController
     'TASK_DURATION_HOURS' => 1,        // default length of the outbound and the return task
     // TaskController: starter suggestions for the Locations / Waiting point of an internal task.

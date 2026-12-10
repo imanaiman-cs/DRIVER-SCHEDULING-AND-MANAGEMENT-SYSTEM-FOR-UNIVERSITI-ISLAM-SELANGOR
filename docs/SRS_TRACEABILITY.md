@@ -39,23 +39,23 @@ The system follows the final SRS (UC001–UC033) and the SDD (three layers, SDD_
 | 210 NotificationService | `app/domain/NotificationService.php` (+ `includes/mailer.php`, `includes/whatsapp.php`) |
 | 211 ScheduledJob | `app/domain/ScheduledJob.php`, run by `cron/run_jobs.php` and on page loads |
 | 301 Database | `app/data/Database.php` |
-| 302–314 | `User`, `Driver` (+ `driver_licence`), `Department`, `Vehicle`, `Request`, `VehicleReservation`, `RequestStatusHistory`, `Task`, `WelfareDuty`, `TaskReport`, `ScheduleChange`, `DriverReplacement`, `Notification` in `app/data/` |
+| 302–318 | `Department`, `User`, `Driver` (+ `driver_licence`), `Vehicle`, `Vendor`, `VendorBus`, `PickupLocation`, `FilterRule`, `Request`, `WelfareDuty`, `Task`, `TaskReport`, `TaskReportChange`, `ScheduleChange`, `DriverReplacement`, `Notification`, `RequestStatusHistory` in `app/data/` (`VehicleReservation` removed; availability computed by `Vehicle::unitsLeft`) |
 
 ## Use cases
 
 | Use case | Page(s) | Domain method(s) |
 |---|---|---|
-| UC001 Manage Staff and Driver Account | `admin/users.php` | `AccountController::listAccounts`, `confirmRole`, `deactivateAccount`, `activateAccount` |
-| UC001A Create Driver Account | `admin/add_driver.php` | `AccountController::createDriverAccount` |
-| UC001B–D View / Update / Deactivate | `admin/view_user.php`, `edit_user.php` | `getProfile`, `updateAccount`, `deactivateBlockers` |
-| UC002 Manage Vehicle | `admin/vehicles.php` and the vehicle pages | `VehicleController::addVehicle`, `updateVehicle`, `deactivateVehicle`, `moveBooking` |
-| UC003 Assign Request Task | `admin/assign_driver.php` | `AssignmentController::assignRequestTask`, `taskWindows`, `VehicleController::freeForReservation` |
+| UC001 Manage Staff and Driver Account (AA only) | `admin/users.php` | `AccountController::listAccounts`, `confirmRole`, `deactivateAccount`, `activateAccount` |
+| UC001A Create Driver Account (AA only) | `admin/add_driver.php` | `AccountController::createDriverAccount` |
+| UC001B–D View / Update / Deactivate (AA only) | `admin/view_user.php`, `edit_user.php` | `getProfile`, `updateAccount`, `deactivateBlockers` |
+| UC002 Manage Vehicle (AA only) | `admin/vehicles.php` and the vehicle pages | `VehicleController::addVehicle`, `updateVehicle`, `deactivateVehicle`, `moveBooking` |
+| UC003 Assign Request Task (AA only) | `admin/assign_driver.php` | `AssignmentController::assignRequestTask`, `requestUnits`, `taskWindows`, `VehicleController::freeForRequest` |
 | UC004 Manage Internal Task | `admin/internal_tasks.php` | `TaskController::addInternalTask`, `updateInternalTask`, `deleteInternalTask` |
-| UC005 Assign Internal Task | `admin/internal_tasks.php?assign=` | `AssignmentController::assignInternalTask` |
+| UC005 Assign Internal Task (AA only) | `admin/internal_tasks.php?assign=` | `AssignmentController::assignInternalTask` |
 | UC006 Manage Welfare Duty | `admin/welfare.php` | `TaskController::createWelfareWeek`, `updateWelfareDay`, `deleteWelfareDay`, `deleteWelfareWeek` |
-| UC007 Assign Welfare Duty Task | `admin/welfare.php` | `AssignmentController::assignWelfareDuty` |
-| UC008 Replace Driver | `admin/replace_driver.php`, `admin/schedule.php?view=replace` | `AssignmentController::replaceDriver`, `listWaiting('Replacement')` |
-| UC009 Recommend Driver | inside UC003/005/007/008 | `RecommendationService::recommendDrivers`, `calculateScore`, `unavailableReason` |
+| UC007 Assign Welfare Duty Task (AA only) | `admin/welfare.php` | `AssignmentController::assignWelfareDuty` |
+| UC008 Replace Driver (AA only) | `admin/replace_driver.php`, `admin/schedule.php?view=replace` | `AssignmentController::replaceDriver`, `listWaiting('Replacement')` |
+| UC009 Recommend Driver | inside UC003/005/007/008 | `RecommendationService::recommendDrivers`, `calculateScore`, `unavailableReason`, `RuleEngine`, `FactBuilder` |
 | UC010 View Driver Schedule | `admin/schedule.php`, `admin/task.php` | `ReportController::getSchedule` |
 | UC011 View Report / UC012 Export | `admin/reports.php` | `ReportController::generateReport`, `exportReport` |
 | UC013 Register Account | `register.php` | `AccountController::register` |
@@ -63,7 +63,7 @@ The system follows the final SRS (UC001–UC033) and the SDD (three layers, SDD_
 | UC015 Reset Password | `forgot_password.php` | `AccountController::resetPassword` |
 | UC016 Manage Profile | `profile.php` | `AccountController::updateProfile`, `changePassword` |
 | UC017 View Request | `staff/my_requests.php`, `staff/request.php`, `supervisor/approvals.php`, `admin/vehicle_requests.php`, `staff/approval_letter.php` | `RequestController::listRequests`, `getRequestDetails`, `isVisibleTo`, `getApprovalLetter` |
-| UC018 Submit Vehicle Request (every role) | `staff/request_vehicle.php` | `RequestController::checkAvailability`, `submitRequest` |
+| UC018 Submit Vehicle Request (every role) | `staff/request_vehicle.php` | `RequestController::checkAvailability`, `submitRequest`, `Vehicle::unitsLeft`, `Vehicle::lockActiveByType` |
 | UC019 Send Approval Email | on submit | `NotificationService::notify`, `retryFailedEmails` |
 | UC020 Send Approval Reminder Email | `cron/run_jobs.php` | `ScheduledJob::sendReminders` |
 | UC021 Cancel Vehicle Request | `staff/request.php` | `RequestController::cancelRequest` |
@@ -76,11 +76,11 @@ The system follows the final SRS (UC001–UC033) and the SDD (three layers, SDD_
 | UC028 Add Comment | the reason dialog on every Reject (`assets/js/ui.js`) | stored in `request_status_history.remark` and the `reject_reason` columns |
 | UC029 View Notification | `notifications.php`, bell in `includes/sidebar.php`, `ajax/notifications.php` | `NotificationService::listForUser`, `openNotification`, `markAllRead`, `countUnread` |
 | UC030 Delete Notification | `notifications.php`, `ajax/notifications.php` | `NotificationService::deleteNotification`, `deleteMany`, `deleteRead`, `deleteAll` |
-| UC031 View Staff Account | `admin/users.php`, `admin/view_user.php` | `AccountController::listAccounts`, `getProfile` |
-| UC032 Update Staff Role | `admin/edit_user.php`, `admin/view_user.php` (Deactivate/Activate) | `AccountController::updateAccount`, `deactivateAccount`, `activateAccount`, `deactivateBlockers` |
-| UC033 Approve/Reject Staff Role | `admin/users.php` (Pending tab) | `AccountController::confirmRole` |
+| UC031 View Staff Account (AA only) | `admin/users.php`, `admin/view_user.php` | `AccountController::listAccounts`, `getProfile` |
+| UC032 Update Staff Role (AA only) | `admin/edit_user.php`, `admin/view_user.php` (Deactivate/Activate) | `AccountController::updateAccount`, `deactivateAccount`, `activateAccount`, `deactivateBlockers` |
+| UC033 Approve/Reject Staff Role (AA only) | `admin/users.php` (Pending tab) | `AccountController::confirmRole` |
+| UC034 Manage Pickup Location (AA only) | `admin/pickup_locations.php` | `PickupLocationController::listAll`, `add`, `update`, `deactivate`, `activate` |
 
-## Data dictionary → tables (`dsms_db`, 15 tables)
+## Data dictionary → tables (`dsms_db`, 18 tables)
 
-`department` · `user` · `driver` · `driver_licence` · `vehicle` · `request` · `vehicle_reservation` · `welfare_duty` ·
-`task` · `task_report` · `task_report_change` · `schedule_change` · `driver_replacement` · `notification` · `request_status_history` (insert-only) · `task_report_change` (insert-only, edit history of a task report, UC024).
+`department` · `user` · `driver` · `driver_licence` · `vehicle` · `vendor` · `pickup_location` · `vendor_bus` · `filter_rule` · `request` · `welfare_duty` · `task` · `task_report` · `task_report_change` (insert-only) · `schedule_change` · `driver_replacement` · `notification` · `request_status_history` (insert-only).

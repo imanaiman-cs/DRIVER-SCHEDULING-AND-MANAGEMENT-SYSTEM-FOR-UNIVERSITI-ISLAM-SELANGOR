@@ -13,30 +13,48 @@ class Driver
     public const CATEGORIES = [self::CARPOOL, self::MANAGEMENT];
 
     private const SELECT = "SELECT dr.*, u.name, u.staff_id, u.phone_no, u.email, u.status,
-                                   (SELECT GROUP_CONCAT(l.licence_class ORDER BY FIELD(l.licence_class, 'D', 'GDL', 'PSV')) FROM driver_licence l WHERE l.driver_id = dr.driver_id) AS licence_classes
+                                   (SELECT GROUP_CONCAT(l.licence_class ORDER BY FIELD(l.licence_class, 'D', 'GDL', 'PSV')) FROM driver_licence l WHERE l.driver_id = dr.driver_id) AS licence_classes,
+                                   (SELECT GROUP_CONCAT(CONCAT(l.licence_class, ':', l.licence_expiry) ORDER BY FIELD(l.licence_class, 'D', 'GDL', 'PSV')) FROM driver_licence l WHERE l.driver_id = dr.driver_id) AS licence_expiries,
+                                   (SELECT MIN(l.licence_expiry) FROM driver_licence l WHERE l.driver_id = dr.driver_id) AS licence_expiry
                               FROM driver dr JOIN `user` u ON u.user_id = dr.driver_id";
 
-    /** Inserts the driver and licence rows. */
-    public static function create(int $userID, array $licenceClasses, string $licenceExpiry, string $joinDate, string $category = self::CARPOOL): bool
+    /** Parses a driver row's per-class licence expiries into ['D' => 'YYYY-MM-DD', ...]. */
+    public static function licenceMap(array $driver): array
     {
-        Database::execute('INSERT INTO driver (driver_id, licence_expiry, join_date, driver_category) VALUES (?, ?, ?, ?)', [$userID, $licenceExpiry, $joinDate, self::category($category)]);
-        self::saveLicences($userID, $licenceClasses);
+        $raw = $driver['licence_expiries'] ?? '';
+        if (is_array($raw)) { return $raw; }
+        $map = [];
+        foreach (array_filter(explode(',', (string)$raw)) as $part) {
+            [$cls, $exp] = array_pad(explode(':', $part, 2), 2, '');
+            $cls = trim($cls); $exp = trim($exp);
+            if ($cls !== '' && $exp !== '') { $map[$cls] = $exp; }
+        }
+        return $map;
+    }
+
+    /** Inserts the driver and licence rows ($licences = [class => expiryDate]). */
+    public static function create(int $userID, array $licences, string $joinDate, string $category = self::CARPOOL): bool
+    {
+        Database::execute('INSERT INTO driver (driver_id, join_date, driver_category) VALUES (?, ?, ?)', [$userID, $joinDate, self::category($category)]);
+        self::saveLicences($userID, $licences);
         return true;
     }
 
-    /** Saves changes to the licence details, the join date and the driver category. */
-    public static function update(int $driverID, array $licenceClasses, string $licenceExpiry, string $joinDate, string $category = self::CARPOOL): bool
+    /** Saves changes to the licence details, the join date and the driver category ($licences = [class => expiryDate]). */
+    public static function update(int $driverID, array $licences, string $joinDate, string $category = self::CARPOOL): bool
     {
-        Database::execute('UPDATE driver SET licence_expiry = ?, join_date = ?, driver_category = ? WHERE driver_id = ?', [$licenceExpiry, $joinDate, self::category($category), $driverID]);
-        self::saveLicences($driverID, $licenceClasses);
+        Database::execute('UPDATE driver SET join_date = ?, driver_category = ? WHERE driver_id = ?', [$joinDate, self::category($category), $driverID]);
+        self::saveLicences($driverID, $licences);
         return true;
     }
 
-    private static function saveLicences(int $driverID, array $classes): void
+    private static function saveLicences(int $driverID, array $licences): void
     {
         Database::execute('DELETE FROM driver_licence WHERE driver_id = ?', [$driverID]);
-        foreach (array_unique($classes) as $c) {
-            if (isset(self::LICENCE_CLASSES[$c])) { Database::execute('INSERT INTO driver_licence (driver_id, licence_class) VALUES (?, ?)', [$driverID, $c]); }
+        foreach ($licences as $c => $expiry) {
+            if (isset(self::LICENCE_CLASSES[$c])) {
+                Database::execute('INSERT INTO driver_licence (driver_id, licence_class, licence_expiry) VALUES (?, ?, ?)', [$driverID, $c, $expiry]);
+            }
         }
     }
 
@@ -51,6 +69,16 @@ class Driver
         return Database::query(self::SELECT . " WHERE u.status = 'Active' ORDER BY u.name");
     }
 
+    /** Active driver licence rows expiring within $days days (or already expired). */
+    public static function findExpiringLicences(int $days = 30): array
+    {
+        return Database::query("SELECT l.driver_id, u.name, l.licence_class, l.licence_expiry
+                                  FROM driver_licence l
+                                  JOIN `user` u ON u.user_id = l.driver_id
+                                 WHERE u.status = 'Active' AND l.licence_expiry < DATE_ADD(CURDATE(), INTERVAL ? DAY)
+                                 ORDER BY l.licence_expiry, u.name, FIELD(l.licence_class, 'D', 'GDL', 'PSV')", [$days]);
+    }
+
     /** The drivers for which every SQL condition holds (used by the RuleEngine; the conditions are fixed text, values are bound). */
     public static function findWhere(array $conditions, array $params = []): array
     {
@@ -63,11 +91,11 @@ class Driver
         return Database::query(self::SELECT . ' ORDER BY u.name');
     }
 
-    /** Does the driver hold the licence class, and is the licence still valid on $onDate? */
+    /** Does the driver hold the licence class, and is that class's licence still valid on $onDate? */
     public static function hasLicence(array $driver, string $licenceClass, ?string $onDate = null): bool
     {
-        $held = explode(',', (string)($driver['licence_classes'] ?? ''));
-        return in_array($licenceClass, $held, true) && $driver['licence_expiry'] >= ($onDate ?? date('Y-m-d'));
+        $map = self::licenceMap($driver);
+        return isset($map[$licenceClass]) && $map[$licenceClass] >= ($onDate ?? date('Y-m-d'));
     }
 
     /**

@@ -14,10 +14,12 @@ require_once '../includes/ui.php';
 requireAdmin();
 
 $me = currentUser();
+$isAA = $me['role'] === User::AA;
 $tc = new TaskController();
 $ac = new AssignmentController();
 $editId = (int)($_GET['edit'] ?? 0);
 $assignId = (int)($_GET['assign'] ?? 0);
+if ($assignId && !$isAA) { requireRoles([User::AA]); }
 $errors = []; $formError = null;
 $form = ['task_type' => 'Workshop', 'task_date' => date('Y-m-d', strtotime('+1 day')), 'start_time' => '09:00', 'end_time' => '10:00', 'description' => '', 'locations' => '', 'waiting_point' => '', 'internal_officer_name' => '', 'internal_officer_phone' => '', 'vehicle_id' => 0];
 
@@ -26,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int)($_POST['task_id'] ?? 0);
     if ($act === 'delete') { redirectWithResult($tc->deleteInternalTask($id), 'internal_tasks.php'); }
     if ($act === 'assign') {
+        if (!$isAA) { requireRoles([User::AA]); }
         $res = $ac->assignInternalTask($me, $id, (int)($_POST['driver_id'] ?? 0));
         redirectWithResult($res, $res['ok'] ? 'internal_tasks.php' : 'internal_tasks.php?assign=' . $id);
     }
@@ -160,7 +163,7 @@ if ($editId && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     if (!$et || $et['task_source'] !== Task::INTERNAL || in_array($et['status'], [Task::COMPLETED, Task::CANCELLED], true)) { setFlash('warning', 'This task can no longer be updated.'); header('Location: internal_tasks.php'); exit(); }
     $form = ['task_type' => $et['task_type'], 'task_date' => substr($et['start_datetime'], 0, 10), 'start_time' => substr($et['start_datetime'], 11, 5), 'end_time' => substr($et['end_datetime'], 11, 5), 'description' => $et['description'], 'locations' => (string)($et['locations'] ?? ''), 'waiting_point' => (string)($et['waiting_point'] ?? ''), 'internal_officer_name' => (string)($et['internal_officer_name'] ?? ''), 'internal_officer_phone' => (string)($et['internal_officer_phone'] ?? ''), 'vehicle_id' => $et['vehicle_id']];
 }
-$vehicles = (new VehicleController())->listVehicles(['status' => Vehicle::ACTIVE, 'ownership' => 'uis']);
+$vehicles = (new VehicleController())->listVehicles(['status' => Vehicle::ACTIVE]);
 $places = $tc->getPlaceSuggestions();
 $fDate = isValidDate((string)($_GET['date'] ?? '')) ? $_GET['date'] : '';
 $fType = in_array($_GET['type'] ?? '', Task::INTERNAL_TYPES, true) ? $_GET['type'] : '';
@@ -177,7 +180,7 @@ pageHeader(
 );
 if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class="fas fa-circle-exclamation"></i><span>' . h($formError) . '</span></div>'; }
 
-if ($assignId && ($at = $tc->getTask($assignId)) && $at['task_source'] === Task::INTERNAL && in_array($at['status'], [Task::WAITING, Task::REJECTED], true)):
+if ($isAA && $assignId && ($at = $tc->getTask($assignId)) && $at['task_source'] === Task::INTERNAL && in_array($at['status'], [Task::WAITING, Task::REJECTED], true)):
     $rec = (new RecommendationService())->recommendDrivers($at['licence_required'], $at['start_datetime'], $at['end_datetime'], ['except_task' => [$assignId]]);
     cardStart('Assign Driver: ' . $at['task_type'] . ', ' . fmtPeriod($at['start_datetime'], $at['end_datetime']) . ', ' . $at['plate_no'], 'user-plus', 'border-primary');
     if ($at['reject_reason']) { echo '<div class="alert alert-soft alert-warning mb-3 text-sm"><i class="fas fa-rotate-left"></i><span>Returned by the Head of Admin: ' . h($at['reject_reason']) . '</span></div>'; }
@@ -208,10 +211,10 @@ endif;
     <td><?= taskStatusBadge($t['status']) ?><?php if ($t['status'] === Task::REJECTED && $t['reject_reason']): ?><div class="text-xs text-error">Returned: <?= h($t['reject_reason']) ?></div><?php endif; ?><div class="max-w-56 truncate text-xs text-base-content/60" title="<?= h($t['description']) ?>"><?= h($t['description']) ?></div></td>
     <td class="text-end whitespace-nowrap">
         <a class="btn btn-sm btn-ghost" href="task.php?id=<?= $tid ?>">View</a>
-        <?php if (in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && strtotime($t['start_datetime']) > time()): ?><a class="btn btn-sm btn-primary" href="?assign=<?= $tid ?>" data-assign-modal="<?= $tid ?>"><i class="fas fa-user-plus"></i>Assign Driver</a><?php endif; ?>
+        <?php if ($isAA && in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && strtotime($t['start_datetime']) > time()): ?><a class="btn btn-sm btn-primary" href="?assign=<?= $tid ?>" data-assign-modal="<?= $tid ?>"><i class="fas fa-user-plus"></i>Assign Driver</a><?php endif; ?>
         <?php if ($open): ?><a class="btn btn-sm btn-outline" href="?edit=<?= $tid ?>" aria-label="Edit"><i class="fas fa-pen"></i></a>
         <form method="post" class="inline"><input type="hidden" name="action" value="delete"><input type="hidden" name="task_id" value="<?= $tid ?>">
-            <button class="btn btn-sm btn-outline btn-error" type="submit" aria-label="Delete" data-confirm="<?= h($t['task_type'] . ', ' . fmtPeriod($t['start_datetime'], $t['end_datetime'])) ?>. The vehicle reservation is released<?= $t['driver_id'] ? ' and the driver is notified' : '' ?>." data-confirm-title="Delete this task?" data-confirm-button="Confirm" data-confirm-tone="danger"><i class="fas fa-trash"></i></button></form><?php endif; ?>
+            <button class="btn btn-sm btn-outline btn-error" type="submit" aria-label="Delete" data-confirm="<?= h($t['task_type'] . ', ' . fmtPeriod($t['start_datetime'], $t['end_datetime'])) ?>. The vehicle is freed<?= $t['driver_id'] ? ' and the driver is notified' : '' ?>." data-confirm-title="Delete this task?" data-confirm-button="Confirm" data-confirm-tone="danger"><i class="fas fa-trash"></i></button></form><?php endif; ?>
     </td>
 </tr>
 <?php endforeach; ?>
@@ -275,8 +278,10 @@ endif;
     </form>
 </aside>
 
+<?php if ($isAA): ?>
 <div class="ad-backdrop" id="adBackdrop" aria-hidden="true"></div>
 <aside class="ad-drawer" id="adDrawer" role="dialog" aria-modal="true" aria-label="Assign Driver" aria-hidden="true"></aside>
+<?php endif; ?>
 
 <script>
 /* Locations: suggestions from earlier internal tasks (TaskController::getPlaceSuggestions) */
@@ -385,6 +390,7 @@ endif;
     var bd = document.getElementById('adBackdrop');
     var dr = document.getElementById('adDrawer');
     function closeDrawer() {
+        if (!bd || !dr) { return; }
         bd.classList.remove('is-open');
         dr.classList.remove('is-open');
         dr.setAttribute('aria-hidden', 'true');
@@ -392,6 +398,7 @@ endif;
     }
     var t = window.uisT || function (s) { return s; };
     async function loadDrawer(url) {
+        if (!bd || !dr) { return; }
         bd.classList.add('is-open');
         dr.classList.add('is-open');
         dr.setAttribute('aria-hidden', 'false');
@@ -419,10 +426,10 @@ endif;
             loadDrawer('internal_tasks.php?assign=' + encodeURIComponent(a.dataset.assignModal) + '&drawer=1');
         });
     });
-    bd.addEventListener('click', closeDrawer);
+    if (bd) { bd.addEventListener('click', closeDrawer); }
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
-            if (dr.classList.contains('is-open')) { closeDrawer(); }
+            if (dr && dr.classList.contains('is-open')) { closeDrawer(); }
             if (tm && tm.classList.contains('is-open')) { closeTaskModal(); }
         }
     });

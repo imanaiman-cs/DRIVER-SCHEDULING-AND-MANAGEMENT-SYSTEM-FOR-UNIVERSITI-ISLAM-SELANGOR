@@ -39,12 +39,6 @@ class AssignmentController
                 'Return'   => [date('Y-m-d H:i:s', $ret), date('Y-m-d H:i:s', $ret + $len)]];
     }
 
-    /** A request from top management (the department has no parent) may use a Management driver (Select Management Driver). */
-    public function isTopManagementRequest(array $r): bool
-    {
-        return empty($r['parent_department_id']);
-    }
-
     /** One uploaded file of a field named like grant_copy[<reservationID>] as a plain $_FILES entry, or null. */
     private function nestedFile(array $files, string $field, int $key): ?array
     {
@@ -92,10 +86,44 @@ class AssignmentController
     }
 
     /**
+     * The units of a request (1..quantity): whether each unit must be a vendor bus (Bus units above unitsLeft
+     * considering earlier requests FCFS), and any vehicle previously assigned to it.
+     */
+    public function requestUnits(array $r): array
+    {
+        if ($r['driver_option'] === Request::PAY_AND_CLAIM) { return []; }
+        $rid = (int)$r['request_id'];
+        $qty = max(1, (int)$r['quantity']);
+        $start = $r['depart_datetime'];
+        $end = $this->requests->reservationEnd($r['return_datetime']);
+        $uisLeft = Vehicle::unitsLeft($r['vehicle_type'], $start, $end, 0, 0, $rid);
+        $uisSlots = $r['vehicle_type'] === 'Bus' ? min($qty, $uisLeft) : $qty;
+        $assignedVehicles = [];
+        foreach (Task::findByRequest($rid) as $t) {
+            if ($t['vehicle_id'] && !in_array((int)$t['vehicle_id'], $assignedVehicles, true)) {
+                $assignedVehicles[] = (int)$t['vehicle_id'];
+            }
+        }
+        $units = [];
+        for ($i = 1; $i <= $qty; $i++) {
+            $isVendor = $r['vehicle_type'] === 'Bus' && $i > $uisSlots;
+            $units[] = [
+                'unit' => $i,
+                'vehicle_type' => $r['vehicle_type'],
+                'start_datetime' => $start,
+                'end_datetime' => $end,
+                'is_vendor' => $isVendor ? 1 : 0,
+                'vehicle_id' => $isVendor ? null : ($assignedVehicles[$i - 1] ?? null),
+            ];
+        }
+        return $units;
+    }
+
+    /**
      * Creates the outbound and return tasks with the chosen vehicles and drivers (SDD 5.16.2.1).
-     * $assignments = [reservationID => ['vehicle_id', 'outbound', 'return', 'use_vendor', vendor bus fields (see prepareVendorBus)], ...]
+     * $assignments = [unitNo => ['vehicle_id', 'outbound', 'return', 'use_vendor', vendor bus fields (see prepareVendorBus)], ...]
      * $hours: task length (1 hour by default; longer for a long-distance trip). $distance: corrected distance of a Personal request.
-     * $files: $_FILES (grant_copy, permit_copy, licence_copy of each vendor bus, keyed by reservation ID).
+     * $files: $_FILES (grant_copy, permit_copy, licence_copy of each vendor bus, keyed by unit number 1..quantity).
      */
     public function assignRequestTask(array $user, int $requestID, array $assignments, float $hours, ?float $distance = null, array $files = []): array
     {
@@ -128,19 +156,19 @@ class AssignmentController
             }
             $win = $this->taskWindows($r, $hours);
             $used = []; $plan = [];
-            foreach (VehicleReservation::findByRequest($requestID) as $res) {
-                if ($res['status'] !== VehicleReservation::ACTIVE) { continue; }
-                $a = $assignments[(int)$res['reservation_id']] ?? [];
+            foreach ($this->requestUnits($r) as $u) {
+                $unitNo = (int)$u['unit'];
+                $a = $assignments[$unitNo] ?? [];
                 // Vendor Bus: a unit the system could not cover with a UIS bus, or a bus unit the Administrative Assistant chooses to hire
-                if ($res['is_vendor'] || ($res['vehicle_type'] === 'Bus' && !empty($a['use_vendor']))) {
-                    [$vbID, $err] = $this->prepareVendorBus($a, $files, (int)$res['reservation_id'], $saved);
+                if ($u['is_vendor'] || ($u['vehicle_type'] === 'Bus' && !empty($a['use_vendor']))) {
+                    [$vbID, $err] = $this->prepareVendorBus($a, $files, $unitNo, $saved);
                     if ($err) { Database::rollback(); return wfFail($err); }
-                    $plan[] = ['vendor', $res, $vbID];
+                    $plan[] = ['vendor', $u, $vbID];
                     continue;
                 }
                 $vid = (int)($a['vehicle_id'] ?? 0);
-                $free = array_map('intval', array_column(Vehicle::findFree($res['vehicle_type'], $res['start_datetime'], $res['end_datetime'], (int)$res['reservation_id']), 'vehicle_id'));
-                if (!$vid || !in_array($vid, $free, true)) { Database::rollback(); return wfFail('Select a free ' . $res['vehicle_type'] . ' for each reserved unit.'); }
+                $free = array_map('intval', array_column(Vehicle::findFree($u['vehicle_type'], $u['start_datetime'], $u['end_datetime'], $requestID), 'vehicle_id'));
+                if (!$vid || !in_array($vid, $free, true)) { Database::rollback(); return wfFail('Select a free ' . $u['vehicle_type'] . ' for each requested unit.'); }
                 if (in_array($vid, array_column($plan, 4), true)) { Database::rollback(); return wfFail('The same vehicle is selected twice.'); }
                 $vehicle = Vehicle::findByID($vid);
                 $drivers = [];
@@ -148,7 +176,7 @@ class AssignmentController
                     $did = (int)($a[strtolower($leg)] ?? 0);
                     if ($did <= 0) { Database::rollback(); return wfFail("Select a driver for the " . strtolower($leg) . " trip of {$vehicle['plate_no']}."); }
                     [$s, $e] = $win[$leg];
-                    if ($why = $this->recommender->driverUnavailableReason($did, $vehicle['licence_required'], $s, $e, [], $requestID, $this->isTopManagementRequest($r))) {
+                    if ($why = $this->recommender->driverUnavailableReason($did, $vehicle['licence_required'], $s, $e, [], $requestID, true)) {
                         Database::rollback(); return wfFail(Driver::findByID($did)['name'] . ' cannot take the ' . strtolower($leg) . " trip of {$vehicle['plate_no']}: $why.");
                     }
                     foreach ($used[$did] ?? [] as [$us, $ue]) {
@@ -157,13 +185,12 @@ class AssignmentController
                     $used[$did][] = [$s, $e];
                     $drivers[$leg] = $did;
                 }
-                $plan[] = ['vehicle', $res, $drivers, $vehicle, $vid];
+                $plan[] = ['vehicle', $u, $drivers, $vehicle, $vid];
             }
             foreach (Task::findByRequest($requestID) as $old) { Task::updateStatus((int)$old['task_id'], Task::CANCELLED); }
             foreach ($plan as $p) {
-                if ($p[0] === 'vendor') { $this->recordVendorBus($requestID, (int)$p[1]['reservation_id'], (int)$p[2], $win, $uid); continue; }
-                [, $res, $drivers, , $vid] = $p;
-                VehicleReservation::setVehicle((int)$res['reservation_id'], $vid);
+                if ($p[0] === 'vendor') { $this->recordVendorBus($requestID, (int)$p[1]['unit'], (int)$p[2], $win, $uid); continue; }
+                [, $u, $drivers, , $vid] = $p;
                 foreach (['Outbound', 'Return'] as $leg) {
                     $tid = Task::create(['task_source' => Task::REQUEST, 'trip_type' => $leg, 'request_id' => $requestID, 'vehicle_id' => $vid,
                                          'start_datetime' => $win[$leg][0], 'end_datetime' => $win[$leg][1], 'status' => Task::WAITING]);
@@ -182,13 +209,12 @@ class AssignmentController
     }
 
     /** Records a vendor bus for a unit: an outbound and a return task with vendor_bus_id, and no UIS vehicle or driver. */
-    public function recordVendorBus(int $requestID, int $reservationID, int $vendorBusID, array $win, int $userID): bool
+    public function recordVendorBus(int $requestID, int $unitNo, int $vendorBusID, array $win, int $userID): bool
     {
-        VehicleReservation::markVendor($reservationID);
         foreach (['Outbound', 'Return'] as $leg) {
             Task::create(['task_source' => Task::REQUEST, 'trip_type' => $leg, 'request_id' => $requestID, 'vendor_bus_id' => $vendorBusID,
                           'start_datetime' => $win[$leg][0], 'end_datetime' => $win[$leg][1],
-                          'description' => 'Vendor bus (reservation #' . $reservationID . ')', 'status' => Task::DRIVER_ASSIGNED, 'assigned_by' => $userID]);
+                          'description' => 'Vendor bus (unit #' . $unitNo . ')', 'status' => Task::DRIVER_ASSIGNED, 'assigned_by' => $userID]);
         }
         return true;
     }

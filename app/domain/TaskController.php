@@ -46,15 +46,13 @@ class TaskController
         return Task::findInternal($filter);
     }
 
-    /** Is this vehicle free for [start, end) (not held by a reservation or another task, and a unit of its type left)? */
+    /** Is this vehicle free for [start, end) (not held by another task, and a unit of its type left)? */
     private function vehicleFree(array $v, string $start, string $end, int $exceptTaskID = 0): bool
     {
         $free = in_array((int)$v['vehicle_id'], array_map('intval', array_column(Vehicle::findFree($v['type'], $start, $end, 0, $exceptTaskID), 'vehicle_id')), true);
         if (!$free) { return false; }
-        // a unit must also be left for the reservations of the type that have no vehicle yet
-        $own = $exceptTaskID ? Task::findByID($exceptTaskID) : null;
-        $ownCounts = $own && (int)$own['vehicle_id'] && Vehicle::findByID((int)$own['vehicle_id'])['type'] === $v['type'] && $own['start_datetime'] < $end && $own['end_datetime'] > $start;
-        return VehicleReservation::countUnitsLeft($v['type'], $start, $end) + ($ownCounts ? 1 : 0) >= 1;
+        // a unit must also be left for the active requests of the type that have no vehicle assigned yet
+        return Vehicle::unitsLeft($v['type'], $start, $end, 0, $exceptTaskID) >= 1;
     }
 
     /** Checks the form of an internal task. Returns [errors, values]. */
@@ -144,7 +142,7 @@ class TaskController
         if ($t['driver_id'] && in_array($t['status'], [Task::DRIVER_ASSIGNED, Task::APPROVED], true)) {
             $this->notifier->notify([(int)$t['driver_id']], 'Your internal task was deleted: ' . $t['task_type'] . ', ' . fmtPeriod($t['start_datetime'], $t['end_datetime']) . '.', 'driver/tasks.php');
         }
-        return wfOk('The task was deleted and the vehicle reservation was released.');
+        return wfOk('The task was deleted.');
     }
 
     // ---------------------------------------------------------------- UC006 Manage Welfare Duty
@@ -262,7 +260,7 @@ class TaskController
         if ($t['driver_id'] && in_array($t['status'], [Task::DRIVER_ASSIGNED, Task::APPROVED], true)) {
             $this->notifier->notify([(int)$t['driver_id']], 'Your welfare duty on ' . fmtD($t['start_datetime']) . ' was deleted.', 'driver/tasks.php');
         }
-        return wfOk('The welfare duty was deleted and the vehicle reservation was released.');
+        return wfOk('The welfare duty was deleted.');
     }
 
     /** Deletes a week that has not started. */
