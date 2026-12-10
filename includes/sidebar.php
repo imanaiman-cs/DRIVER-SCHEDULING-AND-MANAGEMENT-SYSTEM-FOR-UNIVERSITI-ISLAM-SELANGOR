@@ -190,10 +190,16 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
         <div class="hidden text-xs text-base-content/65 sm:block"><?php echo date('l, j F Y'); ?></div>
     </nav>
 
+    <button type="button" id="cmdOpenBtn" class="uis-cmd-trigger hidden md:inline-flex" aria-label="Quick navigation search (Ctrl+K)" title="Quick jump (Ctrl+K / ⌘K)">
+        <i class="fas fa-magnifying-glass text-xs opacity-70" aria-hidden="true"></i>
+        <span class="pe-3">Quick jump&hellip;</span>
+        <kbd class="uis-cmd-kbd" id="cmdKbdHint">⌘K</kbd>
+    </button>
+
     <?php echo uisLangSwitch('hidden sm:flex'); ?>
     <?php echo uisThemeSwitch(); ?>
 
-    <span id="dhClock" class="hidden rounded-md border border-base-300 px-3 py-1.5 text-sm font-medium tabular-nums 2xl:inline"></span>
+    <span id="dhClock" class="hidden rounded-full border border-base-300 bg-base-100 px-3.5 py-1.5 text-xs font-semibold tabular-nums 2xl:inline"></span>
 
     <!-- Notifications -->
     <div class="dropdown dropdown-end">
@@ -326,17 +332,17 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
 
     <!-- Account -->
     <div class="dropdown dropdown-end">
-        <div tabindex="0" role="button" class="flex cursor-pointer items-center gap-2.5 rounded-md py-1 ps-1 pe-2 hover:bg-base-200" aria-label="Account menu">
+        <div tabindex="0" role="button" class="flex cursor-pointer items-center gap-2.5 rounded-full py-1 ps-1 pe-3 transition-colors hover:bg-base-200" aria-label="Account menu">
             <?php $_nav_user = currentUser(); $_nav_photo = userPhotoUrl($_nav_user['photo'] ?? null, $_nav_user['staff_id'] ?? null); ?>
             <?php if ($_nav_photo): ?>
-                <img src="<?php echo htmlspecialchars($_nav_photo); ?>" alt="" class="size-11 rounded-full object-cover object-center ring-2 ring-primary/25">
+                <img src="<?php echo htmlspecialchars($_nav_photo); ?>" alt="" class="size-10 rounded-full object-cover object-center ring-2 ring-primary/25">
             <?php else: ?>
-                <span class="grid size-11 place-items-center rounded-full bg-[#fbf1d6] text-sm font-bold text-[#7a5800]"><?php echo htmlspecialchars($initials); ?></span>
+                <span class="grid size-10 place-items-center rounded-full bg-[#fbf1d6] text-xs font-bold text-[#7a5800]"><?php echo htmlspecialchars($initials); ?></span>
             <?php endif; ?>
             <span class="hidden flex-col md:flex"><span class="uis-user-name max-w-44 truncate"><?php echo htmlspecialchars($full_name); ?></span><span class="uis-user-role"><?php echo htmlspecialchars($role_label); ?></span></span>
             <i class="fas fa-chevron-down hidden text-[0.65rem] text-base-content/60 md:inline" aria-hidden="true"></i>
         </div>
-        <ul tabindex="0" class="menu dropdown-content z-50 mt-2 w-64 rounded-lg border border-base-300 bg-base-100 p-2 shadow-lg">
+        <ul tabindex="0" class="menu dropdown-content z-50 mt-2 w-64 rounded-2xl border border-base-300 bg-base-100 p-2 shadow-xl">
             <li class="menu-title normal-case">
                 <span class="block truncate font-semibold text-base-content"><?php echo htmlspecialchars($full_name); ?></span>
                 <span class="block text-xs font-normal"><?php echo htmlspecialchars($role_label); ?></span>
@@ -443,5 +449,109 @@ setInterval(function () {
     function tick() { el.textContent = new Date().toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' }).toUpperCase(); }
     tick();
     setInterval(tick, 15000);
+})();
+
+/* Curated Quick Jump Command Palette (Ctrl+K / ⌘K) */
+(function () {
+    var btn = document.getElementById('cmdOpenBtn');
+    var hint = document.getElementById('cmdKbdHint');
+    if (hint && !/Mac|iPhone|iPad/i.test(navigator.platform || '')) { hint.textContent = 'Ctrl K'; }
+    var items = <?php
+        $_cmd_items = [];
+        foreach ($_menu as $_sec => $_list) {
+            foreach ($_list as [$_p, $_u, $_ic, $_lb]) {
+                $_cmd_items[] = ['label' => $_lb, 'section' => $_sec, 'icon' => $_ic, 'url' => SITE_URL . '/' . $_u];
+            }
+        }
+        $_cmd_items[] = ['label' => 'Notifications', 'section' => 'Account', 'icon' => 'bell', 'url' => SITE_URL . '/notifications.php'];
+        $_cmd_items[] = ['label' => 'My Profile', 'section' => 'Account', 'icon' => 'user', 'url' => SITE_URL . '/profile.php'];
+        $_cmd_items[] = ['label' => 'Help & Guide', 'section' => 'Support', 'icon' => 'circle-question', 'url' => SITE_URL . '/help.php'];
+        echo json_encode($_cmd_items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
+    ?>;
+    var dlg = null, input = null, list = null, idx = 0, filtered = [];
+    function ensureDialog() {
+        if (dlg) { return dlg; }
+        dlg = document.createElement('dialog');
+        dlg.className = 'modal';
+        dlg.setAttribute('aria-label', 'Quick navigation');
+        dlg.innerHTML = '<div class="modal-box uis-cmd-box max-w-lg">'
+            + '<div class="flex items-center gap-3 border-b border-base-300 px-5 py-3.5">'
+            + '<i class="fas fa-magnifying-glass text-sm text-base-content/50" aria-hidden="true"></i>'
+            + '<input type="search" id="cmdSearchInput" class="w-full bg-transparent text-sm outline-none placeholder:text-base-content/45" placeholder="Jump to page or action…" autocomplete="off">'
+            + '<kbd class="uis-cmd-kbd">ESC</kbd></div>'
+            + '<div id="cmdResults" class="max-h-80 overflow-y-auto p-2.5"></div>'
+            + '</div><form method="dialog" class="modal-backdrop"><button>Close</button></form>';
+        document.body.appendChild(dlg);
+        input = dlg.querySelector('#cmdSearchInput');
+        list = dlg.querySelector('#cmdResults');
+        input.addEventListener('input', function () { idx = 0; render(input.value); });
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown') { e.preventDefault(); idx = Math.min(filtered.length - 1, idx + 1); highlight(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); idx = Math.max(0, idx - 1); highlight(); }
+            else if (e.key === 'Enter' && filtered[idx]) { e.preventDefault(); go(filtered[idx]); }
+        });
+        return dlg;
+    }
+    function go(item) {
+        dlg.close();
+        if (item.action === 'theme') {
+            var t = document.querySelector('[data-theme-toggle]');
+            if (t) { t.click(); }
+            return;
+        }
+        window.location.href = item.url;
+    }
+    function highlight() {
+        list.querySelectorAll('.uis-cmd-item').forEach(function (el, i) {
+            el.classList.toggle('is-selected', i === idx);
+            if (i === idx) { el.scrollIntoView({ block: 'nearest' }); }
+        });
+    }
+    function render(q) {
+        var tr = window.uisT || function (s) { return s; };
+        var needle = (q || '').trim().toLowerCase();
+        var all = items.concat([{ label: 'Switch Light / Dark Mode', section: 'Appearance', icon: 'circle-half-stroke', action: 'theme' }]);
+        filtered = all.filter(function (it) {
+            if (!needle) { return true; }
+            return (it.label + ' ' + tr(it.label) + ' ' + it.section).toLowerCase().indexOf(needle) !== -1;
+        });
+        list.innerHTML = '';
+        if (!filtered.length) {
+            list.innerHTML = '<div class="py-8 text-center text-sm text-base-content/55">' + tr('No matching page found.') + '</div>';
+            return;
+        }
+        filtered.forEach(function (it, i) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'uis-cmd-item' + (i === idx ? ' is-selected' : '');
+            var ic = document.createElement('i');
+            ic.className = 'fas fa-' + it.icon + ' w-4 text-center opacity-75';
+            ic.setAttribute('aria-hidden', 'true');
+            var lb = document.createElement('span');
+            lb.textContent = tr(it.label);
+            var sc = document.createElement('span');
+            sc.className = 'cmd-sec';
+            sc.textContent = tr(it.section);
+            b.appendChild(ic); b.appendChild(lb); b.appendChild(sc);
+            b.addEventListener('click', function () { go(it); });
+            b.addEventListener('mouseenter', function () { idx = i; highlight(); });
+            list.appendChild(b);
+        });
+    }
+    function openCmd() {
+        ensureDialog();
+        idx = 0;
+        input.value = '';
+        render('');
+        dlg.showModal();
+        setTimeout(function () { input.focus(); }, 20);
+    }
+    if (btn) { btn.addEventListener('click', openCmd); }
+    document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            if (dlg && dlg.open) { dlg.close(); } else { openCmd(); }
+        }
+    });
 })();
 </script>
