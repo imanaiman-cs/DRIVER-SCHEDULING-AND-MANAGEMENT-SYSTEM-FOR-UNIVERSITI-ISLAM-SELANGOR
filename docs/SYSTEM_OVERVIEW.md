@@ -12,22 +12,21 @@ DSMS manages official, unofficial, and personal vehicle requests, fleet availabi
 | **Domain Layer** | `app/domain/` | Business rules, workflows, validation, rule-based driver recommendation, notifications, and scheduled jobs. |
 | **Data Access Layer** | `app/data/` | PDO wrapper (`Database`) plus one model class per table (all prepared statements). |
 
-### Domain Layer Classes (`app/domain/`)
+### Domain Layer Classes (`app/domain/`, `SDD_CLASS_201–215`)
 - `AccountController` — authentication, lockouts, UIS email verification, registration (UC013–UC016), staff/driver account CRUD, per-class driver licence validation, HoD role confirmation, deactivation guards (UC001, UC031–UC033).
-- `VehicleController` — vehicle CRUD, mileage/fuel/status updates, booking inspection & reassignment before maintenance/deactivation, `freeForRequest()` (UC002).
-- `PickupLocationController` — active pickup location management (UC034, AA only).
+- `VehicleController` — vehicle CRUD, mileage/fuel/status updates, booking inspection & reassignment before maintenance/deactivation, `freeForRequest()` (UC002), and active pickup location management (`listLocations`, `addLocation`, `updateLocation`, `deactivateLocation`, UC034, AA only).
 - `RequestController` — availability check (`Vehicle::unitsLeft`), passenger range validation & admin override, date-based urgency, automatic outstation calculation, transactional FCFS submission (`Vehicle::lockActiveByType`), request listing/filtering, cancellation, approval letters (UC017, UC018, UC021).
 - `ApprovalController` — HoD & HoA request approval/rejection, driver assignment approval/rejection, driver replacement approval/rejection, schedule change approval/rejection (UC025–UC028).
 - `AssignmentController` — waiting queues (Urgent first, then FCFS), `requestUnits()`, vehicle & driver assignment for requests/internal tasks/welfare duty, vendor bus recording with grant/permit/licence uploads, Select Management Driver on any request, driver replacement (UC003, UC005, UC007, UC008).
 - `RecommendationService` + `RuleEngine` + `FactBuilder` — two-stage driver recommendation (UC009).
-- `TaskController` — internal task CRUD (Workshop, Refuelling, Test Drive, Operations, Other) and weekly welfare duty schedule CRUD (UC004, UC006).
+- `TaskController` — internal task CRUD (Workshop, Refuelling, Test Drive, Operations, Other) and weekly welfare duty schedule CRUD (UC004, UC006, AA only).
 - `DriverTaskController` — driver's assigned tasks, same-day-editable task reports with edit history, and schedule change requests (UC022–UC024).
 - `ReportController` — driver schedule calendar (`getSchedule`) and monthly reports (Driver Workload, Driver Replacement, Vehicle Usage) with print, PDF, and Excel exports (UC010–UC012).
 - `NotificationService` + `EmailTemplate` + `DriverMessage` — in-app notifications (UC029–UC030), HTML email for staff/HoD/AA/HoA (UC019), and WhatsApp (OpenWA) messages in Malay for drivers.
 - `ScheduledJob` — hourly cron (`cron/run_jobs.php`, plus throttled 5-minute web execution): 24 h approval reminders (UC020), request lapsing, trip completion, and failed email retries.
 
-### Data Access Layer Classes (`app/data/`)
-`Database`, `Department`, `User`, `Driver` (+ `driver_licence`), `Vehicle`, `Vendor`, `VendorBus`, `PickupLocation`, `FilterRule`, `Request`, `WelfareDuty`, `Task`, `TaskReport`, `TaskReportChange`, `ScheduleChange`, `DriverReplacement`, `Notification`, `RequestStatusHistory`.
+### Data Access Layer Classes (`app/data/`, `SDD_CLASS_301–318`)
+`Database`, `User`, `Driver` (+ `driver_licence`), `Department`, `Vehicle`, `Request`, `RequestStatusHistory`, `Task`, `WelfareDuty`, `TaskReport`, `ScheduleChange`, `DriverReplacement`, `Notification`, `TaskReportChange`, `Vendor`, `PickupLocation`, `VendorBus`, `FilterRule`.
 
 > Note: `VehicleReservation` and the `vehicle_reservation` table have been removed. Fleet availability and first-submitted, first-served holds are computed directly from `vehicle`, `request`, and `task` via `Vehicle::unitsLeft()`.
 
@@ -38,8 +37,8 @@ DSMS manages official, unofficial, and personal vehicle requests, fleet availabi
 | **Staff** | Register (UC013–UC014), Reset Password (UC015), Profile (UC016), Submit/View/Cancel Request (UC017, UC018, UC021), Notifications (UC029–UC030). |
 | **Head of Department (HoD)** | Everything Staff does + Approve/Reject/Cancel Department Requests (UC025, UC028) for own department and heads of child departments. One HoD per department (confirmed by AA). |
 | **Driver** | Everything Staff does (plus Self Drive Lorry if holding a valid GDL licence) + View Assigned Tasks (UC023), Task Report (UC024), Request Schedule Change (UC022). |
-| **Administrative Assistant (AA)** | Submit/View/Cancel own requests (routed to HoA as head of BPI) + **AA-only:** Manage Staff & Driver Accounts (UC001, UC031–UC033), Manage Vehicles (UC002), Assign Request Task (UC003), Assign Internal Task (UC005), Assign Welfare Duty Task (UC007), Replace Driver (UC008), Manage Pickup Locations (UC034) + **Shared with HoA:** Manage Internal Task (UC004), Manage Welfare Duty (UC006), View Driver Schedule (UC010), View/Export Reports (UC011–UC012), View All Requests (UC017). |
-| **Head of Admin (HoA)** | Submit/View/Cancel own requests (routed to parent department head, Registrar Office) + Approve/Reject BPI requests as head of BPI (UC025), Approve/Reject Driver Assignments, Internal Tasks, Welfare Duty Schedules, Driver Replacements, Pay and Claim & Self Drive requests (UC025 A2, UC026, UC028), Approve/Reject Schedule Changes (UC027) + Manage Internal Task (UC004), Manage Welfare Duty (UC006), View Driver Schedule (UC010), View All Requests (UC017), View/Export Reports (UC011–UC012). **Cannot** access UC001, UC002, UC003, UC005, UC007, UC008, or UC034. |
+| **Administrative Assistant (AA)** | Submit/View/Cancel own requests (routed to HoA as head of BPI) + **AA-only:** Manage Staff & Driver Accounts (UC001, UC031–UC033), Manage Vehicles (UC002), Assign Request Task (UC003), Manage & Assign Internal Tasks (UC004, UC005), Manage & Assign Welfare Duty (UC006, UC007), Replace Driver (UC008), Manage Pickup Locations (UC034) + **Shared with HoA:** View Driver Schedule (UC010), View/Export Reports (UC011–UC012), View All Requests (UC017). |
+| **Head of Admin (HoA)** | Submit/View/Cancel own requests (routed to parent department head, Registrar Office) + Approve/Reject BPI requests as head of BPI (UC025), Approve/Reject Driver Assignments, Internal Tasks, Welfare Duty Schedules, Driver Replacements, Pay and Claim & Self Drive requests (UC025 A2, UC026, UC028), Approve/Reject Schedule Changes (UC027) + View Driver Schedule (UC010), View All Requests (UC017), View/Export Reports (UC011–UC012). **Cannot** access UC001, UC002, UC003, UC004, UC005, UC006, UC007, UC008, or UC034. |
 
 ## 3. Core Workflows & Business Rules
 

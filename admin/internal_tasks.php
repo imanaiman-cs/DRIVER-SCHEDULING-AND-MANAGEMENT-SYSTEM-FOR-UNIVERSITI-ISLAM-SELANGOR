@@ -11,15 +11,14 @@
 $current_page = 'internal_tasks.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireAdmin();
+requireRoles([User::AA]);
 
 $me = currentUser();
-$isAA = $me['role'] === User::AA;
+$isAA = true;
 $tc = new TaskController();
 $ac = new AssignmentController();
 $editId = (int)($_GET['edit'] ?? 0);
 $assignId = (int)($_GET['assign'] ?? 0);
-if ($assignId && !$isAA) { requireRoles([User::AA]); }
 $errors = []; $formError = null;
 $form = ['task_type' => 'Workshop', 'task_date' => date('Y-m-d', strtotime('+1 day')), 'start_time' => '09:00', 'end_time' => '10:00', 'description' => '', 'locations' => '', 'waiting_point' => '', 'internal_officer_name' => '', 'internal_officer_phone' => '', 'vehicle_id' => 0];
 

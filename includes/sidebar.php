@@ -85,9 +85,11 @@ if ($_is_admin_role) {
     ];
     $_menu['Schedule'] = [
         [['schedule.php', 'task.php', 'replace_driver.php'], 'admin/schedule.php', 'calendar-days', 'Driver Schedule', $role === User::AA ? 'replace' : null],
-        [['internal_tasks.php'], 'admin/internal_tasks.php', 'wrench', 'Internal Task', $role === User::AA ? 'internal' : null],
-        [['welfare.php'], 'admin/welfare.php', 'moon', 'Welfare Duty', null],
     ];
+    if ($role === User::AA) {
+        $_menu['Schedule'][] = [['internal_tasks.php'], 'admin/internal_tasks.php', 'wrench', 'Internal Task', 'internal'];
+        $_menu['Schedule'][] = [['welfare.php'], 'admin/welfare.php', 'moon', 'Welfare Duty', null];
+    }
     if ($role === User::AA) {
         $_menu['Manage'] = [
             [['users.php', 'add_driver.php', 'edit_user.php', 'view_user.php'], 'admin/users.php', 'users', 'User Account', 'pending_role'],
