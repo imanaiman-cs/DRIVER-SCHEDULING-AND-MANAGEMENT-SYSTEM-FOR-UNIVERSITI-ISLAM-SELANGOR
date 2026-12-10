@@ -993,11 +993,11 @@
     position: relative;
     overflow: hidden;
     border-radius: 22px;
-    padding: 1.35rem 1.5rem 1.25rem;
+    padding: 1.2rem 1.5rem 1.2rem;
     background:
-      radial-gradient(ellipse 58% 52% at 50% 42%, #ffffff 0%, rgb(255 255 255 / .96) 44%, transparent 74%),
+      radial-gradient(ellipse 66% 58% at 50% 42%, #ffffff 0%, rgb(255 255 255 / .97) 48%, transparent 78%),
       linear-gradient(125deg, transparent 20%, rgb(255 255 255 / .75) 48%, transparent 62%),
-      radial-gradient(ellipse 75% 42% at 50% 100%, rgb(11 93 59 / .06) 0%, transparent 70%),
+      radial-gradient(ellipse 78% 42% at 50% 100%, rgb(11 93 59 / .06) 0%, transparent 70%),
       linear-gradient(180deg, #f3f7f5 0%, #ffffff 42%, #edf2ef 76%, #e5ece8 100%);
     border: 1px solid rgb(15 46 33 / .10);
     box-shadow: inset 0 1px 0 #ffffff, 0 22px 50px -30px rgb(11 45 31 / .24);
@@ -1019,8 +1019,8 @@
   }
   .studio-stage-media {
     position: relative;
-    margin: .35rem auto .2rem;
-    max-width: 34rem;
+    margin: .15rem auto .1rem;
+    max-width: 48rem;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1028,8 +1028,8 @@
   .studio-stage-photo {
     position: relative;
     width: 100%;
-    max-width: 28rem;
-    height: clamp(12.5rem, 22vw, 15.5rem);
+    max-width: 44rem;
+    height: clamp(16.5rem, 30vw, 22rem);
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -1043,16 +1043,16 @@
     object-position: center;
     mix-blend-mode: multiply;
     filter: brightness(1.05) contrast(1.04);
-    -webkit-mask-image: radial-gradient(ellipse 49% 48% at 50% 50%, #000 62%, rgb(0 0 0 / .65) 80%, transparent 99%);
-    mask-image: radial-gradient(ellipse 49% 48% at 50% 50%, #000 62%, rgb(0 0 0 / .65) 80%, transparent 99%);
+    -webkit-mask-image: radial-gradient(ellipse 50% 49% at 50% 50%, #000 72%, rgb(0 0 0 / .72) 86%, transparent 99%);
+    mask-image: radial-gradient(ellipse 50% 49% at 50% 50%, #000 72%, rgb(0 0 0 / .72) 86%, transparent 99%);
   }
   .studio-stage-arc {
     position: relative;
     z-index: 1;
     width: 100%;
-    max-width: 42rem;
-    height: 2.15rem;
-    margin-top: -.45rem;
+    max-width: 52rem;
+    height: 2.25rem;
+    margin-top: -.85rem;
     pointer-events: none;
   }
   .studio-arc-stroke { stroke: rgb(11 93 59 / .34); }
