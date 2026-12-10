@@ -43,7 +43,7 @@ class DriverMessage
             'Kenderaan' => self::vehicle($t),
             'Lokasi' => $request['destination'],
             'Peta' => self::mapLink($point, (string)$request['destination']),
-            'Tempat Menunggu' => $request['waiting_location'],
+            'Tempat Menunggu' => $request['pickup_location_name'] ?? '',
             'Tujuan' => $request['purpose'],
             'Pegawai' => $request['officer_name'] ?? null,
             'No. Tel' => $request['officer_phone'] ?? null,

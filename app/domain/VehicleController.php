@@ -21,17 +21,13 @@ class VehicleController
     public function addVehicle(array $f, ?array $photoFile = null): array
     {
         $errors = [];
-        $isVendor = !empty($f['is_vendor']) ? 1 : 0;
-        $vendorName = trim((string)($f['vendor_name'] ?? ''));
         $plateNo = strtoupper(preg_replace('/\s+/', ' ', trim((string)($f['plate_no'] ?? ''))));
         $type = (string)($f['type'] ?? '');
         $d = ['plate_no' => $plateNo, 'type' => $type, 'brand' => trim((string)($f['brand'] ?? '')), 'model' => trim((string)($f['model'] ?? '')),
-              'fuel_type' => (string)($f['fuel_type'] ?: ($isVendor ? 'Diesel' : '')), 'capacity' => (int)($f['capacity'] ?? 0),
-              'licence_required' => (string)(!empty($f['licence_required']) ? $f['licence_required'] : ($isVendor ? 'PSV' : '')),
-              'current_mileage' => trim((string)(($f['current_mileage'] ?? '') !== '' ? $f['current_mileage'] : ($isVendor ? '0' : ''))),
-              'fuel_level' => (string)(!empty($f['fuel_level']) ? $f['fuel_level'] : ($isVendor ? 'Full' : '')),
-              'is_vendor' => $isVendor, 'vendor_name' => $vendorName, 'photo' => null];
-        if ($isVendor && $vendorName === '') { $errors['vendor_name'] = 'Enter the vendor name.'; }
+              'fuel_type' => (string)($f['fuel_type'] ?? ''), 'capacity' => (int)($f['capacity'] ?? 0),
+              'licence_required' => (string)($f['licence_required'] ?? ''),
+              'current_mileage' => trim((string)($f['current_mileage'] ?? '')),
+              'fuel_level' => (string)($f['fuel_level'] ?? ''), 'photo' => null];
         if ($plateNo === '' || mb_strlen($plateNo) > 15) { $errors['plate_no'] = 'Enter the plate number.'; }
         if (!in_array($d['type'], Vehicle::TYPES, true)) { $errors['type'] = 'Select the vehicle type.'; }
         if ($d['brand'] === '') { $errors['brand'] = 'Enter the brand.'; }
@@ -95,15 +91,18 @@ class VehicleController
     }
 
     /**
-     * Upcoming bookings of a vehicle: reservations that hold it, and internal tasks and welfare days that use it.
-     * Each: kind (reservation|task), id, start, end, label, link.
+     * Upcoming bookings of a vehicle: active request tasks on it, and internal tasks and welfare days that use it.
+     * Each: kind (request|task), id, start, end, label, link.
      */
     public function upcomingBookings(int $vehicleID): array
     {
         $out = [];
-        foreach (VehicleReservation::findUpcomingByVehicle($vehicleID) as $r) {
-            $out[] = ['kind' => 'reservation', 'id' => (int)$r['reservation_id'], 'start' => $r['start_datetime'], 'end' => $r['end_datetime'], 'type' => $r['vehicle_type'],
-                      'label' => 'Request #' . $r['request_id'] . ' (' . $r['request_status'] . '), ' . $r['requester_name'] . ' to ' . $r['destination'], 'link' => 'staff/request.php?id=' . $r['request_id']];
+        $rc = new RequestController();
+        foreach (Task::findUpcomingRequestBookingsByVehicle($vehicleID) as $r) {
+            $out[] = ['kind' => 'request', 'id' => (int)$r['request_id'], 'vehicle_id' => $vehicleID,
+                      'start' => $r['depart_datetime'], 'end' => $rc->reservationEnd($r['return_datetime']), 'type' => $r['vehicle_type'],
+                      'label' => 'Request #' . $r['request_id'] . ' (' . $r['request_status'] . '), ' . $r['requester_name'] . ' to ' . $r['destination'],
+                      'link' => 'staff/request.php?id=' . $r['request_id']];
         }
         foreach (Task::findUpcomingByVehicle($vehicleID) as $t) {
             $out[] = ['kind' => 'task', 'id' => (int)$t['task_id'], 'start' => $t['start_datetime'], 'end' => $t['end_datetime'], 'source' => $t['task_source'],
@@ -115,16 +114,22 @@ class VehicleController
 
     /**
      * The bookings that stop the vehicle leaving service: the ones that hold it, and, when one unit fewer of its type
-     * would not cover a reservation that has no vehicle yet, that reservation too.
+     * would leave an upcoming active request short of units, that request too.
      */
     private function blockingBookings(array $v): array
     {
         $b = $this->upcomingBookings((int)$v['vehicle_id']);
         if ($v['status'] === Vehicle::ACTIVE) {
-            foreach (VehicleReservation::findUpcomingByType($v['type']) as $r) {
-                if ($r['vehicle_id'] === null && VehicleReservation::countUnitsLeft($v['type'], $r['start_datetime'], $r['end_datetime'], (int)$r['request_id']) - 1 < 1) {
-                    $b[] = ['kind' => 'shortage', 'id' => (int)$r['reservation_id'], 'start' => $r['start_datetime'], 'end' => $r['end_datetime'],
-                            'label' => 'Request #' . $r['request_id'] . ' needs every ' . $v['type'] . ' of that period', 'link' => 'staff/request.php?id=' . $r['request_id']];
+            $rc = new RequestController();
+            $listed = [];
+            foreach ($b as $bk) { if ($bk['kind'] === 'request') { $listed[$bk['id']] = true; } }
+            foreach (Request::findUpcomingActiveByType($v['type']) as $r) {
+                $rid = (int)$r['request_id'];
+                if (isset($listed[$rid])) { continue; }
+                $end = $rc->reservationEnd($r['return_datetime']);
+                if (Vehicle::unitsLeft($v['type'], $r['depart_datetime'], $end) < 1) {
+                    $b[] = ['kind' => 'shortage', 'id' => $rid, 'start' => $r['depart_datetime'], 'end' => $end,
+                            'label' => 'Request #' . $rid . ' needs every ' . $v['type'] . ' of that period', 'link' => 'staff/request.php?id=' . $rid];
                 }
             }
         }
@@ -143,16 +148,17 @@ class VehicleController
         return TaskReport::findByVehicle($vehicleID, 10);
     }
 
-    /** Vehicles of the type that are free for a reservation's period (the Assistant chooses one, UC003 step 3). */
-    public function freeForReservation(array $reservation): array
+    /** Vehicles of the type that are free for a request's period (the Assistant chooses one, UC003 step 3). */
+    public function freeForRequest(array $request): array
     {
-        return Vehicle::findFree($reservation['vehicle_type'], $reservation['start_datetime'], $reservation['end_datetime'], (int)$reservation['reservation_id']);
+        $end = (new RequestController())->reservationEnd($request['return_datetime']);
+        return Vehicle::findFree($request['vehicle_type'], $request['depart_datetime'], $end, (int)$request['request_id']);
     }
 
-    /** Other vehicles a booking can move to (same type for a reservation; car or van for welfare duty). */
+    /** Other vehicles a booking can move to (same type for a request; car or van for welfare duty). */
     public function alternatives(array $booking, array $vehicle): array
     {
-        if ($booking['kind'] === 'reservation') { return Vehicle::findFree($vehicle['type'], $booking['start'], $booking['end'], $booking['id']); }
+        if ($booking['kind'] === 'request') { return Vehicle::findFree($vehicle['type'], $booking['start'], $booking['end']); }
         if ($booking['kind'] !== 'task') { return []; }
         $list = array_filter(Vehicle::findFree(null, $booking['start'], $booking['end'], 0, $booking['id']), fn($x) => (int)$x['vehicle_id'] !== (int)$vehicle['vehicle_id']);
         if (($booking['source'] ?? '') === Task::WELFARE) { $list = array_filter($list, fn($x) => in_array($x['type'], ['Car', 'Van'], true)); }
@@ -160,35 +166,34 @@ class VehicleController
     }
 
     /** Moves one booking to another vehicle. */
-    public function moveBooking(string $kind, int $id, int $newVehicleID): array
+    public function moveBooking(string $kind, int $id, int $newVehicleID, int $oldVehicleID = 0): array
     {
         $nv = Vehicle::findByID($newVehicleID);
         if (!$nv || $nv['status'] !== Vehicle::ACTIVE) { return wfFail('Select another vehicle.'); }
         $notifier = new NotificationService();
-        if ($kind === 'reservation') {
-            $r = VehicleReservation::findByID($id);
-            if (!$r || $r['status'] !== VehicleReservation::ACTIVE) { return wfFail('Unknown booking.'); }
-            if ($nv['type'] !== $r['vehicle_type']) { return wfFail('Select a vehicle of the same type (' . $r['vehicle_type'] . ').'); }
-            if (!in_array($newVehicleID, array_map('intval', array_column(Vehicle::findFree($nv['type'], $r['start_datetime'], $r['end_datetime'], $id), 'vehicle_id')), true)) {
+        if ($kind === 'request') {
+            $req = Request::findByID($id);
+            if (!$req || !in_array($req['status'], Request::ACTIVE_STATUSES, true)) { return wfFail('Unknown booking.'); }
+            if ($nv['type'] !== $req['vehicle_type']) { return wfFail('Select a vehicle of the same type (' . $req['vehicle_type'] . ').'); }
+            $end = (new RequestController())->reservationEnd($req['return_datetime']);
+            if (!in_array($newVehicleID, array_map('intval', array_column(Vehicle::findFree($nv['type'], $req['depart_datetime'], $end), 'vehicle_id')), true)) {
                 return wfFail($nv['plate_no'] . ' is not free for that period.');
             }
-            foreach (Task::findByRequest((int)$r['request_id']) as $t) {
-                if ((int)$t['vehicle_id'] === (int)$r['vehicle_id'] && $t['driver_id'] && !Driver::hasLicence(Driver::findByID((int)$t['driver_id']), $nv['licence_required'], substr($t['end_datetime'], 0, 10))) {
+            $matching = array_values(array_filter(Task::findByRequest($id), fn($t) => (int)$t['vehicle_id'] === $oldVehicleID));
+            if (!$matching) { return wfFail('Unknown booking.'); }
+            foreach ($matching as $t) {
+                if ($t['driver_id'] && !Driver::hasLicence(Driver::findByID((int)$t['driver_id']), $nv['licence_required'], substr($t['end_datetime'], 0, 10))) {
                     return wfFail('The assigned driver does not hold the licence for ' . $nv['plate_no'] . '.');
                 }
             }
             Database::beginTransaction();
-            $old = $r['plate_no'];
-            foreach (Task::findByRequest((int)$r['request_id']) as $t) {
-                if ((int)$t['vehicle_id'] === (int)$r['vehicle_id']) { Task::update((int)$t['task_id'], ['vehicle_id' => $newVehicleID]); }
-            }
-            VehicleReservation::setVehicle($id, $newVehicleID);
-            $req = Request::findByID((int)$r['request_id']);
-            RequestStatusHistory::record((int)$r['request_id'], $req['status'], $req['status'], (int)$_SESSION['user_id'], "Vehicle changed: $old -> {$nv['plate_no']}");
+            $old = $matching[0]['plate_no'];
+            foreach ($matching as $t) { Task::update((int)$t['task_id'], ['vehicle_id' => $newVehicleID]); }
+            RequestStatusHistory::record($id, $req['status'], $req['status'], (int)$_SESSION['user_id'], "Vehicle changed: $old -> {$nv['plate_no']}");
             Database::commit();
             $users = [(int)$req['requester_id']];
-            foreach (Task::findByRequest((int)$r['request_id']) as $t) { if ($t['status'] === Task::APPROVED) { $users[] = (int)$t['driver_id']; } }
-            $notifier->notify($users, 'The vehicle of request #' . $r['request_id'] . " was changed from $old to {$nv['plate_no']}.", 'staff/request.php?id=' . $r['request_id']);
+            foreach ($matching as $t) { if ($t['status'] === Task::APPROVED && $t['driver_id']) { $users[] = (int)$t['driver_id']; } }
+            $notifier->notify($users, "The vehicle of request #$id was changed from $old to {$nv['plate_no']}.", 'staff/request.php?id=' . $id);
             return wfOk("The booking was moved to {$nv['plate_no']}.");
         }
         $t = Task::findByID($id);

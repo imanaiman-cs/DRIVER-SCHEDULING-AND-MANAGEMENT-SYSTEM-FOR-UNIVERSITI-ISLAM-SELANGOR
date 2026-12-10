@@ -11,7 +11,7 @@
 $current_page = 'assign_driver.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireAdmin();
+requireRoles([User::AA]);
 
 $me = currentUser();
 $ac = new AssignmentController();
@@ -122,17 +122,18 @@ if (!$r || !$rc->isWaitingForAssignment($r)) {
 }
 $hours = max(0.5, min(24, (float)($_GET['hours'] ?? 0) ?: (float)setting('TASK_DURATION_HOURS')));
 $win = $ac->taskWindows($r, $hours);
-$units = array_values(array_filter($r['reservations'], fn($x) => $x['status'] === VehicleReservation::ACTIVE));
+$units = $ac->requestUnits($r);
+$freeVehicles = (new VehicleController())->freeForRequest($r);
 $personal = $r['purpose_type'] === Request::PERSONAL;
 $selfDrive = $r['driver_option'] === Request::SELF_DRIVE;
 $licence = licenceForVehicleType($r['vehicle_type']);
 $rs = new RecommendationService();
 $recOut = $selfDrive ? null : $rs->recommendDrivers($licence, $win['Outbound'][0], $win['Outbound'][1], ['except_request' => $id]);
 $recRet = $selfDrive ? null : $rs->recommendDrivers($licence, $win['Return'][0], $win['Return'][1], ['except_request' => $id]);
-// Select Management Driver: a request from top management may use a Management driver (never recommended for normal tasks)
-$topMgmt = !$selfDrive && $ac->isTopManagementRequest($r);
-$mgmtOut = $topMgmt ? $rs->recommendDrivers($licence, $win['Outbound'][0], $win['Outbound'][1], ['except_request' => $id, 'management' => true]) : null;
-$mgmtRet = $topMgmt ? $rs->recommendDrivers($licence, $win['Return'][0], $win['Return'][1], ['except_request' => $id, 'management' => true]) : null;
+// Select Management Driver: available to the Administrative Assistant on any request (never in the normal recommendation)
+$allowMgmt = !$selfDrive;
+$mgmtOut = $allowMgmt ? $rs->recommendDrivers($licence, $win['Outbound'][0], $win['Outbound'][1], ['except_request' => $id, 'management' => true]) : null;
+$mgmtRet = $allowMgmt ? $rs->recommendDrivers($licence, $win['Return'][0], $win['Return'][1], ['except_request' => $id, 'management' => true]) : null;
 $savedBuses = VendorBus::findAll();
 $vendors = Vendor::findAll();
 /** The vendor bus details and the three copies of one unit (UC003 Vendor Bus). */
@@ -207,7 +208,7 @@ if (!$isDrawer) {
     <?= dlRow('Departure', h(fmtDT($r['depart_datetime'])) . urgentBadge($r)) ?>
     <?= dlRow('Return', h(fmtDT($r['return_datetime']))) ?>
     <?= dlRow('Destination', h($r['destination']) . '<div class="text-xs">' . h($r['address']) . '</div>') ?>
-    <?= dlRow('Pickup location', h($r['waiting_location'])) ?>
+    <?= dlRow('Pickup location', h($r['pickup_location_name'] ?? '')) ?>
     <?= dlRow('Passengers', (string)(int)$r['no_of_passengers']) ?>
     <?= dlRow('Purpose', h($r['purpose_type']) . ': ' . h($r['purpose'])) ?>
 </dl>
@@ -226,7 +227,7 @@ if (!$isDrawer) {
     <div id="assignSummary" class="space-y-2 text-xs mb-4">
         <?php if ($selfDrive): ?>
             <div class="text-base-content/75">Self Drive: requester drives the lorry.</div>
-        <?php else: $sn = 0; foreach ($units as $u): $rid = (int)$u['reservation_id']; $sn++; ?>
+        <?php else: $sn = 0; foreach ($units as $u): $rid = (int)$u['unit']; $sn++; ?>
             <div class="rounded-lg border border-base-300 bg-base-200/50 p-2.5 space-y-1" data-sum-unit="<?= $rid ?>">
                 <div class="font-bold">Unit <?= $sn ?>: <?= h($u['vehicle_type']) ?><?= $u['is_vendor'] ? ' (Vendor)' : '' ?></div>
                 <?php if ($u['is_vendor']): ?>
@@ -265,14 +266,14 @@ if (!$isDrawer) {
 
     <?php if ($selfDrive): ?>
         <div class="alert alert-soft alert-info mb-5"><i class="fas fa-circle-info"></i><span>Self Drive: the requester drives the lorry. No driver is assigned. Confirm the distance and the charge, then Submit to send the request to the Head of Admin.</span></div>
-    <?php else: $n = 0; $uisUnits = []; foreach ($units as $u): $rid = (int)$u['reservation_id']; $n++; ?>
+    <?php else: $n = 0; $uisUnits = []; foreach ($units as $u): $rid = (int)$u['unit']; $n++; ?>
         <?php if ($u['is_vendor']): ?>
             <?php cardStart('Unit ' . $n . ': vendor bus', 'bus'); ?>
             <p class="mb-3 text-sm text-base-content/65">Not enough UIS buses were left, so this bus is hired from a vendor.</p>
             <input type="hidden" name="plan[<?= $rid ?>][use_vendor]" value="1">
             <?= $vendorFields($rid) ?>
             <?php cardEnd(); ?>
-        <?php else: $uisUnits[] = ['rid' => $rid, 'num' => $n, 'type' => $u['vehicle_type']]; $free = (new VehicleController())->freeForReservation($u); ?>
+        <?php else: $uisUnits[] = ['rid' => $rid, 'num' => $n, 'type' => $u['vehicle_type']]; $free = $freeVehicles; ?>
             <?php cardStart('Unit ' . $n . ': ' . $u['vehicle_type'], 'car-side'); ?>
             <?php if ($u['vehicle_type'] === 'Bus'): ?>
             <label class="mb-3 flex items-center gap-2 text-sm font-medium"><input type="checkbox" class="checkbox checkbox-sm" name="plan[<?= $rid ?>][use_vendor]" value="1" data-use-vendor="<?= $rid ?>">Vendor Bus: hire a bus from a vendor instead of a UIS bus</label>
@@ -289,17 +290,17 @@ if (!$isDrawer) {
                 </div>
                 <div class="col-span-12 md:col-span-6">
                     <label class="mb-1 block text-sm font-medium" for="o<?= $rid ?>">Outbound trip driver</label>
-                    <select class="select w-full" id="o<?= $rid ?>" name="plan[<?= $rid ?>][outbound]" data-out-for="<?= $rid ?>" required><?= driverOptionsHtml($recOut) ?><?= $topMgmt ? managementOptionsHtml($mgmtOut) : '' ?></select>
+                    <select class="select w-full" id="o<?= $rid ?>" name="plan[<?= $rid ?>][outbound]" data-out-for="<?= $rid ?>" required><?= driverOptionsHtml($recOut) ?><?= $allowMgmt ? managementOptionsHtml($mgmtOut) : '' ?></select>
                     <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox checkbox-sm" name="same[<?= $rid ?>]" value="1" data-same="<?= $rid ?>">Same Driver for Return Trip</label>
                 </div>
                 <div class="col-span-12 md:col-span-6" data-ret="<?= $rid ?>">
                     <label class="mb-1 block text-sm font-medium" for="r<?= $rid ?>">Return trip driver</label>
-                    <select class="select w-full" id="r<?= $rid ?>" name="plan[<?= $rid ?>][return]" data-ret-for="<?= $rid ?>"><?= driverOptionsHtml($recRet) ?><?= $topMgmt ? managementOptionsHtml($mgmtRet) : '' ?></select>
+                    <select class="select w-full" id="r<?= $rid ?>" name="plan[<?= $rid ?>][return]" data-ret-for="<?= $rid ?>"><?= driverOptionsHtml($recRet) ?><?= $allowMgmt ? managementOptionsHtml($mgmtRet) : '' ?></select>
                 </div>
-                <?php if ($topMgmt): ?>
+                <?php if ($allowMgmt): ?>
                 <div class="col-span-12 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
                     <button type="button" class="btn btn-sm btn-outline btn-primary" data-mgmt-toggle="<?= $rid ?>"><i class="fas fa-user-tie"></i>Select Management Driver</button>
-                    <span class="ms-2 text-xs text-base-content/65">This request is from top management. Management drivers are not in the recommendation.</span>
+                    <span class="ms-2 text-xs text-base-content/65">Management drivers are not in the normal recommendation. Select one when needed.</span>
                     <div class="mt-3 hidden" data-mgmt-panel="<?= $rid ?>">
                         <?php if (empty($mgmtOut['ranked'])): ?>
                         <div class="text-sm text-warning">No Management driver is available for this period.</div>

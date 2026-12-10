@@ -7,7 +7,7 @@
 $current_page = 'add_driver.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireAdmin();
+requireRoles([User::AA]);
 
 $errors = []; $formError = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
