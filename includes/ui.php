@@ -422,3 +422,86 @@ function reportHistoryHtml(array $history): string
     }
     return $out . '</ol></details>';
 }
+
+/** Branded UIS emerald-gold-crimson profile cover banner with Islamic geometric star lattice (profile.php & admin/view_user.php). */
+function uisProfileBannerHtml(): string
+{
+    $crest = h(SITE_URL . '/assets/images/uis-favicon.png');
+    return <<<HTML
+<div class="relative flex h-36 items-start overflow-hidden border-b border-secondary/35 bg-gradient-to-r from-[#05331f] via-[#0b5d3b] to-[#064027] sm:h-40 sm:items-center" data-no-translate>
+    <!-- Soft emerald & gold light blooms -->
+    <div class="pointer-events-none absolute -top-14 left-1/4 h-44 w-72 rounded-full bg-[#34d399]/18 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-16 left-1/2 h-40 w-80 -translate-x-1/2 rounded-full bg-[#10b981]/25 blur-3xl"></div>
+    <div class="pointer-events-none absolute inset-0 opacity-[0.11]" style="background-image:radial-gradient(#a7f3d0 1px,transparent 1px);background-size:18px 18px;"></div>
+
+    <!-- Top-left Selangor/UIS gold & crimson curved ribbon -->
+    <svg class="pointer-events-none absolute top-0 left-0 h-24 w-44 sm:h-28 sm:w-52" viewBox="0 0 220 120" fill="none" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+            <linearGradient id="uisRibGoldTL" x1="0" y1="0" x2="180" y2="60" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fde047"/>
+                <stop offset="55%" stop-color="#eab308"/>
+                <stop offset="100%" stop-color="#ca8a04"/>
+            </linearGradient>
+            <linearGradient id="uisRibRedTL" x1="0" y1="0" x2="140" y2="95" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ef4444"/>
+                <stop offset="100%" stop-color="#991b1b"/>
+            </linearGradient>
+        </defs>
+        <path d="M0 0 H155 C112 24 62 56 0 92 Z" fill="url(#uisRibRedTL)" opacity="0.92"/>
+        <path d="M0 0 H190 C138 14 78 40 0 74 Z" fill="url(#uisRibGoldTL)"/>
+        <path d="M0 0 H125 C84 18 42 40 0 64 Z" fill="#064027"/>
+    </svg>
+
+    <!-- Bottom-right Selangor/UIS gold & crimson curved ribbon -->
+    <svg class="pointer-events-none absolute right-0 bottom-0 h-24 w-48 sm:h-28 sm:w-56" viewBox="0 0 240 120" fill="none" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+            <linearGradient id="uisRibGoldBR" x1="40" y1="120" x2="240" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fde047"/>
+                <stop offset="60%" stop-color="#eab308"/>
+                <stop offset="100%" stop-color="#b45309"/>
+            </linearGradient>
+            <linearGradient id="uisRibRedBR" x1="70" y1="120" x2="240" y2="20" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#dc2626"/>
+                <stop offset="100%" stop-color="#7f1d1d"/>
+            </linearGradient>
+        </defs>
+        <path d="M240 120 H42 C108 102 174 72 240 24 Z" fill="url(#uisRibGoldBR)"/>
+        <path d="M240 120 H88 C144 96 196 64 240 18 Z" fill="url(#uisRibRedBR)" opacity="0.95"/>
+    </svg>
+
+    <!-- Right-side Islamic geometric 8-pointed star lattice watermark -->
+    <svg class="pointer-events-none absolute top-1/2 right-0 h-56 w-56 -translate-y-1/2 opacity-20 sm:h-64 sm:w-64" viewBox="0 0 220 220" fill="none" aria-hidden="true">
+        <g stroke="#6ee7b7" stroke-width="2.2" stroke-linejoin="round">
+            <rect x="65" y="65" width="90" height="90"/>
+            <rect x="65" y="65" width="90" height="90" transform="rotate(45 110 110)"/>
+            <rect x="82" y="82" width="56" height="56"/>
+            <rect x="82" y="82" width="56" height="56" transform="rotate(45 110 110)"/>
+            <polygon points="110,16 132,48 172,48 172,88 204,110 172,132 172,172 132,172 110,204 88,172 48,172 48,132 16,110 48,88 48,48 88,48"/>
+            <circle cx="110" cy="110" r="16"/>
+            <line x1="110" y1="16" x2="110" y2="65"/>
+            <line x1="110" y1="155" x2="110" y2="204"/>
+            <line x1="16" y1="110" x2="65" y2="110"/>
+            <line x1="155" y1="110" x2="204" y2="110"/>
+            <line x1="48" y1="48" x2="78" y2="78"/>
+            <line x1="172" y1="48" x2="142" y2="78"/>
+            <line x1="48" y1="172" x2="78" y2="142"/>
+            <line x1="172" y1="172" x2="142" y2="142"/>
+        </g>
+    </svg>
+
+    <!-- Brand Identity (offset clear of the overlapping bottom-left profile avatar) -->
+    <div class="relative z-10 flex w-full items-center gap-3.5 px-5 pt-4 sm:gap-5 sm:ps-40 sm:pe-10 sm:pt-0">
+        <img src="{$crest}" alt="Universiti Islam Selangor" class="h-12 w-12 shrink-0 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.38)] sm:h-16 sm:w-16">
+        <span class="h-10 w-[2px] shrink-0 rounded-full bg-gradient-to-b from-[#fde047] via-[#eab308] to-[#a16207] sm:h-13" aria-hidden="true"></span>
+        <div class="min-w-0">
+            <div class="truncate text-base font-bold tracking-tight text-white drop-shadow-xs sm:text-2xl">UIS Driver Management System</div>
+            <div class="mt-1 flex items-center gap-2.5">
+                <span class="h-[2.5px] w-6 shrink-0 rounded-full bg-gradient-to-r from-[#fde047] to-[#ca8a04] sm:w-8" aria-hidden="true"></span>
+                <span class="truncate text-[11px] font-medium tracking-[0.14em] text-emerald-50/90 uppercase sm:text-xs">Universiti Islam Selangor</span>
+            </div>
+            <div class="mt-2 hidden h-px w-full max-w-md bg-gradient-to-r from-emerald-300/60 via-emerald-200/40 to-transparent sm:block"></div>
+        </div>
+    </div>
+</div>
+HTML;
+}

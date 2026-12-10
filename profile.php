@@ -88,12 +88,8 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
 
 <!-- Cover Banner Hero Card -->
 <section class="card mb-5 overflow-hidden border border-base-300 bg-base-100">
-    <!-- UIS Emerald Cover Banner -->
-    <div class="relative h-28 overflow-hidden border-b border-secondary/30 bg-gradient-to-r from-[#073b25] via-[#0b5d3b] to-[#12794e] sm:h-32">
-        <div class="pointer-events-none absolute -top-12 -right-12 h-48 w-48 rounded-full bg-white/8 blur-2xl"></div>
-        <div class="pointer-events-none absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-[#d4a017]/15 blur-2xl"></div>
-        <div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image:radial-gradient(#ffffff 1px,transparent 1px);background-size:18px 18px;"></div>
-    </div>
+    <!-- UIS Branded Cover Banner -->
+    <?= uisProfileBannerHtml() ?>
 
     <!-- Identity Row -->
     <div class="px-5 pb-5 sm:px-6">
