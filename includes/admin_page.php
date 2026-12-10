@@ -36,7 +36,7 @@ function adminPageStart(string $title): void
     $page_title = $title;
     ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="uis">
+<html lang="en" data-theme="uis-light">
 <head>
 <?php appHead($title); ?>
 </head>

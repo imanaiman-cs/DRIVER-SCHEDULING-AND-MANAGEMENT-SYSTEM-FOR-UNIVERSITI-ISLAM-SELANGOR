@@ -34,9 +34,8 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
 <?php foreach ($rows as $v): $id = (int)$v['vehicle_id']; ?>
     <div class="group card overflow-hidden border border-base-300 bg-base-100 transition duration-200 hover:-translate-y-0.5 hover:border-primary/40">
         <div class="p-3 pb-0">
-            <a href="view_vehicle.php?id=<?= $id ?>" class="relative block aspect-[16/10] w-full overflow-hidden rounded-xl bg-base-200 ring-1 ring-white/10">
-                <img src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>" class="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105">
-                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"></div>
+            <a href="view_vehicle.php?id=<?= $id ?>" class="studio-card-stage relative block aspect-[16/10] w-full overflow-hidden rounded-xl">
+                <img src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>" class="studio-card-img h-full w-full object-cover object-center transition duration-300 group-hover:scale-105">
                 <span class="absolute top-2.5 right-2.5 shadow-sm"><?= vehicleStatusBadge($v['status']) ?></span>
                 <span class="absolute bottom-2.5 left-2.5"><?= plate($v['plate_no']) ?></span>
             </a>
