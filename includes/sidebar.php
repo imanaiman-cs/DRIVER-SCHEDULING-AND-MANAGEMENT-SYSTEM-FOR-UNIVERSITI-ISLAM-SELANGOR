@@ -137,7 +137,7 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
             <span class="rail-label leading-tight"><span class="block text-[0.95rem] font-bold">DSMS</span><span class="block text-xs text-base-content/65">UIS Vehicle Section</span></span>
         </a>
 
-        <ul class="flex w-full grow flex-col gap-0.5 overflow-y-auto px-3 [scrollbar-width:thin]">
+        <ul class="flex w-full grow flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-3 [scrollbar-width:thin]">
             <?php $_first = true; foreach ($_menu as $_section => $_items): ?>
             <?php if (!$_first): ?><li class="rail-divider my-1.5 h-px w-6 bg-base-300" aria-hidden="true"></li><?php endif; $_first = false; ?>
             <li class="rail-label rail-section"><?php echo htmlspecialchars($_section); ?></li>
@@ -181,11 +181,11 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
 
     <nav class="min-w-0 flex-1" aria-label="Breadcrumb">
         <ol class="uis-crumbs">
-            <li><a href="<?php echo SITE_URL . '/' . $_role_home; ?>">Home</a></li>
+            <li class="shrink-0"><a href="<?php echo SITE_URL . '/' . $_role_home; ?>">Home</a></li>
             <?php if ($_page_section !== '' && $_page_section !== 'Main' && $_page_section !== ($page_title ?? '')): ?>
-            <li class="sep" aria-hidden="true">/</li><li><?php echo htmlspecialchars($_page_section); ?></li>
+            <li class="sep shrink-0" aria-hidden="true">/</li><li class="min-w-0 truncate"><?php echo htmlspecialchars($_page_section); ?></li>
             <?php endif; ?>
-            <li class="sep" aria-hidden="true">/</li><li class="truncate font-medium text-base-content" aria-current="page"><?php echo htmlspecialchars($page_title ?? ''); ?></li>
+            <li class="sep shrink-0" aria-hidden="true">/</li><li class="shrink-0 font-medium text-base-content" aria-current="page"><?php echo htmlspecialchars($page_title ?? ''); ?></li>
         </ol>
         <div class="hidden text-xs text-base-content/65 sm:block"><?php echo date('l, j F Y'); ?></div>
     </nav>

@@ -62,8 +62,8 @@ adminPageStart('Vehicle');
         </div>
         <!-- Subtle 360-style studio floor arc -->
         <svg class="studio-stage-arc" viewBox="0 0 600 54" fill="none" aria-hidden="true">
-            <path d="M24 14 Q300 56 576 14" stroke="rgba(220,238,255,0.45)" stroke-width="1.5" stroke-dasharray="3 6"/>
-            <circle cx="300" cy="35" r="3" fill="rgba(52,196,168,0.85)"/>
+            <path d="M24 14 Q300 56 576 14" stroke="rgba(167,243,208,0.48)" stroke-width="1.5" stroke-dasharray="3 6"/>
+            <circle cx="300" cy="35" r="3.5" fill="#eab308"/>
         </svg>
     </div>
 
@@ -87,8 +87,8 @@ adminPageStart('Vehicle');
                     <div class="studio-metric-sub mt-0.5"><?= h($v['status']) ?></div>
                 </div>
                 <svg class="h-10 w-24 shrink-0" viewBox="0 0 110 42" fill="none" aria-hidden="true">
-                    <path d="M4 36 C28 34, 48 22, 106 8" stroke="rgba(52,196,168,0.85)" stroke-width="2" stroke-linecap="round"/>
-                    <circle cx="106" cy="8" r="3" fill="#34c4a8"/>
+                    <path d="M4 36 C28 34, 48 22, 106 8" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="106" cy="8" r="3" fill="#eab308"/>
                 </svg>
                 <div class="text-end text-xs">
                     <div class="font-bold text-white tabular-nums"><?= (int)$v['capacity'] ?> seats</div>
@@ -122,7 +122,7 @@ adminPageStart('Vehicle');
                 <div class="relative grid size-14 shrink-0 place-items-center">
                     <svg class="size-14 -rotate-90" viewBox="0 0 52 52" aria-hidden="true">
                         <circle cx="26" cy="26" r="22" stroke="rgba(255,255,255,0.14)" stroke-width="4" fill="none"/>
-                        <circle cx="26" cy="26" r="22" stroke="#34c4a8" stroke-width="4" stroke-linecap="round" fill="none"
+                        <circle cx="26" cy="26" r="22" stroke="#10b981" stroke-width="4" stroke-linecap="round" fill="none"
                                 stroke-dasharray="<?= round($fuelCircum, 2) ?>" stroke-dashoffset="<?= $fuelOffset ?>"/>
                     </svg>
                     <span class="absolute text-[11px] font-bold tabular-nums text-white"><?= $fuelPct ?>%</span>
@@ -149,7 +149,7 @@ adminPageStart('Vehicle');
                 </div>
                 <div class="flex h-11 items-end gap-1.5" aria-hidden="true">
                     <?php foreach ($barHeights as $bi => $bh): ?>
-                    <span class="w-1.5 rounded-full <?= $bi === count($barHeights) - 1 ? 'bg-primary' : 'bg-white/35' ?>" style="height: <?= (int)$bh ?>%;"></span>
+                    <span class="w-1.5 rounded-full <?= $bi === count($barHeights) - 1 ? 'bg-secondary' : 'bg-primary/55' ?>" style="height: <?= (int)$bh ?>%;"></span>
                     <?php endforeach; ?>
                 </div>
             </div>
