@@ -32,11 +32,12 @@ return [
         assert_same('D', licenceForVehicleType('Car')); assert_same('D', licenceForVehicleType('MPV')); assert_same('D', licenceForVehicleType('Van'));
         assert_same('PSV', licenceForVehicleType('Bus')); assert_same('GDL', licenceForVehicleType('Lorry'));
     },
-    'there is no licence expiry rule: an expired licence does not remove a driver (only the licence class counts)' => function () use ($rs, $at, $ids) {
+    'an expired licence is not recommended' => function () use ($rs, $at, $ids) {
         [$s, $e] = $at(3, '09:00', '10:00');
         $rec = $rs->recommendDrivers('D', $s, $e);
-        assert_true(in_array(18, $ids($rec), true), 'drv008 holds class D, the expiry date is not a rule');
-        assert_same(5, count(FilterRule::findActive()), 'five seeded rules, none about expiry');
+        assert_true(!in_array(18, $ids($rec), true), 'drv008 (expired licence) must not be ranked');
+        assert_true(in_array(18, array_map('intval', array_column($rec['excluded'], 'driver_id')), true));
+        assert_same(5, count(FilterRule::findActive()), 'still five rules: expiry is part of has_required_licence (R02)');
     },
     'inactive drivers are left out' => function () use ($rs, $at, $ids) {
         [$s, $e] = $at(3, '09:00', '10:00');
@@ -75,6 +76,8 @@ return [
         assert_same([22], $ids($rs->recommendDrivers('D', $s, $e, ['management' => true])));
         assert_true($rs->driverUnavailableReason(22, 'D', $s, $e, [], 0, true) === null);
         assert_true($rs->driverUnavailableReason(22, 'D', $s, $e) !== null, 'refused unless Select Management Driver is used');
+        Database::execute("UPDATE driver SET licence_expiry = '2000-01-01' WHERE driver_id = 22");
+        assert_same([], $ids($rs->recommendDrivers('D', $s, $e, ['management' => true])), 'an expired licence still removes them');
     },
     'Stage 1: an overlapping task removes the driver (start1 < end2 AND start2 < end1); touching trips do not overlap' => function () use ($rs, $at, $ids) {
         [$s, $e] = $at(4, '09:00', '11:00');
@@ -126,6 +129,9 @@ return [
         assert_same('Active', $f['driver.status']); assert_same('Carpool', $f['driver.driver_category']);
         assert_same(true, $f['has_required_licence']); assert_same(false, $f['on_approved_leave']); assert_same(false, $f['has_overlap']);
         assert_same(false, $fb->fact('has_required_licence', $d, ['licence' => 'XYZ'] + $ctx));
+        $exp = substr($e, 0, 10);
+        assert_same(true, $fb->fact('has_required_licence', ['licence_expiry' => $exp] + $d, $ctx), 'expiry on the trip end date is still valid');
+        assert_same(false, $fb->fact('has_required_licence', ['licence_expiry' => date('Y-m-d', strtotime($exp) - 86400)] + $d, $ctx), 'expired the day before the trip end');
         assert_throws(fn() => $fb->fact('driver.shoe_size', $d, $ctx), 'unknown fact');
     },
     'rule engine: operators =, !=, <, <=, >, >=, IN, NOT IN; unknown operator or fact is rejected' => function () {
