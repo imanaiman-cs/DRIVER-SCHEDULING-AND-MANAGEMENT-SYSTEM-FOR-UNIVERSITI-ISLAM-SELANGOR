@@ -28,24 +28,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $rows = $vc->listLocations();
 adminPageStart('Pickup Location');
-pageHeader('Pickup Location', 'location-dot', 'The places a driver picks passengers up. They are offered in a new vehicle request. A location is never deleted: deactivate it.');
+pageHeader(
+    'Pickup Location',
+    'location-dot',
+    'The places a driver picks passengers up. They are offered in a new vehicle request. A location is never deleted: deactivate it.',
+    '<button type="button" class="btn btn-primary" id="openAddLocModal"><i class="fas fa-plus"></i>Add Pickup Location</button>'
+);
 if ($formError && !$errors) { echo '<div class="alert alert-soft alert-error mb-5"><i class="fas fa-circle-exclamation"></i><span>' . h($formError) . '</span></div>'; }
-cardStart($editId ? 'Update Pickup Location' : 'Add Pickup Location', $editId ? 'pen' : 'plus');
 ?>
-<form method="post" class="flex flex-wrap items-end gap-3" novalidate>
-    <input type="hidden" name="action" value="<?= $editId ? 'update' : 'add' ?>">
-    <?php if ($editId): ?><input type="hidden" name="pickup_location_id" value="<?= $editId ?>"><?php endif; ?>
-    <div class="min-w-64 flex-1"><label class="mb-1 block text-sm font-medium" for="name">Name</label>
-        <input class="input w-full<?= errClass($errors, 'name') ?>" id="name" name="name" maxlength="150" required value="<?= h($form['name']) ?>"><?= fieldError($errors, 'name') ?></div>
-    <button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i><?= $editId ? 'Save' : 'Add' ?></button>
-    <?php if ($editId): ?><a class="btn btn-ghost" href="pickup_locations.php">Cancel</a><?php endif; ?>
-</form>
-<?php cardEnd(); ?>
-<div class="mt-5"></div>
 <?php if (!$rows): ?>
 <div class="card border border-base-300 bg-base-100 p-8 text-center text-sm text-base-content/60">No pickup location yet. Add the first one above.</div>
 <?php else: ?>
-<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+<div class="card border border-base-300 bg-base-100"><div class="overflow-x-auto">
 <table class="table">
     <thead><tr><th>Name</th><th>Status</th><th class="text-end">Action</th></tr></thead>
     <tbody>
@@ -53,18 +47,104 @@ cardStart($editId ? 'Update Pickup Location' : 'Add Pickup Location', $editId ? 
         <tr>
             <td class="font-medium"><?= h($r['name']) ?></td>
             <td><span class="badge badge-sm <?= $on ? 'badge-success' : 'badge-ghost' ?>"><?= h($r['status']) ?></span></td>
-            <td class="text-end"><div class="flex justify-end gap-1">
-                <a class="btn btn-xs btn-outline" href="pickup_locations.php?edit=<?= $id ?>"><i class="fas fa-pen"></i>Update</a>
+            <td class="text-end whitespace-nowrap"><div class="flex justify-end gap-1.5">
+                <a class="btn btn-sm btn-outline" href="pickup_locations.php?edit=<?= $id ?>" data-edit-loc="<?= $id ?>" data-edit-name="<?= h($r['name']) ?>"><i class="fas fa-pen"></i>Update</a>
                 <form method="post" class="inline"><input type="hidden" name="pickup_location_id" value="<?= $id ?>">
                     <?php if ($on): ?><input type="hidden" name="action" value="deactivate">
-                    <button class="btn btn-xs btn-outline btn-error" type="submit" data-confirm="Deactivate <?= h($r['name']) ?>? It will no longer be offered in new requests."><i class="fas fa-ban"></i>Deactivate</button>
-                    <?php else: ?><input type="hidden" name="action" value="activate"><button class="btn btn-xs btn-outline btn-success" type="submit"><i class="fas fa-rotate-left"></i>Activate</button><?php endif; ?>
+                    <button class="btn btn-sm btn-outline btn-error" type="submit" data-confirm="Deactivate <?= h($r['name']) ?>? It will no longer be offered in new requests."><i class="fas fa-ban"></i>Deactivate</button>
+                    <?php else: ?><input type="hidden" name="action" value="activate"><button class="btn btn-sm btn-outline btn-success" type="submit"><i class="fas fa-rotate-left"></i>Activate</button><?php endif; ?>
                 </form>
             </div></td>
         </tr>
     <?php endforeach; ?>
     </tbody>
 </table>
-</div>
-<?php endif;
-adminPageEnd();
+</div></div>
+<?php endif; ?>
+
+<?php $locModalOpen = ($editId > 0 || $formError !== null); ?>
+<div class="ad-backdrop<?= $locModalOpen ? ' is-open' : '' ?>" id="locBackdrop" aria-hidden="<?= $locModalOpen ? 'false' : 'true' ?>"></div>
+<aside class="ad-drawer ad-drawer-sm<?= $locModalOpen ? ' is-open' : '' ?>" id="locModal" role="dialog" aria-modal="true" aria-label="<?= $editId ? 'Update Pickup Location' : 'Add Pickup Location' ?>" aria-hidden="<?= $locModalOpen ? 'false' : 'true' ?>">
+    <div class="flex items-center justify-between gap-3 border-b border-base-300 bg-base-200/70 px-5 py-4 shrink-0">
+        <h2 class="text-lg font-extrabold" id="locModalHeading">
+            <i class="fas fa-<?= $editId ? 'pen' : 'plus' ?> me-2 text-primary" id="locModalIcon" aria-hidden="true"></i>
+            <span id="locModalTitle"><?= $editId ? 'Update Pickup Location' : 'Add Pickup Location' ?></span>
+        </h2>
+        <button type="button" class="btn btn-ghost btn-sm btn-circle" data-loc-close aria-label="Close"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="post" class="flex min-h-0 flex-1 flex-col overflow-hidden" id="locForm" novalidate>
+        <input type="hidden" name="action" id="locAction" value="<?= $editId ? 'update' : 'add' ?>">
+        <input type="hidden" name="pickup_location_id" id="locId" value="<?= $editId ?>">
+        <div class="space-y-4 overflow-y-auto p-5">
+            <?php if ($formError): ?>
+            <div class="alert alert-soft alert-error text-sm" id="locErrBanner"><i class="fas fa-circle-exclamation"></i><span><?= h($formError) ?></span></div>
+            <?php endif; ?>
+            <div>
+                <label class="mb-1 block text-sm font-medium" for="name">Name</label>
+                <input class="input w-full<?= errClass($errors, 'name') ?>" id="name" name="name" maxlength="150" required value="<?= h($form['name']) ?>" placeholder="e.g. Dewan Al-Azhar / Main Lobby">
+                <?= fieldError($errors, 'name') ?>
+            </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 border-t border-base-300 bg-base-100 px-5 py-3 shrink-0">
+            <button type="button" class="btn btn-ghost" data-loc-close>Cancel</button>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i><span id="locSubmitLabel"><?= $editId ? 'Save' : 'Add' ?></span></button>
+        </div>
+    </form>
+</aside>
+
+<script>
+(function () {
+    var bd = document.getElementById('locBackdrop');
+    var modal = document.getElementById('locModal');
+    var openBtn = document.getElementById('openAddLocModal');
+    var icon = document.getElementById('locModalIcon');
+    var title = document.getElementById('locModalTitle');
+    var action = document.getElementById('locAction');
+    var idInput = document.getElementById('locId');
+    var nameInput = document.getElementById('name');
+    var submitLbl = document.getElementById('locSubmitLabel');
+    var tr = window.uisT || function (s) { return s; };
+
+    function openModal(mode, id, name) {
+        var isEdit = mode === 'edit';
+        icon.className = 'fas fa-' + (isEdit ? 'pen' : 'plus') + ' me-2 text-primary';
+        title.textContent = tr(isEdit ? 'Update Pickup Location' : 'Add Pickup Location');
+        action.value = isEdit ? 'update' : 'add';
+        idInput.value = isEdit ? String(id) : '0';
+        nameInput.value = isEdit ? name : '';
+        nameInput.classList.remove('input-error');
+        var err = document.getElementById('locErrBanner');
+        if (err) { err.remove(); }
+        submitLbl.textContent = tr(isEdit ? 'Save' : 'Add');
+        bd.classList.add('is-open');
+        modal.classList.add('is-open');
+        bd.setAttribute('aria-hidden', 'false');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        setTimeout(function () { nameInput.focus(); if (isEdit) { nameInput.select(); } }, 40);
+    }
+
+    function closeModal() {
+        bd.classList.remove('is-open');
+        modal.classList.remove('is-open');
+        bd.setAttribute('aria-hidden', 'true');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+
+    if (openBtn) { openBtn.addEventListener('click', function () { openModal('add', 0, ''); }); }
+    document.querySelectorAll('[data-edit-loc]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            if (e.metaKey || e.ctrlKey || e.shiftKey) { return; }
+            e.preventDefault();
+            openModal('edit', a.dataset.editLoc, a.dataset.editName || '');
+        });
+    });
+    if (bd) { bd.addEventListener('click', closeModal); }
+    document.querySelectorAll('[data-loc-close]').forEach(function (el) { el.addEventListener('click', closeModal); });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal && modal.classList.contains('is-open')) { closeModal(); }
+    });
+})();
+</script>
+<?php adminPageEnd(); ?>

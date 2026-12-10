@@ -21,7 +21,7 @@ $allForCounts = $vc->listVehicles(['status' => $status]);
 $typeCounts = array_count_values(array_column($allForCounts, 'type'));
 $chipUrl = fn(string $t) => ($qs = http_build_query(array_filter(['type' => $t, 'status' => $status]))) !== '' ? 'vehicles.php?' . $qs : 'vehicles.php';
 adminPageStart('Vehicle');
-pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is never deleted: deactivate it.', '<a class="btn btn-primary" href="add_vehicle.php"><i class="fas fa-plus"></i>Add Vehicle</a>');
+pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is never deleted: deactivate it.', '<a class="btn btn-primary" href="add_vehicle.php" data-form-modal="add_vehicle.php?modal=1"><i class="fas fa-plus"></i>Add Vehicle</a>');
 ?>
 <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
     <nav class="curated-chips" aria-label="Filter by vehicle type">
@@ -76,7 +76,7 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
             <div class="mt-auto flex flex-wrap items-center justify-end gap-1.5 border-t border-base-300/70 pt-3">
                 <a class="btn btn-sm btn-outline" href="view_vehicle.php?id=<?= $id ?>">View</a>
                 <?php if ($v['status'] !== Vehicle::INACTIVE): ?>
-                <a class="btn btn-sm btn-outline" href="edit_vehicle.php?id=<?= $id ?>"><i class="fas fa-pen"></i>Edit</a>
+                <a class="btn btn-sm btn-outline" href="edit_vehicle.php?id=<?= $id ?>" data-form-modal="edit_vehicle.php?id=<?= $id ?>&modal=1"><i class="fas fa-pen"></i>Edit</a>
                 <form method="post" class="inline"><input type="hidden" name="action" value="deactivate"><input type="hidden" name="vehicle_id" value="<?= $id ?>">
                     <button class="btn btn-sm btn-outline btn-error" type="submit" data-confirm="<?= h($v['plate_no']) ?> will no longer be offered for requests. Its records remain." data-confirm-title="Deactivate this vehicle?" data-confirm-button="Confirm" data-confirm-tone="danger"><i class="fas fa-ban"></i>Deactivate</button></form>
                 <?php endif; ?>

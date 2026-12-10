@@ -37,7 +37,7 @@ $pg = paginate($list['total'], $page, 20);
 $pendingCount = $ac->listAccounts(['pending' => true])['total'];
 
 adminPageStart('User Account');
-pageHeader('User Account', 'users', 'Staff and Heads of Department register themselves; drivers are created here. Accounts are never deleted: deactivate them.', '<a class="btn btn-primary" href="add_driver.php"><i class="fas fa-user-plus"></i>Create Driver</a>');
+pageHeader('User Account', 'users', 'Staff and Heads of Department register themselves; drivers are created here. Accounts are never deleted: deactivate them.', '<a class="btn btn-primary" href="add_driver.php" data-form-modal="add_driver.php?modal=1"><i class="fas fa-user-plus"></i>Create Driver</a>');
 echo tabsNav(['all' => 'All users', 'pending' => 'Pending Role'], $tab, fn($k) => '?tab=' . $k, ['pending' => $pendingCount]);
 ?>
 <form method="get" class="mb-4 flex flex-wrap items-end gap-2">
@@ -76,7 +76,7 @@ echo tabsNav(['all' => 'All users', 'pending' => 'Pending Role'], $tab, fn($k) =
                 <button class="btn btn-sm btn-outline btn-error" name="action" value="reject_role" type="submit" data-confirm="The user stays as Staff." data-confirm-title="Reject the role?" data-confirm-button="Reject" data-confirm-tone="danger"><i class="fas fa-xmark"></i>Reject</button></form>
         <?php else: ?>
             <a class="btn btn-sm btn-outline" href="view_user.php?id=<?= $uid ?>">View</a>
-            <a class="btn btn-sm btn-outline" href="edit_user.php?id=<?= $uid ?>"><i class="fas fa-pen"></i><span class="hidden md:inline">Edit</span></a>
+            <a class="btn btn-sm btn-outline" href="edit_user.php?id=<?= $uid ?>" data-form-modal="edit_user.php?id=<?= $uid ?>&modal=1"><i class="fas fa-pen"></i><span class="hidden md:inline">Edit</span></a>
         <?php endif; ?>
     </td>
 </tr>

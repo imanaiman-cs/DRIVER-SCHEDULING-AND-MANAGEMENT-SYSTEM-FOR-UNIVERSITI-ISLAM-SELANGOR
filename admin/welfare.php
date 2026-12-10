@@ -19,6 +19,7 @@ $tc = new TaskController();
 $monday = weekMonday(isValidDate((string)($_GET['week'] ?? $_POST['week'] ?? '')) ? ($_GET['week'] ?? $_POST['week']) : date('Y-m-d'));
 $self = 'welfare.php?week=' . $monday;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $isModal = !empty($_POST['_modal']);
     $act = $_POST['action'] ?? '';
     $wk = $tc->getWelfareWeek($monday)['week'];
     $res = match ($act) {
@@ -29,10 +30,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'assign'      => $wk ? (new AssignmentController())->assignWelfareDuty($me, (int)$wk['duty_id'], array_map('intval', (array)($_POST['driver'] ?? []))) : wfFail('No schedule exists for the selected week.'),
         default       => wfFail('Unknown action.'),
     };
+    if ($isModal) {
+        setFlash($res['ok'] ? 'success' : 'danger', $res['message']);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => true, 'redirect' => $self]);
+        exit();
+    }
     redirectWithResult($res, $self);
 }
 
 ['week' => $week, 'days' => $days] = $tc->getWelfareWeek($monday);
+
+$editModalDay = (string)($_GET['edit_modal'] ?? '');
+if ($editModalDay !== '' && isset($days[$editModalDay]) && !$tc->dayPassed($editModalDay)) {
+    $et = $days[$editModalDay];
+    $vs = $tc->welfareVehicles($editModalDay, $et ? (int)$et['task_id'] : 0);
+    ?>
+    <div class="flex items-start justify-between gap-3 border-b border-base-300 bg-base-200/70 px-5 py-4 shrink-0">
+        <div class="min-w-0">
+            <h2 class="text-lg font-extrabold"><i class="fas fa-<?= $et ? 'pen' : 'plus' ?> me-2 text-primary" aria-hidden="true"></i><?= $et ? 'Update Duty Vehicle' : 'Add Duty Vehicle' ?></h2>
+            <div class="mt-0.5 text-xs text-base-content/65"><?= h(date('l, d M Y', strtotime($editModalDay))) ?> · 24-hour standby</div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm btn-circle" data-modal-close aria-label="Close"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="post" action="<?= h($self) ?>" class="flex min-h-0 flex-1 flex-col overflow-hidden" data-modal-form novalidate>
+        <input type="hidden" name="_modal" value="1">
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="week" value="<?= h($monday) ?>">
+        <input type="hidden" name="date" value="<?= h($editModalDay) ?>">
+        <div class="space-y-4 overflow-y-auto p-5">
+            <div>
+                <label class="mb-1 block text-sm font-medium" for="wf_vehicle_id">Vehicle</label>
+                <select class="select w-full" id="wf_vehicle_id" name="vehicle_id" required>
+                    <?php foreach ($vs as $v): ?><option value="<?= (int)$v['vehicle_id'] ?>" <?= $et && (int)$et['vehicle_id'] === (int)$v['vehicle_id'] ? 'selected' : '' ?>><?= h(trim($v['plate_no'] . ' - ' . $v['type'] . ' ' . ($v['brand'] ?? '') . ' ' . ($v['model'] ?? ''))) ?></option><?php endforeach; ?>
+                </select>
+                <?php if (!$vs): ?><div class="mt-1.5 text-xs text-error">No car or van is available on this day.</div><?php endif; ?>
+            </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 border-t border-base-300 bg-base-100 px-5 py-3 shrink-0">
+            <button type="button" class="btn btn-ghost" data-modal-close>Cancel</button>
+            <button class="btn btn-primary" type="submit" <?= $vs ? '' : 'disabled' ?>><i class="fas fa-floppy-disk"></i>Save</button>
+        </div>
+    </form>
+    <?php
+    exit();
+}
 $editDay = (string)($_GET['edit'] ?? '');
 $prev = date('Y-m-d', strtotime("$monday -7 days")); $next = date('Y-m-d', strtotime("$monday +7 days"));
 $assignable = $isAA ? array_filter($days, fn($t) => $t && in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && strtotime($t['start_datetime']) > time()) : [];
@@ -195,7 +237,7 @@ $initials = function (string $name): string {
 
         <?php if (!$passed && $editDay !== $d): ?>
         <footer class="wf-card-foot">
-            <a class="btn btn-xs btn-outline" href="<?= h($self) ?>&edit=<?= $d ?>"><i class="fas fa-<?= $t ? 'pen' : 'plus' ?>"></i><?= $t ? 'Edit' : 'Add' ?></a>
+            <a class="btn btn-xs btn-outline" href="<?= h($self) ?>&edit=<?= $d ?>" data-form-modal="<?= h($self) ?>&edit_modal=<?= $d ?>" data-form-modal-size="sm"><i class="fas fa-<?= $t ? 'pen' : 'plus' ?>"></i><?= $t ? 'Edit' : 'Add' ?></a>
             <?php if ($t): ?>
             <form method="post" class="inline"><input type="hidden" name="action" value="delete"><input type="hidden" name="week" value="<?= h($monday) ?>"><input type="hidden" name="task_id" value="<?= (int)$t['task_id'] ?>">
                 <button class="btn btn-xs btn-outline btn-error" type="submit" aria-label="Delete" data-confirm="The duty on <?= h(date('l, d M', strtotime($d))) ?> is deleted and the vehicle is freed<?= $t['driver_id'] ? '; the driver is notified' : '' ?>." data-confirm-title="Delete this duty?" data-confirm-button="Confirm" data-confirm-tone="danger"><i class="fas fa-trash"></i></button>

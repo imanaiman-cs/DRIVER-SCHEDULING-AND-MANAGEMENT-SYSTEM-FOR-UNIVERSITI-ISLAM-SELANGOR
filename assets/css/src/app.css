@@ -923,6 +923,7 @@
     box-shadow: 0 25px 60px -15px rgb(0 0 0 / .55); display: flex; flex-direction: column;
     opacity: 0; pointer-events: none; transform: scale(.96) translateY(8px);
     transition: opacity .2s ease, transform .22s cubic-bezier(.22, 1, .36, 1); }
+  .ad-drawer.ad-drawer-sm { width: min(calc(100vw - 2rem), 34rem); }
   .ad-drawer.is-open { opacity: 1; pointer-events: auto; transform: scale(1) translateY(0); }
 }
 
