@@ -23,8 +23,8 @@ adminPageStart('Vehicle');
 pageHeader($v['plate_no'] . ' ' . $v['brand'] . ' ' . $v['model'], 'bus', $v['type'] . ' · ' . $v['status'], $actions);
 ?>
 <div class="grid grid-cols-12 gap-5">
-<div class="col-span-12 lg:col-span-5">
-<?php cardStart('Vehicle details', 'circle-info'); ?>
+<div class="col-span-12 flex flex-col lg:col-span-5">
+<?php cardStart('Vehicle details', 'circle-info', '!mb-0 flex-1'); ?>
 <div class="relative mb-4 aspect-[3/2] w-full overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">
     <img class="h-full w-full object-cover object-center" src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>">
     <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/10"></div>
@@ -44,8 +44,8 @@ pageHeader($v['plate_no'] . ' ' . $v['brand'] . ' ' . $v['model'], 'bus', $v['ty
 </dl>
 <?php cardEnd(); ?>
 </div>
-<div class="col-span-12 lg:col-span-7" id="bookings">
-<?php cardStart('Upcoming bookings (' . count($bookings) . ')', 'calendar-check'); ?>
+<div class="col-span-12 flex flex-col gap-5 lg:col-span-7" id="bookings">
+<?php cardStart('Upcoming bookings (' . count($bookings) . ')', 'calendar-check', '!mb-0'); ?>
 <?php if (!$bookings): ?><p class="text-sm text-base-content/60">No upcoming booking.</p><?php endif; ?>
 <?php foreach ($bookings as $b): $alts = $vc->alternatives($b, $v); ?>
 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-200 py-2.5 text-sm last:border-0">
@@ -61,7 +61,7 @@ pageHeader($v['plate_no'] . ' ' . $v['brand'] . ' ' . $v['model'], 'bus', $v['ty
 </div>
 <?php endforeach; ?>
 <?php cardEnd(); ?>
-<?php cardStart('Latest task reports', 'clipboard-check'); ?>
+<?php cardStart('Latest task reports', 'clipboard-check', '!mb-0 flex-1'); ?>
 <?php if (!$reports): ?><p class="text-sm text-base-content/60">No report yet.</p><?php endif; ?>
 <?php foreach ($reports as $rp): ?>
 <div class="border-b border-base-200 py-2 text-sm last:border-0"><span class="font-medium"><?= h(fmtDT($rp['actual_return'])) ?></span> &middot; <?= h($rp['driver_name']) ?> &middot; <?= h(taskTypeLabel($rp)) ?>
