@@ -43,11 +43,11 @@ $units = $periodOk ? $rc->checkAvailability($depart, $return) : null;
 $urgent = $depart && $units !== null && $rc->isUrgent($depart);
 $chargePerKm = $rc->getChargePerKm();
 $v = fn($k, $d = '') => h($_POST[$k] ?? $d);
-$waitingPlaces = $rc->getWaitingLocations();
-$waitValue = trim((string)($_POST['waiting_location'] ?? ''));
-$waitChoice = (string)($_POST['waiting_choice'] ?? '');
-if ($waitChoice === '' && $waitValue !== '') { $waitChoice = in_array($waitValue, $waitingPlaces, true) ? $waitValue : 'Others'; }
-$waitOther = $waitChoice === 'Others' ? (string)($_POST['waiting_other'] ?? $waitValue) : '';
+$pickupPlaces = PickupLocation::findAll(true);   // UC034: Active locations only
+$pickChoice = (string)($_POST['pickup_location_id'] ?? '');
+$pickOther = $pickChoice === 'other' ? (string)($_POST['pickup_location_other'] ?? '') : '';
+$docType = (string)($_POST['document_type'] ?? '');
+$showInstructions = $_SERVER['REQUEST_METHOD'] !== 'POST' && !$checked;   // the Important Instructions pop-up opens before the form
 $selType = (string)($_POST['vehicle_type'] ?? '');
 $pax = max(1, (int)$p['no_of_passengers']);
 $canOverride = $rc->canOverridePassengerRule($me);
@@ -79,6 +79,29 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
 <?php if ($formError): ?><div class="alert alert-soft alert-error mb-5" role="alert"><i class="fas fa-circle-exclamation"></i><span><?= h($formError) ?></span></div><?php endif; ?>
 
 <?php cardStart('1. Trip period', 'clock'); ?>
+<?php if ($showInstructions): ?>
+<dialog id="instructionsModal" class="modal" aria-labelledby="instructionsTitle">
+    <div class="modal-box max-w-lg">
+        <h2 class="flex items-center gap-2 text-lg font-extrabold" id="instructionsTitle"><i class="fas fa-circle-info text-primary" aria-hidden="true"></i>Important Instructions</h2>
+        <p class="mt-2 text-sm text-base-content/70">Please read before you fill in the request.</p>
+        <ul class="mt-3 list-disc space-y-2 ps-5 text-sm">
+            <li>Submit the request at least <strong>2 days</strong> before the trip.</li>
+            <li>A request that is not approved <strong>2 days</strong> before the trip lapses.</li>
+            <li>One request is for <strong>one trip only</strong>.</li>
+            <li>A student activity must be requested by a <strong>staff member or lecturer</strong>.</li>
+        </ul>
+        <div class="modal-action"><button type="button" class="btn btn-primary" id="instructionsOk"><i class="fas fa-check"></i>I understand</button></div>
+    </div>
+</dialog>
+<script>
+(function () {
+    var d = document.getElementById('instructionsModal');
+    d.addEventListener('cancel', function (e) { e.preventDefault(); });   // only "I understand" continues
+    document.getElementById('instructionsOk').addEventListener('click', function () { d.close(); });
+    d.showModal();
+})();
+</script>
+<?php endif; ?>
 <form method="get" class="grid grid-cols-12 items-end gap-3" novalidate>
     <div class="col-span-6 md:col-span-4 lg:col-span-3"><label class="mb-1 block text-sm font-medium" for="depart_date">Departure date</label>
         <input type="date" class="input w-full<?= errClass($errors, 'depart') ?>" id="depart_date" name="depart_date" min="<?= date('Y-m-d') ?>" value="<?= h($p['depart_date']) ?>" required></div>
@@ -210,15 +233,15 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             </div>
         </div>
         <div class="col-span-12 md:col-span-6">
-            <label class="mb-1 block text-sm font-medium" for="waiting_choice">Waiting location</label>
-            <select class="select w-full<?= errClass($errors, 'waiting_location', 'select') ?>" id="waiting_choice" name="waiting_choice" required>
-                <option value="">Select the waiting location</option>
-                <?php foreach ($waitingPlaces as $wl): ?><option value="<?= h($wl) ?>" <?= $waitChoice === $wl ? 'selected' : '' ?>><?= h($wl) ?></option><?php endforeach; ?>
-                <option value="Others" <?= $waitChoice === 'Others' ? 'selected' : '' ?>>Others</option>
+            <label class="mb-1 block text-sm font-medium" for="pickup_location_id">Pickup location</label>
+            <select class="select w-full<?= errClass($errors, 'pickup_location_id', 'select') ?>" id="pickup_location_id" name="pickup_location_id" required>
+                <option value="">Select the pickup location</option>
+                <?php foreach ($pickupPlaces as $pl): ?><option value="<?= (int)$pl['pickup_location_id'] ?>" <?= $pickChoice === (string)$pl['pickup_location_id'] ? 'selected' : '' ?>><?= h($pl['name']) ?></option><?php endforeach; ?>
+                <option value="other" <?= $pickChoice === 'other' ? 'selected' : '' ?>>Other</option>
             </select>
-            <input class="input mt-2 w-full<?= $waitChoice === 'Others' ? '' : ' hidden' ?><?= errClass($errors, 'waiting_location') ?>" id="waiting_other" name="waiting_other" maxlength="150" value="<?= h($waitOther) ?>" placeholder="Type the waiting location" <?= $waitChoice === 'Others' ? 'required' : '' ?>>
-            <input type="hidden" id="waiting_location" name="waiting_location" value="<?= h($waitValue) ?>">
-            <?= fieldError($errors, 'waiting_location') ?>
+            <?= fieldError($errors, 'pickup_location_id') ?>
+            <input class="input mt-2 w-full<?= $pickChoice === 'other' ? '' : ' hidden' ?><?= errClass($errors, 'pickup_location_other') ?>" id="pickup_location_other" name="pickup_location_other" maxlength="150" value="<?= h($pickOther) ?>" placeholder="Type the pickup location">
+            <?= fieldError($errors, 'pickup_location_other') ?>
         </div>
         <div class="col-span-6 md:col-span-3">
             <label class="mb-1 block text-sm font-medium" for="officer_name">Officer name</label>
@@ -228,11 +251,24 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             <label class="mb-1 block text-sm font-medium" for="officer_phone">Officer phone</label>
             <input class="input w-full" id="officer_phone" name="officer_phone" maxlength="30" value="<?= $v('officer_phone', $me['phone_no'] ?? '') ?>">
         </div>
+        <div class="col-span-12 md:col-span-6">
+            <label class="flex cursor-pointer items-center gap-2 text-sm font-medium" for="is_outstation">
+                <input type="checkbox" class="checkbox checkbox-sm" id="is_outstation" name="is_outstation" value="1" <?= !empty($_POST['is_outstation']) || ($depart && $return && substr($return, 0, 10) > substr($depart, 0, 10)) ? 'checked' : '' ?>>
+                Outstation trip
+            </label>
+            <div class="mt-1 text-xs text-base-content/60">Tick for a trip outside the local area. It is ticked for you when the return date is later than the departure date.</div>
+        </div>
         <div class="col-span-12 md:col-span-6" id="docBox">
+            <label class="mb-1 block text-sm font-medium" for="document_type">Document type</label>
+            <select class="select mb-3 w-full<?= errClass($errors, 'document_type', 'select') ?>" id="document_type" name="document_type">
+                <option value="">Select the document type</option>
+                <?php foreach (Request::DOCUMENT_TYPES as $dt): ?><option <?= $docType === $dt ? 'selected' : '' ?>><?= h($dt) ?></option><?php endforeach; ?>
+            </select>
+            <?= fieldError($errors, 'document_type') ?>
             <label class="mb-1 block text-sm font-medium" for="document">Supporting letter</label>
             <input type="file" class="file-input w-full<?= errClass($errors, 'document', 'file-input') ?>" id="document" name="document" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
             <?= fieldError($errors, 'document') ?>
-            <div class="mt-1 text-xs text-base-content/60">Required for Official and Unofficial. PDF, JPG or PNG, max 5 MB.</div>
+            <div class="mt-1 text-xs text-base-content/60">Required for Official and Unofficial. Not needed for Personal. PDF, JPG or PNG, max 5 MB.</div>
             <div class="mt-1 text-xs text-primary" id="docHint" data-official="Attach the invitation letter or instruction minuted by an officer or management." data-unofficial="Attach the meeting minutes or the paper work with its budget."></div>
         </div>
         <div class="col-span-12 hidden md:col-span-6" id="distanceBox">
@@ -300,19 +336,20 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         var dh = document.getElementById('docHint');
         dh.textContent = personal ? '' : t(ptype.value === 'Unofficial' ? dh.dataset.unofficial : dh.dataset.official);
         doc.classList.toggle('hidden', personal); dist.classList.toggle('hidden', !personal);
+        docType.required = !personal;
         out.textContent = 'RM ' + ((parseFloat(km.value) || 0) * rate).toFixed(2);
         route.textContent = personal ? t('A Personal request goes to the Administrative Assistant, then the Head of Admin. You pay the charge.')
             : (route.dataset.hod ? t('The request goes to ' + route.dataset.hod + ' for approval' + (opt.value === 'With Driver' ? ', then the Vehicle Section assigns the driver.' : ', then the Head of Admin.')) : '');
     }
     [opt, qty, ptype, km].forEach(function (el) { el.addEventListener('input', refresh); el.addEventListener('change', refresh); });
     types.forEach(function (r) { r.addEventListener('change', refresh); });
-    var wChoice = document.getElementById('waiting_choice'), wOther = document.getElementById('waiting_other'), wValue = document.getElementById('waiting_location');
+    var wChoice = document.getElementById('pickup_location_id'), wOther = document.getElementById('pickup_location_other');
     function syncWaiting() {
-        var other = wChoice.value === 'Others';
+        var other = wChoice.value === 'other';
         wOther.classList.toggle('hidden', !other); wOther.required = other;
-        wValue.value = other ? wOther.value.trim() : wChoice.value;
     }
-    wChoice.addEventListener('change', syncWaiting); wOther.addEventListener('input', syncWaiting); syncWaiting();
+    wChoice.addEventListener('change', syncWaiting); syncWaiting();
+    var docType = document.getElementById('document_type');
     form.addEventListener('submit', function (e) {
         syncWaiting();
         var c = sel();
