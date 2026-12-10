@@ -466,3 +466,139 @@
         });
     }, true);
 })();
+
+
+/* ============================================================
+   Shared Form Modal ([data-form-modal="url?modal=1"]):
+   Opens add/edit PHP forms inside the sleek centered .ad-drawer popup
+   (matching admin/internal_tasks.php), submits via fetch (with CSRF + file
+   upload support), re-renders validation errors in place, or redirects on save.
+   Optional attribute: data-form-modal-size="sm" for compact modals.
+   ============================================================ */
+(function () {
+    'use strict';
+    var bd = null, dr = null;
+
+    function tr(s) {
+        return (typeof window.uisT === 'function' && typeof s === 'string' && s) ? window.uisT(s) : s;
+    }
+
+    function ensureShell() {
+        if (bd && dr) { return; }
+        bd = document.createElement('div');
+        bd.className = 'ad-backdrop';
+        bd.id = 'uisFormBackdrop';
+        bd.setAttribute('aria-hidden', 'true');
+        dr = document.createElement('aside');
+        dr.className = 'ad-drawer';
+        dr.id = 'uisFormModal';
+        dr.setAttribute('role', 'dialog');
+        dr.setAttribute('aria-modal', 'true');
+        dr.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(bd);
+        document.body.appendChild(dr);
+        bd.addEventListener('click', close);
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && dr && dr.classList.contains('is-open')) { close(); }
+        });
+    }
+
+    function close() {
+        if (!bd || !dr) { return; }
+        bd.classList.remove('is-open');
+        dr.classList.remove('is-open');
+        bd.setAttribute('aria-hidden', 'true');
+        dr.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+
+    function hydrate(html) {
+        dr.innerHTML = html;
+        dr.querySelectorAll('script').forEach(function (old) {
+            var s = document.createElement('script');
+            s.textContent = old.textContent;
+            old.replaceWith(s);
+        });
+        dr.querySelectorAll('[data-modal-close], [data-drawer-close]').forEach(function (el) {
+            el.addEventListener('click', function (e) { e.preventDefault(); close(); });
+        });
+        dr.querySelectorAll('form[data-modal-form]').forEach(bindForm);
+        var first = dr.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
+        if (first) { setTimeout(function () { try { first.focus(); } catch (e) {} }, 40); }
+    }
+
+    function bindForm(form) {
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+            var origHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="loading loading-spinner loading-xs"></span> ' + tr('Saving...');
+            }
+            var fd = new FormData(form);
+            if (window.UIS_CSRF && !fd.has('csrf_token')) { fd.append('csrf_token', window.UIS_CSRF); }
+            var actionUrl = form.getAttribute('action') || window.location.href;
+            fetch(actionUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            }).then(function (res) {
+                var ct = res.headers.get('content-type') || '';
+                if (ct.indexOf('application/json') !== -1) {
+                    return res.json().then(function (data) { return { json: data }; });
+                }
+                return res.text().then(function (text) { return { html: text }; });
+            }).then(function (out) {
+                if (out.json && out.json.ok) {
+                    form.dirty = false;
+                    close();
+                    window.location.href = out.json.redirect || window.location.href;
+                    return;
+                }
+                if (out.html) {
+                    hydrate(out.html);
+                    return;
+                }
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = origHtml; }
+            }).catch(function () {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = origHtml; }
+                window.UIS.alert(tr('Unable to save changes. Please try again.'), { title: tr('Error'), tone: 'danger' });
+            });
+        });
+    }
+
+    function open(url, size) {
+        ensureShell();
+        dr.classList.toggle('ad-drawer-sm', size === 'sm');
+        bd.classList.add('is-open');
+        dr.classList.add('is-open');
+        bd.setAttribute('aria-hidden', 'false');
+        dr.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        dr.innerHTML = '<div class="flex items-center justify-center gap-2.5 p-10 text-sm text-base-content/65"><span class="loading loading-spinner loading-md text-primary"></span><span>' + tr('Loading...') + '</span></div>';
+        fetch(url, {
+            cache: 'no-store',
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (res) {
+            if (!res.ok) { throw new Error('HTTP ' + res.status); }
+            return res.text();
+        }).then(hydrate).catch(function () {
+            dr.innerHTML = '<div class="p-6 text-sm text-error">' + tr('Unable to load form.') + ' <button type="button" class="btn btn-xs ms-2" data-modal-close>' + tr('Close') + '</button></div>';
+            dr.querySelectorAll('[data-modal-close]').forEach(function (el) { el.addEventListener('click', close); });
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        var trigger = e.target.closest ? e.target.closest('[data-form-modal]') : null;
+        if (!trigger || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) { return; }
+        e.preventDefault();
+        open(trigger.getAttribute('data-form-modal'), trigger.getAttribute('data-form-modal-size') || '');
+    });
+
+    window.UIS = window.UIS || {};
+    window.UIS.openFormModal = open;
+    window.UIS.closeFormModal = close;
+})();
