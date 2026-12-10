@@ -11,16 +11,15 @@
 $current_page = 'welfare.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireAdmin();
+requireRoles([User::AA]);
 
 $me = currentUser();
-$isAA = $me['role'] === User::AA;
+$isAA = true;
 $tc = new TaskController();
 $monday = weekMonday(isValidDate((string)($_GET['week'] ?? $_POST['week'] ?? '')) ? ($_GET['week'] ?? $_POST['week']) : date('Y-m-d'));
 $self = 'welfare.php?week=' . $monday;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
-    if ($act === 'assign' && !$isAA) { requireRoles([User::AA]); }
     $wk = $tc->getWelfareWeek($monday)['week'];
     $res = match ($act) {
         'create'      => $tc->createWelfareWeek($me, $monday, array_map('intval', (array)($_POST['vehicle'] ?? []))),

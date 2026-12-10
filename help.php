@@ -56,7 +56,7 @@ $steps = $ms ? [
     User::HOA => ['<strong>Permohonan BPI</strong>: sebagai ketua BPI anda meluluskan atau menolak permohonan kenderaan staf BPI, termasuk Pembantu Tadbir.',
                   '<strong>Menunggu Kelulusan</strong>: luluskan atau tolak (sebab diperlukan) penugasan pemandu, tugasan dalaman, jadual tugas kebajikan, penggantian pemandu, serta permohonan Bayar &amp; Tuntut / Pandu Sendiri. Penugasan yang ditolak akan dipulangkan kepada Pembantu Tadbir.',
                   '<strong>Pertukaran Jadual</strong>: luluskan atau tolak permohonan pemandu. Pemandu yang diluluskan tidak akan disyorkan pada tarikh tersebut dan tugasan mereka dihantar kepada Pembantu Tadbir untuk penggantian.',
-                  '<strong>Tugasan Dalaman</strong> &amp; <strong>Tugas Kebajikan</strong>: tambah, lihat, kemaskini dan padam jadual (penugasan pemandu dilakukan oleh Pembantu Tadbir). <strong>Jadual Pemandu</strong> &amp; <strong>Semua Permohonan</strong>: pantau operasi harian.',
+                  '<strong>Jadual Pemandu</strong> &amp; <strong>Semua Permohonan</strong>: pantau operasi harian.',
                   '<strong>Laporan</strong>: Beban Kerja Pemandu, Penggantian Pemandu dan Penggunaan Kenderaan mengikut bulan, boleh dieksport ke PDF atau Excel.'],
 ] : [
     User::STAFF => $request,
@@ -73,7 +73,7 @@ $steps = $ms ? [
     User::HOA => ['<strong>BPI requests</strong>: as head of BPI you approve or reject the vehicle requests of BPI staff, including the Administrative Assistant.',
                   '<strong>Pending Approval</strong>: approve or reject (reason required) driver assignments, internal tasks, welfare duty schedules, driver replacements, and Pay and Claim / Self Drive / Personal Self Drive requests. A rejected assignment goes back to the Administrative Assistant.',
                   '<strong>Schedule Change</strong>: approve or reject the drivers\' requests. Approved drivers are not recommended on those dates and their tasks are sent to the Administrative Assistant for replacement.',
-                  '<strong>Internal Task</strong> &amp; <strong>Welfare Duty</strong>: add, view, edit and delete schedules (driver assignment is done by the Administrative Assistant). <strong>Driver Schedule</strong> &amp; <strong>All Request</strong>: monitor daily operations.',
+                  '<strong>Driver Schedule</strong> &amp; <strong>All Request</strong>: monitor daily operations.',
                   '<strong>Report</strong>: Driver Workload, Driver Replacement and Vehicle Usage by month, exported as PDF or Excel.'],
 ];
 $steps[User::AA] = array_merge($steps[User::AA], $request);
