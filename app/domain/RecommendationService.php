@@ -2,7 +2,7 @@
 // ============================================================
 // SDD_CLASS_206 - RecommendationService (Domain Layer, SDD_PKG_200)
 // UC009 Recommend Driver, two stages.
-//   Stage 1 rule-based filtering (IF-THEN; a driver who fails any rule is removed):
+//   Stage 1 rule-based filtering by the RuleEngine: the IF-THEN rules are stored in MySQL (table recommendation_rule); a driver who meets an IF is removed:
 //     active account, licence class the vehicle needs (and not expired), not a Management driver,
 //     no approved schedule change on the start date, no task overlapping the trip (start1 < end2 AND start2 < end1)
 //   Stage 2 weighted scoring (SAW 50/30/20), highest score first:
@@ -18,9 +18,11 @@ class RecommendationService
     private float $weightTasks;
     private float $weightWeekend;
     private float $weightExperience;
+    private RuleEngine $engine;
 
     public function __construct()
     {
+        $this->engine = new RuleEngine();
         $this->weightTasks = (float)setting('W_TASKS');
         $this->weightWeekend = (float)setting('W_WEEKEND');
         $this->weightExperience = (float)setting('W_EXPERIENCE');
@@ -36,13 +38,16 @@ class RecommendationService
         $month = substr($start, 0, 7);
         $counts = Driver::monthCounts($month);
         $cands = []; $excluded = [];
+        $mgmtMode = !empty($o['management']);
+        // Stage 1: the rule engine reads the rules from MySQL; the rule that removed a driver is only looked up to tell the Assistant why
+        $eligible = array_flip(array_map('intval', array_column($this->engine->eligibleDrivers($licence, $start, $end, $o), 'driver_id')));
         foreach (Driver::findActive() as $d) {
             $id = (int)$d['driver_id'];
             if ($id === (int)($o['exclude_driver'] ?? 0)) { continue; }
-            $mgmtMode = !empty($o['management']);
             if ($mgmtMode && !Driver::isManagement($d)) { continue; }
-            if ($why = $this->unavailableReason($d, $licence, $start, $end, (array)($o['except_task'] ?? []), (int)($o['except_request'] ?? 0), $mgmtMode)) {
-                $excluded[] = ['driver_id' => $id, 'name' => $d['name'], 'reason' => $why];
+            if (!isset($eligible[$id])) {
+                $excluded[] = ['driver_id' => $id, 'name' => $d['name'],
+                    'reason' => $this->unavailableReason($d, $licence, $start, $end, (array)($o['except_task'] ?? []), (int)($o['except_request'] ?? 0), $mgmtMode) ?? 'does not meet a rule'];
                 continue;
             }
             $c = $counts[$id] ?? ['request' => 0, 'internal' => 0, 'welfare' => 0, 'weekend' => 0, 'tasks' => 0, 'hours' => 0];
@@ -80,16 +85,28 @@ class RecommendationService
      */
     public function unavailableReason(array $driver, string $licence, string $start, string $end, array $exceptTaskIDs = [], int $exceptRequestID = 0, bool $allowManagement = false): ?string
     {
-        if ($driver['status'] !== User::ACTIVE) { return 'the account is not active'; }
-        if (!in_array($licence, explode(',', (string)$driver['licence_classes']), true)) { return "no $licence licence"; }
-        if ($driver['licence_expiry'] < substr($end, 0, 10)) { return 'the licence has expired (' . fmtD($driver['licence_expiry']) . ')'; }
-        if (Driver::isManagement($driver) && !$allowManagement) { return 'a Management driver (top management only; use Select Management Driver)'; }
-        if (ScheduleChange::isApprovedOn((int)$driver['driver_id'], substr($start, 0, 10), date('Y-m-d', strtotime($end) - 1))) { return 'approved schedule change on that date'; }
-        if ($c = Task::findOverlapping((int)$driver['driver_id'], $start, $end, $exceptTaskIDs, $exceptRequestID)) {
+        // with Select Management Driver the category rule is judged against the driver's own category
+        $o = ['management' => $allowManagement && Driver::isManagement($driver), 'except_task' => $exceptTaskIDs, 'except_request' => $exceptRequestID];
+        $rule = $this->engine->firstFailedRule((int)$driver['driver_id'], $licence, $start, $end, $o);
+        if (!$rule) { return null; }
+        return match ($rule['rule_code']) {
+            'ACTIVE' => 'the account is not active',
+            'LICENCE' => "no $licence licence",
+            'LICENCE_VALID' => 'the licence has expired (' . fmtD($driver['licence_expiry']) . ')',
+            'MANAGEMENT' => Driver::isManagement($driver) ? 'a Management driver (top management only; use Select Management Driver)' : 'not a Management driver',
+            'NO_LEAVE' => 'approved schedule change on that date',
+            'NO_OVERLAP' => $this->overlapReason((int)$driver['driver_id'], $start, $end, $exceptTaskIDs, $exceptRequestID),
+            default => $rule['if_condition'],
+        };
+    }
+
+    private function overlapReason(int $driverID, string $start, string $end, array $exceptTaskIDs, int $exceptRequestID): string
+    {
+        if ($c = Task::findOverlapping($driverID, $start, $end, $exceptTaskIDs, $exceptRequestID)) {
             $t = $c[0];
             return 'already has ' . ($t['task_source'] === Task::REQUEST ? 'a request task' . ($t['request_id'] ? ' (#' . $t['request_id'] . ')' : '') : 'an internal task') . ' at ' . fmtPeriod($t['start_datetime'], $t['end_datetime']);
         }
-        return null;
+        return 'already has a task at that time';
     }
 
     /** The reason for one driver by ID. */

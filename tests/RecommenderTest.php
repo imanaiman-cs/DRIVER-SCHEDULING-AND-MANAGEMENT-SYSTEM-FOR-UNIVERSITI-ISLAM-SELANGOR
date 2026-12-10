@@ -102,4 +102,34 @@ return [
     'experience counts from the join date' => function () {
         assert_near(5.0, Driver::getYearsOfExperience(['join_date' => date('Y-m-d', strtotime('-5 years'))]), 0.1);
     },
+    'Stage 1 in MySQL gives the same drivers as the rule-by-rule check (every vehicle class, normal and Management)' => function () use ($rs, $at) {
+        $engine = new RuleEngine();
+        Task::create(['task_source' => Task::INTERNAL, 'task_type' => 'Workshop', 'vehicle_id' => 1, 'driver_id' => 14, 'start_datetime' => $at(3, '09:00', '11:00')[0], 'end_datetime' => $at(3, '09:00', '11:00')[1], 'status' => Task::APPROVED]);
+        Database::execute("INSERT INTO schedule_change (driver_id, start_date, end_date, reason, status) VALUES (15, ?, ?, 'x', 'Approved')", [date('Y-m-d', strtotime('+3 day')), date('Y-m-d', strtotime('+3 day'))]);
+        [$s, $e] = $at(3, '10:00', '12:00');
+        foreach (['D', 'GDL', 'PSV'] as $lic) {
+            foreach ([false, true] as $mgmt) {
+                $sql = array_map('intval', array_column($engine->eligibleDrivers($lic, $s, $e, ['management' => $mgmt]), 'driver_id'));
+                $php = [];
+                foreach (Driver::findActive() as $d) { if (Driver::isManagement($d) === $mgmt && $rs->unavailableReason($d, $lic, $s, $e, [], 0, $mgmt) === null) { $php[] = (int)$d['driver_id']; } }
+                sort($sql); sort($php);
+                assert_same($php, $sql, "licence $lic, management " . ($mgmt ? 'yes' : 'no'));
+            }
+        }
+        assert_true(!in_array(14, array_column($engine->eligibleDrivers('D', $s, $e), 'driver_id')), 'overlap removed in SQL');
+        assert_true(!in_array(15, array_column($engine->eligibleDrivers('D', $s, $e), 'driver_id')), 'leave removed in SQL');
+    },
+    'rules are read from MySQL: an Inactive rule is not applied, the order decides the reason' => function () use ($rs, $at) {
+        $engine = new RuleEngine();
+        assert_same(6, count(RecommendationRule::findActive()), 'six seeded rules');
+        Task::create(['task_source' => Task::INTERNAL, 'task_type' => 'Workshop', 'vehicle_id' => 1, 'driver_id' => 14, 'start_datetime' => $at(3, '09:00', '11:00')[0], 'end_datetime' => $at(3, '09:00', '11:00')[1], 'status' => Task::APPROVED]);
+        [$s, $e] = $at(3, '10:00', '12:00');
+        assert_true(!in_array(14, array_column($engine->eligibleDrivers('D', $s, $e), 'driver_id')), 'removed by NO_OVERLAP');
+        assert_same('NO_OVERLAP', $engine->firstFailedRule(14, 'D', $s, $e)['rule_code'], 'the rule that removed it');
+        Database::execute("UPDATE recommendation_rule SET status = 'Inactive' WHERE rule_code = 'NO_OVERLAP'");
+        assert_true(in_array(14, array_column($engine->eligibleDrivers('D', $s, $e), 'driver_id')), 'rule switched off, driver passes');
+        assert_true($engine->firstFailedRule(14, 'D', $s, $e) === null, 'no failed rule');
+        Database::execute("UPDATE recommendation_rule SET status = 'Inactive' WHERE rule_code = 'MANAGEMENT'");
+        assert_true(in_array(22, array_column($engine->eligibleDrivers('D', $s, $e), 'driver_id')), 'Management driver passes when its rule is off');
+    },
 ];

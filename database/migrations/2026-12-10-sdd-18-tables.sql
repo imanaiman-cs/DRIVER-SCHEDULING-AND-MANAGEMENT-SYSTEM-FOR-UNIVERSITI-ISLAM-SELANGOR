@@ -6,7 +6,7 @@
 -- request  : new pickup_location_id, pickup_location_other, document_type, is_outstation; supporting_doc renamed document_path
 --            (waiting_location is kept: it holds the pickup name as text so the existing pages, e-mails and driver messages still read it)
 -- task     : new vendor_bus_id (FK); vehicle_id and driver_id already allow NULL
--- new      : vendor, pickup_location, vendor_bus
+-- new      : vendor, pickup_location, vendor_bus, recommendation_rule (the rule engine of UC009 stage 1)
 
 DELIMITER //
 DROP PROCEDURE IF EXISTS dsms_add_column//
@@ -60,6 +60,18 @@ CREATE TABLE IF NOT EXISTS `vendor_bus` (
   CONSTRAINT `fk_vendor_bus_vendor` FOREIGN KEY (`vendor_id`) REFERENCES `vendor` (`vendor_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `recommendation_rule` (
+  `rule_id` INT NOT NULL AUTO_INCREMENT,
+  `rule_code` VARCHAR(30) NOT NULL COMMENT 'which check the rule engine runs (RuleEngine::PREDICATES)',
+  `rule_name` VARCHAR(100) NOT NULL,
+  `if_condition` VARCHAR(255) NOT NULL COMMENT 'IF: when the rule removes the driver, in words',
+  `then_action` ENUM('Remove') NOT NULL DEFAULT 'Remove' COMMENT 'THEN: remove the driver from the recommendation',
+  `sort_order` TINYINT NOT NULL DEFAULT 1 COMMENT 'rules run in this order; the first failed rule is the reason',
+  `status` ENUM('Active','Inactive') NOT NULL DEFAULT 'Active',
+  PRIMARY KEY (`rule_id`),
+  UNIQUE KEY `uq_rule_code` (`rule_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- driver
 CALL dsms_rename_column('driver', 'start_date', 'join_date', "DATE NOT NULL COMMENT 'date the driver joined UIS, used to count years of experience'");
 CALL dsms_add_column('driver', 'driver_category', "ENUM('Carpool','Management') NOT NULL DEFAULT 'Carpool' COMMENT 'Management drivers serve top management only'");
@@ -96,6 +108,18 @@ WHERE NOT EXISTS (SELECT 1 FROM pickup_location);
 -- Pickup names already typed in older requests become pickup locations too, and the old requests point to them
 INSERT IGNORE INTO pickup_location (name, status) SELECT DISTINCT waiting_location, 'Active' FROM request WHERE waiting_location <> '';
 UPDATE request r JOIN pickup_location p ON p.name = r.waiting_location SET r.pickup_location_id = p.pickup_location_id WHERE r.pickup_location_id IS NULL;
+
+-- UC009 stage 1 rules (only when the table is empty)
+-- UC009 stage 1 rules for the rule engine (only when the table is empty)
+INSERT INTO recommendation_rule (rule_code, rule_name, if_condition, then_action, sort_order, status)
+SELECT * FROM (
+  SELECT 'ACTIVE' c, 'Active account' n, 'IF the driver account is not Active' i, 'Remove' t, 1 s, 'Active' st
+  UNION ALL SELECT 'LICENCE', 'Licence class', 'IF the driver does not hold the licence class the vehicle needs', 'Remove', 2, 'Active'
+  UNION ALL SELECT 'LICENCE_VALID', 'Licence not expired', 'IF the driving licence expires before the trip ends', 'Remove', 3, 'Active'
+  UNION ALL SELECT 'MANAGEMENT', 'Not a Management driver', 'IF the driver is in the Management category (picked only through Select Management Driver)', 'Remove', 4, 'Active'
+  UNION ALL SELECT 'NO_LEAVE', 'No approved leave', 'IF the driver has an approved schedule change (leave) on the trip dates', 'Remove', 5, 'Active'
+  UNION ALL SELECT 'NO_OVERLAP', 'No overlapping task', 'IF the driver already has a task that overlaps the trip (start1 < end2 AND start2 < end1)', 'Remove', 6, 'Active'
+) x WHERE NOT EXISTS (SELECT 1 FROM recommendation_rule);
 
 DROP PROCEDURE IF EXISTS dsms_add_column;
 DROP PROCEDURE IF EXISTS dsms_rename_column;

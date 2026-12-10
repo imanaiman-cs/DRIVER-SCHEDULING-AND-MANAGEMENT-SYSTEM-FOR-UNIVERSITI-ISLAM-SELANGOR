@@ -51,6 +51,12 @@ class Driver
         return Database::query(self::SELECT . " WHERE u.status = 'Active' ORDER BY u.name");
     }
 
+    /** The drivers for which every SQL condition holds (used by the RuleEngine; the conditions are fixed text, values are bound). */
+    public static function findWhere(array $conditions, array $params = []): array
+    {
+        return Database::query(self::SELECT . ($conditions ? ' WHERE ' . implode(' AND ', $conditions) : '') . ' ORDER BY u.name', $params);
+    }
+
     /** Every driver (also inactive), for filters and reports. */
     public static function findAll(): array
     {
