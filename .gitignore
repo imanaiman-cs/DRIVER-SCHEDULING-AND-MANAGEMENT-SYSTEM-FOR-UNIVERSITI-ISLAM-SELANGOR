@@ -28,3 +28,4 @@ logs/*.log
 
 # Old copy of the whole system (not part of this repository)
 kiro/
+logs/rule_engine.log

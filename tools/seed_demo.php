@@ -29,6 +29,13 @@ function letter(): array
     file_put_contents($f, "%PDF-1.4\n1 0 obj<< /Type /Catalog >>endobj\ntrailer<< /Root 1 0 R >>\n%%EOF\n");
     return ['name' => 'surat_sokongan.pdf', 'type' => 'application/pdf', 'tmp_name' => $f, 'error' => 0, 'size' => filesize($f)];
 }
+/** A demo vendor bus (vendor 1, with its driver); the three copies point to the demo PDF. */
+function demoVendorBus(int $n): int
+{
+    $doc = 'uploads/documents/demo_supporting_letter.pdf';
+    return VendorBus::create(['vendor_id' => 1, 'plate_no' => 'WXY ' . $n, 'grant_copy_path' => $doc, 'permit_copy_path' => $doc, 'licence_copy_path' => $doc,
+                              'driver_name' => 'Pemandu Bas Vendor', 'driver_ic' => '800101-10-1234', 'driver_phone' => '012-3456789']);
+}
 function d(int $days): string { return date('Y-m-d', strtotime("+$days day")); }
 function submit(string $who, array $in, bool $doc = true): int
 {
@@ -57,7 +64,7 @@ function autoAssign(int $id, float $hours = 1, bool $sameDriver = true): void
     $plan = []; $used = []; $usedVeh = [];
     foreach (VehicleReservation::findByRequest($id) as $res) {
         $rid = (int)$res['reservation_id'];
-        if ($res['is_vendor']) { $plan[$rid] = ['vendor_name' => 'Syarikat Bas Ekspres Maju Sdn Bhd', 'vendor_plate_no' => 'WXY ' . (4400 + $rid)]; continue; }
+        if ($res['is_vendor']) { $plan[$rid] = ['vendor_bus_id' => demoVendorBus(4400 + $rid)]; continue; }
         foreach ((new VehicleController())->freeForReservation($res) as $v) { if (!isset($usedVeh[$v['vehicle_id']])) { $plan[$rid]['vehicle_id'] = (int)$v['vehicle_id']; $usedVeh[$v['vehicle_id']] = 1; break; } }
         foreach (['Outbound' => 'outbound', 'Return' => 'return'] as $leg => $key) {
             if ($key === 'return' && $sameDriver) { $plan[$rid]['return'] = $plan[$rid]['outbound']; continue; }
@@ -103,7 +110,7 @@ function report(int $taskID, int $km, string $fuel = '3/4', array $problem = [])
 }
 
 Database::execute("UPDATE vehicle SET status = 'Active' WHERE vehicle_id = 7");   // under maintenance at the end
-$trip = fn(array $x) => $x + ['waiting_location' => 'Main entrance, Block A (Canselori)'];
+$trip = fn(array $x) => $x + ['pickup_location_id' => 1, 'document_type' => 'Meeting Minutes'];   // pickup location 1 = Main entrance, Block A (Canselori)
 
 // ---------- past, completed trips (workload, reports, vehicle usage) ----------
 $past = [
@@ -156,7 +163,7 @@ submit('hos002', $trip(['depart_date' => d(5), 'depart_time' => '10:00', 'return
 
 submit('3304', $trip(['depart_date' => d(6), 'depart_time' => '09:00', 'return_date' => d(6), 'return_time' => '12:00', 'vehicle_type' => 'Car',
     'purpose' => 'Road tax renewal for the fleet', 'destination' => 'JPJ Shah Alam', 'address' => 'Persiaran Damai, Seksyen 11, 40000 Shah Alam', 'no_of_passengers' => 1,
-    'waiting_location' => 'Vehicle yard']));   // Administrative Assistant's request -> Head of Admin (head of BPI)
+    'pickup_location_id' => 2]));   // Administrative Assistant's request -> Head of Admin (head of BPI)
 
 $r7 = submit('stf002', $trip(['depart_date' => d(4), 'depart_time' => '09:00', 'return_date' => d(4), 'return_time' => '12:00', 'vehicle_type' => 'Car', 'driver_option' => Request::PAY_AND_CLAIM,
     'purpose' => 'Seminar on records management', 'destination' => 'Arkib Negara Malaysia', 'address' => 'Jalan Tuanku Abdul Halim, 50480 Kuala Lumpur', 'no_of_passengers' => 1]));
@@ -164,7 +171,7 @@ headDecide($r7, true); must($ap->decideRequest(u('1109'), $r7, 'Approve'), 'hoa'
 
 $r8 = submit('drv001', $trip(['depart_date' => d(8), 'depart_time' => '08:00', 'return_date' => d(8), 'return_time' => '14:00', 'vehicle_type' => 'Lorry', 'driver_option' => Request::SELF_DRIVE,
     'purpose_type' => Request::PERSONAL, 'purpose' => 'Moving house', 'destination' => 'Taman Bukit Mewah', 'address' => 'Jalan BM 1/2, Taman Bukit Mewah, 43000 Kajang', 'distance_km' => 46,
-    'waiting_location' => 'Vehicle yard']), false);
+    'pickup_location_id' => 2]), false);
 must($as->assignRequestTask(u('3304'), $r8, [], 1, 46.0), 'confirm'); must($ap->decideRequest(u('1109'), $r8, 'Approve'), 'hoa');   // approved Personal (letter)
 
 submit('stf003', $trip(['depart_date' => d(11), 'depart_time' => '09:00', 'return_date' => d(11), 'return_time' => '13:00', 'vehicle_type' => 'Lorry', 'purpose_type' => Request::PERSONAL,
