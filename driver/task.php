@@ -84,8 +84,8 @@ if ($formError) { echo '<div class="alert alert-soft alert-error mb-5"><i class=
 ?>
 <?php $hasMap = $t['task_source'] === Task::REQUEST;   // details and map side by side, the same height on large screens ?>
 <div class="grid grid-cols-12 gap-5">
-<div class="col-span-12 lg:col-span-6">
-<?php cardStart('Task details', 'circle-info', $hasMap ? 'lg:h-full lg:mb-0' : ''); ?>
+<div class="col-span-12 flex flex-col lg:col-span-6">
+<?php cardStart('Task details', 'circle-info', '!mb-0 flex-1'); ?>
 <?php
 $vehLabel = trim(($t['brand'] ?? '') . ' ' . ($t['model'] ?? ''));
 if (!empty($t['vehicle_id'])) {
@@ -135,8 +135,8 @@ if (!empty($t['vehicle_id'])) {
 <?php cardEnd(); ?>
 </div>
 <?php if ($hasMap): ?>
-<div class="col-span-12 lg:col-span-6">
-<?php cardStart('Destination on the map', 'location-dot', 'lg:h-full lg:mb-0'); ?>
+<div class="col-span-12 flex flex-col lg:col-span-6">
+<?php cardStart('Destination on the map', 'location-dot', '!mb-0 flex-1'); ?>
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
     <div id="taskMap" class="relative z-0 grid h-64 w-full place-items-center overflow-hidden rounded-xl border border-base-300 bg-base-200 md:h-80 lg:h-auto lg:min-h-80 lg:flex-1"
@@ -195,9 +195,9 @@ if (!empty($t['vehicle_id'])) {
 <?php cardEnd(); ?>
 </div>
 <?php endif; ?>
-<div class="col-span-12<?= $hasMap ? '' : ' lg:col-span-6' ?>" id="report">
+<div class="col-span-12 flex flex-col<?= $hasMap ? '' : ' lg:col-span-6' ?>" id="report">
 <?php if ($creating || $editing): ?>
-    <?php cardStart($editing ? 'Update Report' : 'Create Report', 'clipboard-check'); ?>
+    <?php cardStart($editing ? 'Update Report' : 'Create Report', 'clipboard-check', $hasMap ? '!mb-0' : '!mb-0 flex-1'); ?>
     <form method="post" enctype="multipart/form-data" class="grid grid-cols-2 gap-4" novalidate>
         <input type="hidden" name="action" value="report"><input type="hidden" name="id" value="<?= $id ?>">
         <div class="col-span-2 text-sm text-base-content/65">Current mileage of <?= plate($t['plate_no']) ?>: <strong><?= number_format((int)$t['current_mileage']) ?> km</strong></div>
@@ -239,7 +239,7 @@ if (!empty($t['vehicle_id'])) {
     </script>
     <?php cardEnd(); ?>
 <?php elseif ($report): ?>
-    <?php cardStart('Task Report', 'clipboard-check'); ?>
+    <?php cardStart('Task Report', 'clipboard-check', $hasMap ? '!mb-0' : '!mb-0 flex-1'); ?>
     <dl>
         <?= dlRow('Actual departure', h(fmtDT($report['actual_depart']))) ?>
         <?= dlRow('Actual return', h(fmtDT($report['actual_return']))) ?>
