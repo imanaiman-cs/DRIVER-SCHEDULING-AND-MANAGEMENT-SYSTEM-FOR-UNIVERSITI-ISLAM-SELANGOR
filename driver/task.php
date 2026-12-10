@@ -110,7 +110,7 @@ if (!empty($t['vehicle_id'])) {
     <?= dlRow('Vehicle', $vehHtml) ?>
     <?php if ($t['task_source'] === Task::REQUEST): ?>
         <?= dlRow('Destination', '<strong>' . h($t['destination']) . '</strong><div class="text-sm">' . nl2br(h($t['address'])) . '</div>') ?>
-        <?= dlRow('Waiting location', h($t['waiting_location'])) ?>
+        <?= dlRow('Pickup location', h($t['waiting_location'])) ?>
         <?= dlRow('Purpose', h($t['purpose'])) ?>
         <?= dlRow('Passengers', h($t['no_of_passengers'])) ?>
         <?= dlRow('Officer', h($t['officer_name']) . telLink($t['officer_phone'])) ?>
@@ -128,7 +128,7 @@ if (!empty($t['vehicle_id'])) {
             }
             echo dlRow('Locations', $locHtml . '</ul>');
         endif; ?>
-        <?php if (!empty($t['waiting_point'])): ?><?= dlRow('Waiting location', h($t['waiting_point'])) ?><?php endif; ?>
+        <?php if (!empty($t['waiting_point'])): ?><?= dlRow('Pickup location', h($t['waiting_point'])) ?><?php endif; ?>
         <?php if (!empty($t['internal_officer_name']) || !empty($t['internal_officer_phone'])): ?><?= dlRow('Officer', h($t['internal_officer_name'] ?? '-') . telLink($t['internal_officer_phone'] ?? null)) ?><?php endif; ?>
     <?php endif; ?>
 </dl>
