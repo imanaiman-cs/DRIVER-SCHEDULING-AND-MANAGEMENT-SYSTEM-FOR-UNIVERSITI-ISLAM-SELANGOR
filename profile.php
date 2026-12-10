@@ -96,7 +96,7 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
                 <!-- Overlapping Avatar -->
-                <div class="relative -mt-12 h-24 w-24 shrink-0 sm:h-28 sm:w-28">
+                <div class="relative -mt-10 h-22 w-22 shrink-0 sm:-mt-11 sm:h-26 sm:w-26">
                     <?php if ($avatarUrl): ?>
                         <img src="<?= h($avatarUrl) ?>" alt="<?= h($me['name']) ?>" class="h-full w-full rounded-2xl border-4 border-base-100 bg-base-200 object-cover object-center shadow-md">
                     <?php else: ?>

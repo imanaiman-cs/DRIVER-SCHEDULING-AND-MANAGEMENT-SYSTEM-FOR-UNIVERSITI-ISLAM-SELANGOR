@@ -79,6 +79,7 @@ $initials = function (string $name): string {
     <?php cardEnd(); endif; ?>
 <?php else: ?>
 <form method="post" data-outside-check novalidate id="assignForm"><input type="hidden" name="action" value="assign"><input type="hidden" name="week" value="<?= h($monday) ?>"></form>
+<?php $wfPickerData = []; ?>
 <div class="wf-grid">
 <?php foreach ($days as $d => $t):
     $passed = $tc->dayPassed($d);
@@ -124,9 +125,61 @@ $initials = function (string $name): string {
             <div>
                 <div class="wf-meta-lbl">Driver</div>
                 <?php if (in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && !$passed):
-                    $rec = $rs->recommendDrivers($t['licence_required'], $t['start_datetime'], $t['end_datetime'], ['except_task' => [(int)$t['task_id']]]); ?>
-                    <select class="select select-sm w-full" name="driver[<?= (int)$t['task_id'] ?>]" form="assignForm" aria-label="Driver for <?= h($d) ?>"><?= driverOptionsHtml($rec, (int)$t['driver_id']) ?></select>
-                    <?php if (!$rec['ranked']): ?><div class="mt-1 text-xs text-error">No driver is available on that day.</div><?php endif; ?>
+                    $tid = (int)$t['task_id'];
+                    $rec = $rs->recommendDrivers($t['licence_required'], $t['start_datetime'], $t['end_datetime'], ['except_task' => [$tid]]);
+                    $selId = (int)$t['driver_id'];
+                    $selRow = null;
+                    foreach ($rec['ranked'] as $c) { if ((int)$c['driver_id'] === $selId) { $selRow = $c; break; } }
+                    $wfPickerData[$tid] = [
+                        'dayLabel' => date('l, d M Y', strtotime($d)),
+                        'plate' => (string)$t['plate_no'],
+                        'type' => (string)$t['vehicle_type'],
+                        'ranked' => array_map(fn($c) => [
+                            'id' => (int)$c['driver_id'],
+                            'rank' => (int)$c['rank'],
+                            'name' => (string)$c['name'],
+                            'initials' => $initials((string)$c['name']),
+                            'tasks' => (int)$c['tasks'],
+                            'weekend' => (int)$c['weekend'],
+                            'years' => (string)$c['years'],
+                            'request' => (int)$c['request'],
+                            'internal' => (int)$c['internal'],
+                            'welfare' => (int)$c['welfare'],
+                            'score' => max(0, min(100, (int)round($c['score'] * 100))),
+                            'recommended' => !empty($c['recommended']),
+                            'on_welfare' => !empty($c['on_welfare']),
+                        ], $rec['ranked']),
+                        'excluded' => array_map(fn($x) => ['name' => (string)$x['name'], 'reason' => (string)$x['reason']], $rec['excluded']),
+                    ];
+                ?>
+                    <select class="hidden" id="wfSel<?= $tid ?>" name="driver[<?= $tid ?>]" form="assignForm" aria-label="Driver for <?= h($d) ?>"><?= driverOptionsHtml($rec, $selId) ?></select>
+                    <?php if ($rec['ranked']): ?>
+                    <button type="button" class="group flex w-full flex-col gap-1.5 rounded-lg border border-base-300 bg-base-200/45 px-2.5 py-2 text-start transition hover:border-primary/60 hover:bg-base-200/80" data-wf-pick="<?= $tid ?>" id="wfBtn<?= $tid ?>">
+                        <?php if ($selRow): $selPct = max(0, min(100, (int)round($selRow['score'] * 100))); ?>
+                            <div class="flex w-full items-center justify-between gap-2">
+                                <div class="flex min-w-0 items-center gap-2">
+                                    <span class="wf-av shrink-0"><?= h($initials((string)$selRow['name'])) ?></span>
+                                    <span class="truncate text-xs font-semibold"><?= h($selRow['name']) ?></span>
+                                </div>
+                                <span class="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums <?= $selRow['recommended'] ? 'bg-primary/15 text-primary' : 'bg-warning/15 text-warning' ?>"><?= $selPct ?>%</span>
+                            </div>
+                            <?= driverScoreBarHtml((float)$selRow['score'], !empty($selRow['recommended'])) ?>
+                            <div class="flex w-full items-center justify-between gap-2 text-[11px] text-base-content/60">
+                                <span class="truncate">#<?= (int)$selRow['rank'] ?> <?= $selRow['recommended'] ? 'Recommended' : 'Outside' ?> &middot; <?= (int)$selRow['tasks'] ?> tasks</span>
+                                <span class="shrink-0 text-primary">Change <i class="fas fa-chevron-right text-[9px]" aria-hidden="true"></i></span>
+                            </div>
+                        <?php else: ?>
+                            <div class="flex w-full items-center justify-between gap-2 py-0.5">
+                                <span class="flex items-center gap-2 text-xs font-medium text-base-content/75">
+                                    <i class="fas fa-user-plus text-primary" aria-hidden="true"></i>Choose driver
+                                </span>
+                                <span class="badge badge-ghost badge-xs"><?= count($rec['ranked']) ?> free</span>
+                            </div>
+                        <?php endif; ?>
+                    </button>
+                    <?php else: ?>
+                        <div class="mt-1 text-xs text-error">No driver is available on that day.</div>
+                    <?php endif; ?>
                 <?php else: $dName = (string)($t['driver_name'] ?? '-'); ?>
                     <div class="wf-driver"><span class="wf-av"><?= h($initials($dName)) ?></span><span class="truncate"><?= h($dName) ?></span></div>
                 <?php endif; ?>
@@ -157,6 +210,157 @@ $initials = function (string $name): string {
 <?php if ($assignable): ?>
 <div class="flex flex-wrap items-center gap-3"><button class="btn btn-primary" type="submit" form="assignForm"><i class="fas fa-paper-plane"></i>Submit to the Head of Admin</button>
 <span class="text-sm text-base-content/65">Every day waiting for a driver needs a driver. Drivers are ranked per day by tasks this month, weekend tasks and experience; drivers with an approved schedule change are not offered.</span></div>
+
+<!-- Welfare Driver Recommendation Picker Modal -->
+<dialog id="wfDriverModal" class="modal">
+    <div class="modal-box flex max-h-[85vh] max-w-2xl flex-col overflow-hidden border border-base-300 bg-base-100 p-0">
+        <div class="flex items-start justify-between gap-3 border-b border-base-200 bg-base-200/50 px-5 py-4">
+            <div class="min-w-0">
+                <h3 class="text-base font-bold"><i class="fas fa-ranking-star me-1.5 text-primary" aria-hidden="true"></i>Choose Driver</h3>
+                <div class="mt-0.5 text-xs text-base-content/65" id="wfModalMeta"></div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-xs btn-circle" id="wfModalClose" aria-label="Close"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="border-b border-base-200 px-5 py-3">
+            <label class="input input-sm flex w-full items-center gap-2">
+                <i class="fas fa-magnifying-glass text-xs text-base-content/50" aria-hidden="true"></i>
+                <input type="search" id="wfModalSearch" class="grow" placeholder="Search driver name..." autocomplete="off">
+            </label>
+        </div>
+        <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5" id="wfModalList"></div>
+        <div class="flex items-center justify-between gap-2 border-t border-base-200 bg-base-200/30 px-5 py-3 text-xs text-base-content/60">
+            <span>Ranked by tasks, weekend duties &amp; experience</span>
+            <div class="flex items-center gap-2">
+                <button type="button" class="btn btn-ghost btn-xs hidden" id="wfModalClear">Clear</button>
+                <button type="button" class="btn btn-outline btn-xs" id="wfModalDone">Close</button>
+            </div>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<script type="application/json" id="wfPickerData"><?= json_encode($wfPickerData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+<script>
+(function () {
+    var dataEl = document.getElementById('wfPickerData');
+    var modal = document.getElementById('wfDriverModal');
+    if (!dataEl || !modal) { return; }
+    var DATA = JSON.parse(dataEl.textContent || '{}');
+    var metaEl = document.getElementById('wfModalMeta');
+    var listEl = document.getElementById('wfModalList');
+    var searchEl = document.getElementById('wfModalSearch');
+    var clearBtn = document.getElementById('wfModalClear');
+    var activeTid = null;
+
+    function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; });
+    }
+    function barClass(d) {
+        return d.recommended ? 'bg-primary' : (d.score >= 50 ? 'bg-warning' : 'bg-base-content/35');
+    }
+    function scoreBadgeClass(d) {
+        return d.recommended ? 'bg-primary/15 text-primary' : 'bg-warning/15 text-warning';
+    }
+    function updateTrigger(tid, driver) {
+        var btn = document.getElementById('wfBtn' + tid);
+        var info = DATA[tid];
+        if (!btn || !info) { return; }
+        if (!driver) {
+            btn.innerHTML = '<div class="flex w-full items-center justify-between gap-2 py-0.5">'
+                + '<span class="flex items-center gap-2 text-xs font-medium text-base-content/75"><i class="fas fa-user-plus text-primary" aria-hidden="true"></i>Choose driver</span>'
+                + '<span class="badge badge-ghost badge-xs">' + info.ranked.length + ' free</span></div>';
+            return;
+        }
+        btn.innerHTML = '<div class="flex w-full items-center justify-between gap-2">'
+            + '<div class="flex min-w-0 items-center gap-2"><span class="wf-av shrink-0">' + esc(driver.initials) + '</span>'
+            + '<span class="truncate text-xs font-semibold">' + esc(driver.name) + '</span></div>'
+            + '<span class="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ' + scoreBadgeClass(driver) + '">' + driver.score + '%</span></div>'
+            + '<div class="h-1.5 w-full overflow-hidden rounded-full bg-base-300/70"><div class="h-full rounded-full ' + barClass(driver) + '" style="width:' + driver.score + '%"></div></div>'
+            + '<div class="flex w-full items-center justify-between gap-2 text-[11px] text-base-content/60">'
+            + '<span class="truncate">#' + driver.rank + ' ' + (driver.recommended ? 'Recommended' : 'Outside') + ' &middot; ' + driver.tasks + ' tasks</span>'
+            + '<span class="shrink-0 text-primary">Change <i class="fas fa-chevron-right text-[9px]" aria-hidden="true"></i></span></div>';
+    }
+    function renderSection(title, items, selectedId, isRec) {
+        if (!items.length) { return ''; }
+        var html = '<div><div class="mb-2 flex items-center justify-between"><span class="text-xs font-semibold uppercase tracking-wide '
+            + (isRec ? 'text-primary' : 'text-base-content/55') + '">' + esc(title) + '</span><span class="text-[11px] text-base-content/50">' + items.length + '</span></div><div class="space-y-2">';
+        items.forEach(function (d) {
+            var picked = String(d.id) === String(selectedId);
+            html += '<button type="button" data-wf-choose="' + d.id + '" class="flex w-full flex-col gap-2 rounded-xl border p-3 text-start transition '
+                + (picked ? 'border-primary bg-primary/10 ring-1 ring-primary' : (isRec ? 'border-primary/25 bg-primary/5 hover:border-primary/60' : 'border-base-300/80 bg-base-200/35 hover:border-primary/40')) + '">'
+                + '<div class="flex w-full items-center justify-between gap-3">'
+                + '<div class="flex min-w-0 items-center gap-2.5">'
+                + '<span class="wf-av shrink-0">' + esc(d.initials) + '</span>'
+                + '<div class="min-w-0"><div class="flex flex-wrap items-center gap-1.5">'
+                + '<span class="font-mono text-xs font-bold text-base-content/55">#' + d.rank + '</span>'
+                + '<span class="truncate text-sm font-bold">' + esc(d.name) + '</span>'
+                + (picked ? '<span class="badge badge-primary badge-xs">Selected</span>' : '')
+                + (d.on_welfare ? '<span class="badge badge-warning badge-xs">Welfare duty</span>' : '')
+                + '</div><div class="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-base-content/65">'
+                + '<span>' + d.tasks + ' tasks/mo</span><span>' + d.weekend + ' weekend</span><span>' + esc(d.years) + ' yrs</span></div></div></div>'
+                + '<span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold tabular-nums ' + scoreBadgeClass(d) + '">' + d.score + '%</span></div>'
+                + '<div class="h-2 w-full overflow-hidden rounded-full bg-base-300/70"><div class="h-full rounded-full ' + barClass(d) + '" style="width:' + d.score + '%"></div></div>'
+                + '</button>';
+        });
+        return html + '</div></div>';
+    }
+    function renderList() {
+        var info = DATA[activeTid];
+        if (!info) { return; }
+        var sel = document.getElementById('wfSel' + activeTid);
+        var selectedId = sel ? sel.value : '';
+        clearBtn.classList.toggle('hidden', !selectedId);
+        var q = (searchEl.value || '').trim().toLowerCase();
+        var filtered = q ? info.ranked.filter(function (d) { return d.name.toLowerCase().indexOf(q) !== -1; }) : info.ranked;
+        var rec = filtered.filter(function (d) { return d.recommended; });
+        var out = filtered.filter(function (d) { return !d.recommended; });
+        var html = renderSection('Recommended', rec, selectedId, true) + renderSection('Outside the recommendation', out, selectedId, false);
+        if (!html) {
+            html = '<div class="rounded-xl border border-dashed border-base-300 py-8 text-center text-sm text-base-content/60">No matching driver found.</div>';
+        }
+        if (info.excluded && info.excluded.length) {
+            html += '<details class="rounded-xl border border-base-300/70 bg-base-200/30 p-3 text-xs text-base-content/70">'
+                + '<summary class="cursor-pointer font-medium">' + info.excluded.length + ' driver(s) not available</summary>'
+                + '<ul class="ms-4 mt-2 list-disc space-y-0.5">';
+            info.excluded.forEach(function (x) { html += '<li>' + esc(x.name) + ': ' + esc(x.reason) + '</li>'; });
+            html += '</ul></details>';
+        }
+        listEl.innerHTML = html;
+    }
+    document.querySelectorAll('[data-wf-pick]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            activeTid = btn.dataset.wfPick;
+            var info = DATA[activeTid];
+            if (!info) { return; }
+            metaEl.textContent = info.dayLabel + ' · ' + info.plate + ' (' + info.type + ')';
+            searchEl.value = '';
+            renderList();
+            modal.showModal();
+        });
+    });
+    searchEl.addEventListener('input', renderList);
+    listEl.addEventListener('click', function (e) {
+        var row = e.target.closest('[data-wf-choose]');
+        if (!row || !activeTid) { return; }
+        var did = row.dataset.wfChoose;
+        var sel = document.getElementById('wfSel' + activeTid);
+        var info = DATA[activeTid];
+        var chosen = info.ranked.find(function (d) { return String(d.id) === String(did); }) || null;
+        if (sel) { sel.value = did; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+        updateTrigger(activeTid, chosen);
+        modal.close();
+    });
+    clearBtn.addEventListener('click', function () {
+        if (!activeTid) { return; }
+        var sel = document.getElementById('wfSel' + activeTid);
+        if (sel) { sel.value = ''; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+        updateTrigger(activeTid, null);
+        modal.close();
+    });
+    document.getElementById('wfModalClose').addEventListener('click', function () { modal.close(); });
+    document.getElementById('wfModalDone').addEventListener('click', function () { modal.close(); });
+})();
+</script>
 <?php endif; ?>
 <?php endif; ?>
 <?php adminPageEnd(); ?>

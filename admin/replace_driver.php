@@ -34,5 +34,18 @@ cardStart('Current driver: ' . $t['driver_name'], 'user');
         <input class="input w-full" id="reason" name="reason" maxlength="255" required placeholder="e.g. The driver is on medical leave"></div>
     <div class="col-span-12 md:col-span-2"><button class="btn btn-primary w-full" type="submit" <?= $rec['ranked'] ? '' : 'disabled' ?>><i class="fas fa-check"></i>Confirm</button></div>
 </form>
-<?= recommendationTableHtml($rec) ?>
+<?= recommendationTableHtml($rec, true) ?>
+<script>
+(function () {
+    var sel = document.getElementById('driver_id');
+    if (!sel) { return; }
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-pick-driver]');
+        if (!b) { return; }
+        sel.value = b.dataset.pickDriver;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        sel.focus();
+    });
+})();
+</script>
 <?php cardEnd(); adminPageEnd(); ?>
