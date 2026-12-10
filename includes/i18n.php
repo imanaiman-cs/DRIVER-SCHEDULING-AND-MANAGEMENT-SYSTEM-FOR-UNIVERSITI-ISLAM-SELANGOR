@@ -160,8 +160,8 @@ function uisLangSwitch(string $extra = ''): string
 {
     $ms = uisLang() === 'ms';
     $btn = 'grid h-full min-w-10 place-items-center rounded-full px-2.5 text-xs font-semibold transition-colors';
-    $on  = 'bg-neutral text-neutral-content';
-    $off = 'text-base-content/65 hover:text-base-content';
+    $on  = 'bg-primary text-primary-content';
+    $off = 'text-base-content/70 hover:text-base-content';
     return '<nav class="flex h-9 items-center rounded-full border border-base-300 bg-base-100 p-0.5 ' . $extra . '" aria-label="Language / Bahasa">'
         . '<a class="' . $btn . ' ' . ($ms ? $on : $off) . '" href="' . htmlspecialchars(uisLangUrl('ms')) . '" lang="ms" hreflang="ms"' . ($ms ? ' aria-current="true"' : '') . ' title="Bahasa Melayu">BM</a>'
         . '<a class="' . $btn . ' ' . ($ms ? $off : $on) . '" href="' . htmlspecialchars(uisLangUrl('en')) . '" lang="en" hreflang="en"' . ($ms ? '' : ' aria-current="true"') . ' title="English">EN</a>'
