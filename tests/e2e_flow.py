@@ -86,7 +86,7 @@ def main():
 
     def form(d, t1, d2, t2, vtype, opt, ptype, purpose='Meeting', dest='MOHE Putrajaya', pax='2', qty='1', **extra):
         f = {'depart_date': d, 'depart_time': t1, 'return_date': d2, 'return_time': t2, 'vehicle_type': vtype, 'quantity': qty, 'driver_option': opt,
-             'purpose_type': ptype, 'purpose': purpose, 'destination': dest, 'address': dest, 'waiting_location': 'Main entrance', 'no_of_passengers': pax}
+             'purpose_type': ptype, 'purpose': purpose, 'destination': dest, 'address': dest, 'pickup_location_id': '1', 'document_type': 'Meeting Minutes', 'no_of_passengers': pax}
         f.update(extra)
         return f
 

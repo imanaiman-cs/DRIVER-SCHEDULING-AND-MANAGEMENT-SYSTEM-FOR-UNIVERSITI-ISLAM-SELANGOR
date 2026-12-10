@@ -24,6 +24,8 @@ class Request
     public const OFFICIAL = 'Official';
     public const UNOFFICIAL = 'Unofficial';
     public const PERSONAL = 'Personal';
+    /** The supporting document types (not needed for a Personal request). */
+    public const DOCUMENT_TYPES = ['Minuted Invitation Letter', 'Minuted Instruction', 'Meeting Minutes', 'Working Paper with Budget'];
 
     /** The SELECT of requests with the requester, department and approver names. */
     public const SELECT = "SELECT r.*, u.name AS requester_name, u.staff_id AS requester_staff_id, u.phone_no AS requester_phone, u.email AS requester_email,
@@ -40,12 +42,13 @@ class Request
         // dest_lat / dest_lng (the pin of the destination) only when the caller passes them (see coordsEnabled)
         $geo = array_key_exists('dest_lat', $d);
         Database::execute("INSERT INTO request (requester_id, department_id, vehicle_type, quantity, driver_option, purpose_type, purpose, destination, address, waiting_location,
-                             officer_name, officer_phone, depart_datetime, return_datetime, no_of_passengers, document_path, distance_km, charge, is_urgent, status"
+                             pickup_location_id, pickup_location_other, officer_name, officer_phone, depart_datetime, return_datetime, no_of_passengers, document_type, document_path, distance_km, charge, is_urgent, is_outstation, status"
                              . ($geo ? ', dest_lat, dest_lng' : '') . ")
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending'" . ($geo ? ', ?, ?' : '') . ")",
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending'" . ($geo ? ', ?, ?' : '') . ")",
             array_merge([$d['requester_id'], $d['department_id'], $d['vehicle_type'], $d['quantity'], $d['driver_option'], $d['purpose_type'], $d['purpose'], $d['destination'],
-             $d['address'], $d['waiting_location'], $d['officer_name'] ?? null, $d['officer_phone'] ?? null, $d['depart_datetime'], $d['return_datetime'], $d['no_of_passengers'], $d['document_path'] ?? null,
-             $d['distance_km'] ?? null, $d['charge'] ?? null, (int)$d['is_urgent']], $geo ? [$d['dest_lat'], $d['dest_lng']] : []));
+             $d['address'], $d['waiting_location'], $d['pickup_location_id'] ?? null, $d['pickup_location_other'] ?? null, $d['officer_name'] ?? null, $d['officer_phone'] ?? null,
+             $d['depart_datetime'], $d['return_datetime'], $d['no_of_passengers'], $d['document_type'] ?? null, $d['document_path'] ?? null,
+             $d['distance_km'] ?? null, $d['charge'] ?? null, (int)$d['is_urgent'], (!empty($d['is_outstation']) || substr($d['return_datetime'], 0, 10) > substr($d['depart_datetime'], 0, 10)) ? 1 : 0], $geo ? [$d['dest_lat'], $d['dest_lng']] : []));
         return Database::lastInsertId();
     }
 
