@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id) {
         $plan[(int)$resID] = $p;
     }
     $distance = isset($_POST['distance_km']) && $_POST['distance_km'] !== '' ? (float)$_POST['distance_km'] : null;
-    $res = $ac->assignRequestTask($me, $id, $plan, (float)($_POST['task_hours'] ?? 1), $distance);
+    $res = $ac->assignRequestTask($me, $id, $plan, (float)($_POST['task_hours'] ?? 1), $distance, $_FILES);
     if ($res['ok']) { redirectWithResult($res, 'assign_driver.php'); }
     if (!empty($_POST['from_drawer'])) {
         $_SESSION['assign_drawer_err'] = $res['message'];
@@ -129,6 +129,32 @@ $licence = licenceForVehicleType($r['vehicle_type']);
 $rs = new RecommendationService();
 $recOut = $selfDrive ? null : $rs->recommendDrivers($licence, $win['Outbound'][0], $win['Outbound'][1], ['except_request' => $id]);
 $recRet = $selfDrive ? null : $rs->recommendDrivers($licence, $win['Return'][0], $win['Return'][1], ['except_request' => $id]);
+// Select Management Driver: a request from top management may use a Management driver (never recommended for normal tasks)
+$topMgmt = !$selfDrive && $ac->isTopManagementRequest($r);
+$mgmtOut = $topMgmt ? $rs->recommendDrivers($licence, $win['Outbound'][0], $win['Outbound'][1], ['except_request' => $id, 'management' => true]) : null;
+$mgmtRet = $topMgmt ? $rs->recommendDrivers($licence, $win['Return'][0], $win['Return'][1], ['except_request' => $id, 'management' => true]) : null;
+$savedBuses = VendorBus::findAll();
+$vendors = Vendor::findAll();
+/** The vendor bus details and the three copies of one unit (UC003 Vendor Bus). */
+$vendorFields = function (int $rid) use ($savedBuses, $vendors): string {
+    $in = fn(string $name, string $label, string $extra = '') => '<div><label class="mb-1 block text-sm font-medium" for="vb' . $name . $rid . '">' . $label . '</label><input class="input w-full" id="vb' . $name . $rid . '" name="plan[' . $rid . '][' . $name . ']" ' . $extra . '></div>';
+    $file = fn(string $name, string $label) => '<div><label class="mb-1 block text-sm font-medium" for="vf' . $name . $rid . '">' . $label . '</label><input type="file" class="file-input file-input-sm w-full" id="vf' . $name . $rid . '" name="' . $name . '[' . $rid . ']" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></div>';
+    $h = '<div data-vendor-box="' . $rid . '"><p class="mb-3 text-sm text-base-content/65">The vendor provides the bus and the driver. No UIS vehicle or driver is assigned. PDF, JPG or PNG, up to 5 MB each.</p>';
+    if ($savedBuses) {
+        $h .= '<div class="mb-3"><label class="mb-1 block text-sm font-medium" for="vbsaved' . $rid . '">Saved vendor bus (optional)</label><select class="select w-full" id="vbsaved' . $rid . '" name="plan[' . $rid . '][vendor_bus_id]" data-vb-saved="' . $rid . '"><option value="">New vendor bus (enter the details below)</option>';
+        foreach ($savedBuses as $b) { $h .= '<option value="' . (int)$b['vendor_bus_id'] . '">' . h($b['vendor_name'] . ' · ' . $b['plate_no'] . ' · driver ' . $b['driver_name']) . '</option>'; }
+        $h .= '</select></div>';
+    }
+    $h .= '<div data-vb-new="' . $rid . '"><div class="grid grid-cols-1 gap-3 md:grid-cols-2">'
+        . '<div class="md:col-span-2"><label class="mb-1 block text-sm font-medium" for="vbvendor' . $rid . '">Vendor</label><select class="select w-full" id="vbvendor' . $rid . '" name="plan[' . $rid . '][vendor_id]" data-vb-vendor="' . $rid . '"><option value="">New vendor (enter the details below)</option>';
+    foreach ($vendors as $v) { $h .= '<option value="' . (int)$v['vendor_id'] . '">' . h($v['name'] . ' (' . $v['location'] . ')') . '</option>'; }
+    $h .= '</select></div>'
+        . '<div data-vb-newvendor="' . $rid . '" class="contents">' . $in('vendor_name', 'Vendor name', 'maxlength="150" data-vendor-name-for="' . $rid . '"') . $in('vendor_location', 'Vendor location', 'maxlength="150"') . $in('vendor_phone', 'Vendor phone number', 'maxlength="30"') . '</div>'
+        . $in('plate_no', 'Bus plate number', 'maxlength="15" style="text-transform:uppercase" data-vendor-plate-for="' . $rid . '"')
+        . $in('driver_name', 'Driver name', 'maxlength="120"') . $in('driver_ic', 'Driver IC number', 'maxlength="20"') . $in('driver_phone', 'Driver phone number', 'maxlength="30"')
+        . $file('grant_copy', 'Copy of the grant') . $file('permit_copy', 'Copy of the permit') . $file('licence_copy', 'Copy of the driver licence') . '</div></div></div>';
+    return $h;
+};
 $returned = '';
 foreach (array_reverse($r['history']) as $hst) { if (str_starts_with((string)$hst['remark'], 'Driver assignment returned')) { $returned = $hst['remark']; break; } }
 
@@ -181,7 +207,7 @@ if (!$isDrawer) {
     <?= dlRow('Departure', h(fmtDT($r['depart_datetime'])) . urgentBadge($r)) ?>
     <?= dlRow('Return', h(fmtDT($r['return_datetime']))) ?>
     <?= dlRow('Destination', h($r['destination']) . '<div class="text-xs">' . h($r['address']) . '</div>') ?>
-    <?= dlRow('Waiting location', h($r['waiting_location'])) ?>
+    <?= dlRow('Pickup location', h($r['waiting_location'])) ?>
     <?= dlRow('Passengers', (string)(int)$r['no_of_passengers']) ?>
     <?= dlRow('Purpose', h($r['purpose_type']) . ': ' . h($r['purpose'])) ?>
 </dl>
@@ -223,7 +249,7 @@ if (!$isDrawer) {
 
 <div class="col-span-12 xl:order-1 xl:col-span-8">
 <?php endif; ?>
-<form method="post" action="assign_driver.php" id="assignPlanForm" data-outside-check novalidate>
+<form method="post" action="assign_driver.php" id="assignPlanForm" enctype="multipart/form-data" data-outside-check novalidate>
     <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="task_hours" value="<?= h($hours) ?>"><?php if ($isDrawer): ?><input type="hidden" name="from_drawer" value="1"><?php endif; ?>
     <?php if ($personal): ?>
     <?php cardStart('Distance and charge (Personal)', 'calculator'); ?>
@@ -240,28 +266,19 @@ if (!$isDrawer) {
     <?php if ($selfDrive): ?>
         <div class="alert alert-soft alert-info mb-5"><i class="fas fa-circle-info"></i><span>Self Drive: the requester drives the lorry. No driver is assigned. Confirm the distance and the charge, then Submit to send the request to the Head of Admin.</span></div>
     <?php else: $n = 0; $uisUnits = []; foreach ($units as $u): $rid = (int)$u['reservation_id']; $n++; ?>
-        <?php if ($u['is_vendor']): $savedVendors = Vehicle::findVendors('Bus'); ?>
+        <?php if ($u['is_vendor']): ?>
             <?php cardStart('Unit ' . $n . ': vendor bus', 'bus'); ?>
-            <p class="mb-3 text-sm text-base-content/65">Not enough UIS buses were left, so this bus is hired from a vendor. The vendor provides the driver. Select a saved vendor bus or enter the details.</p>
-            <?php if ($savedVendors): ?>
-            <div class="mb-3">
-                <label class="mb-1 block text-sm font-medium" for="sv<?= $rid ?>">Saved vendor bus (optional)</label>
-                <select class="select w-full" id="sv<?= $rid ?>" onchange="var o=this.options[this.selectedIndex];if(o.value){var vn=document.getElementById('vn<?= $rid ?>'),vp=document.getElementById('vp<?= $rid ?>');vn.value=o.dataset.vn;vp.value=o.dataset.vp;vn.dispatchEvent(new Event('input'));vp.dispatchEvent(new Event('input'));}">
-                    <option value="">-- Enter manually or pick saved vendor bus --</option>
-                    <?php foreach ($savedVendors as $sv): ?>
-                    <option value="<?= (int)$sv['vehicle_id'] ?>" data-vn="<?= h($sv['vendor_name'] ?? '') ?>" data-vp="<?= h($sv['plate_no']) ?>"><?= h(($sv['vendor_name'] ?: 'Vendor') . ' · ' . $sv['plate_no'] . ' (' . $sv['brand'] . ' ' . $sv['model'] . ', ' . $sv['capacity'] . ' seats)') ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <?php endif; ?>
-            <div class="grid grid-cols-2 gap-3">
-                <div><label class="mb-1 block text-sm font-medium" for="vn<?= $rid ?>">Vendor name</label><input class="input w-full" id="vn<?= $rid ?>" name="plan[<?= $rid ?>][vendor_name]" maxlength="150" required data-vname-for="<?= $rid ?>"></div>
-                <div><label class="mb-1 block text-sm font-medium" for="vp<?= $rid ?>">Bus plate number</label><input class="input w-full uppercase" id="vp<?= $rid ?>" name="plan[<?= $rid ?>][vendor_plate_no]" maxlength="15" required data-vplate-for="<?= $rid ?>"></div>
-            </div>
+            <p class="mb-3 text-sm text-base-content/65">Not enough UIS buses were left, so this bus is hired from a vendor.</p>
+            <input type="hidden" name="plan[<?= $rid ?>][use_vendor]" value="1">
+            <?= $vendorFields($rid) ?>
             <?php cardEnd(); ?>
         <?php else: $uisUnits[] = ['rid' => $rid, 'num' => $n, 'type' => $u['vehicle_type']]; $free = (new VehicleController())->freeForReservation($u); ?>
             <?php cardStart('Unit ' . $n . ': ' . $u['vehicle_type'], 'car-side'); ?>
-            <div class="grid grid-cols-12 gap-4">
+            <?php if ($u['vehicle_type'] === 'Bus'): ?>
+            <label class="mb-3 flex items-center gap-2 text-sm font-medium"><input type="checkbox" class="checkbox checkbox-sm" name="plan[<?= $rid ?>][use_vendor]" value="1" data-use-vendor="<?= $rid ?>">Vendor Bus: hire a bus from a vendor instead of a UIS bus</label>
+            <div class="hidden rounded-lg border border-base-300 bg-base-200/40 p-3" data-vendor-wrap="<?= $rid ?>"><?= $vendorFields($rid) ?></div>
+            <?php endif; ?>
+            <div data-uis-wrap="<?= $rid ?>" class="grid grid-cols-12 gap-4">
                 <div class="col-span-12">
                     <label class="mb-1 block text-sm font-medium" for="v<?= $rid ?>">Vehicle</label>
                     <select class="select w-full" id="v<?= $rid ?>" name="plan[<?= $rid ?>][vehicle_id]" data-veh-for="<?= $rid ?>" required>
@@ -272,13 +289,28 @@ if (!$isDrawer) {
                 </div>
                 <div class="col-span-12 md:col-span-6">
                     <label class="mb-1 block text-sm font-medium" for="o<?= $rid ?>">Outbound trip driver</label>
-                    <select class="select w-full" id="o<?= $rid ?>" name="plan[<?= $rid ?>][outbound]" data-out-for="<?= $rid ?>" required><?= driverOptionsHtml($recOut) ?></select>
+                    <select class="select w-full" id="o<?= $rid ?>" name="plan[<?= $rid ?>][outbound]" data-out-for="<?= $rid ?>" required><?= driverOptionsHtml($recOut) ?><?= $topMgmt ? managementOptionsHtml($mgmtOut) : '' ?></select>
                     <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox checkbox-sm" name="same[<?= $rid ?>]" value="1" data-same="<?= $rid ?>">Same Driver for Return Trip</label>
                 </div>
                 <div class="col-span-12 md:col-span-6" data-ret="<?= $rid ?>">
                     <label class="mb-1 block text-sm font-medium" for="r<?= $rid ?>">Return trip driver</label>
-                    <select class="select w-full" id="r<?= $rid ?>" name="plan[<?= $rid ?>][return]" data-ret-for="<?= $rid ?>"><?= driverOptionsHtml($recRet) ?></select>
+                    <select class="select w-full" id="r<?= $rid ?>" name="plan[<?= $rid ?>][return]" data-ret-for="<?= $rid ?>"><?= driverOptionsHtml($recRet) ?><?= $topMgmt ? managementOptionsHtml($mgmtRet) : '' ?></select>
                 </div>
+                <?php if ($topMgmt): ?>
+                <div class="col-span-12 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
+                    <button type="button" class="btn btn-sm btn-outline btn-primary" data-mgmt-toggle="<?= $rid ?>"><i class="fas fa-user-tie"></i>Select Management Driver</button>
+                    <span class="ms-2 text-xs text-base-content/65">This request is from top management. Management drivers are not in the recommendation.</span>
+                    <div class="mt-3 hidden" data-mgmt-panel="<?= $rid ?>">
+                        <?php if (empty($mgmtOut['ranked'])): ?>
+                        <div class="text-sm text-warning">No Management driver is available for this period.</div>
+                        <?php else: foreach ($mgmtOut['ranked'] as $m): ?>
+                        <button type="button" class="btn btn-xs btn-primary me-1 mb-1" data-mgmt-driver="<?= (int)$m['driver_id'] ?>" data-mgmt-rid="<?= $rid ?>"><?= h($m['name']) ?> (<?= h($m['years']) ?> yrs)</button><?= driverFlagsHtml($m) ?>
+                        <?php endforeach; endif; ?>
+                        <?php foreach (array_merge($mgmtOut['excluded'] ?? []) as $x): ?><div class="text-xs text-base-content/60"><?= h($x['name']) ?>: <?= h($x['reason']) ?></div><?php endforeach; ?>
+                        <div class="mt-1 text-xs text-base-content/60">Selecting a driver fills the outbound and the return trip.</div>
+                    </div>
+                </div>
+                <?php endif; ?>
             </div>
             <?php cardEnd(); ?>
         <?php endif; ?>
@@ -302,7 +334,7 @@ if (!$isDrawer) {
                     . '<span class="ad-score">' . $pct . '</span>'
                     . '</div>'
                     . '<div class="mt-1.5 font-bold leading-snug">' . h($c['name']) . '</div>'
-                    . ($c['on_welfare'] ? '<div class="mt-1"><span class="badge badge-warning badge-xs">Welfare duty</span></div>' : '')
+                    . (driverFlagsHtml($c) !== '' ? '<div class="mt-1">' . driverFlagsHtml($c) . '</div>' : '')
                     . '<div class="mt-2">' . driverScoreBarHtml((float)$c['score'], !empty($c['recommended'])) . '</div>'
                     . '<div class="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-base-content/65">'
                     . '<span>' . (int)$c['tasks'] . ' tasks/mo</span>'
@@ -318,7 +350,7 @@ if (!$isDrawer) {
                 foreach ($rest as $c) {
                     $did = (int)$c['driver_id'];
                     $h .= '<tr><td>' . (int)$c['rank'] . '</td><td>' . h($c['name'])
-                        . ($c['on_welfare'] ? ' <span class="badge badge-warning badge-xs">Welfare duty</span>' : '')
+                        . driverFlagsHtml($c)
                         . '<div class="text-xs text-base-content/60">' . (int)$c['request'] . ' req, ' . (int)$c['internal'] . ' int, ' . (int)$c['welfare'] . ' wel</div></td>'
                         . '<td class="text-end">' . (int)$c['tasks'] . '</td><td class="text-end">' . (int)$c['weekend'] . '</td><td class="text-end">' . h($c['years']) . ' yrs</td>'
                         . '<td class="w-32"><div class="flex items-center gap-2"><div class="flex-1">' . driverScoreBarHtml((float)$c['score'], !empty($c['recommended'])) . '</div><span class="w-8 text-end text-xs font-semibold tabular-nums">' . number_format($c['score'] * 100, 0) . '%</span></div></td>'
@@ -403,8 +435,8 @@ if (!$isDrawer) {
                     rSum.textContent = (ro && ro.value) ? ro.text.split(' (')[0] : t('Not selected');
                 }
             }
-            var vn = document.querySelector('[data-vname-for="' + rid + '"]');
-            var vp = document.querySelector('[data-vplate-for="' + rid + '"]');
+            var vn = document.querySelector('[data-vendor-name-for="' + rid + '"]');
+            var vp = document.querySelector('[data-vendor-plate-for="' + rid + '"]');
             var svn = box.querySelector('[data-sum-vname="' + rid + '"]');
             var svp = box.querySelector('[data-sum-vplate="' + rid + '"]');
             if (vn && svn) { svn.textContent = vn.value.trim() || '—'; }
@@ -433,7 +465,7 @@ if (!$isDrawer) {
     document.querySelectorAll('[data-veh-for], [data-out-for], [data-ret-for]').forEach(function (el) {
         el.addEventListener('change', syncSummary);
     });
-    document.querySelectorAll('[data-vname-for], [data-vplate-for]').forEach(function (el) {
+    document.querySelectorAll('[data-vendor-name-for], [data-vendor-plate-for]').forEach(function (el) {
         el.addEventListener('input', syncSummary);
     });
     if (activeUnitEl) { activeUnitEl.addEventListener('change', syncSummary); }
@@ -456,6 +488,36 @@ if (!$isDrawer) {
                 sel.value = btn.dataset.pickDriver;
                 sel.dispatchEvent(new Event('change'));
             }
+        });
+    });
+
+    // Vendor Bus toggle (a UIS bus unit), the saved bus / saved vendor selects, Select Management Driver
+    document.querySelectorAll('[data-use-vendor]').forEach(function (cb) {
+        function sync() {
+            var rid = cb.dataset.useVendor;
+            document.querySelector('[data-vendor-wrap="' + rid + '"]').classList.toggle('hidden', !cb.checked);
+            document.querySelector('[data-uis-wrap="' + rid + '"]').classList.toggle('hidden', cb.checked);
+        }
+        cb.addEventListener('change', sync); sync();
+    });
+    document.querySelectorAll('[data-vb-saved]').forEach(function (sel) {
+        function sync() { document.querySelector('[data-vb-new="' + sel.dataset.vbSaved + '"]').classList.toggle('hidden', sel.value !== ''); }
+        sel.addEventListener('change', sync); sync();
+    });
+    document.querySelectorAll('[data-vb-vendor]').forEach(function (sel) {
+        function sync() { document.querySelector('[data-vb-newvendor="' + sel.dataset.vbVendor + '"]').classList.toggle('hidden', sel.value !== ''); }
+        sel.addEventListener('change', sync); sync();
+    });
+    document.querySelectorAll('[data-mgmt-toggle]').forEach(function (b) {
+        b.addEventListener('click', function () { document.querySelector('[data-mgmt-panel="' + b.dataset.mgmtToggle + '"]').classList.toggle('hidden'); });
+    });
+    document.querySelectorAll('[data-mgmt-driver]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var rid = b.dataset.mgmtRid;
+            ['out', 'ret'].forEach(function (k) {
+                var sel = document.querySelector('[data-' + k + '-for="' + rid + '"]');
+                if (sel) { sel.value = b.dataset.mgmtDriver; sel.dispatchEvent(new Event('change')); }
+            });
         });
     });
 

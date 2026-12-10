@@ -86,7 +86,7 @@ def main():
 
     def form(d, t1, d2, t2, vtype, opt, ptype, purpose='Meeting', dest='MOHE Putrajaya', pax='2', qty='1', **extra):
         f = {'depart_date': d, 'depart_time': t1, 'return_date': d2, 'return_time': t2, 'vehicle_type': vtype, 'quantity': qty, 'driver_option': opt,
-             'purpose_type': ptype, 'purpose': purpose, 'destination': dest, 'address': dest, 'waiting_location': 'Main entrance', 'no_of_passengers': pax}
+             'purpose_type': ptype, 'purpose': purpose, 'destination': dest, 'address': dest, 'pickup_location_id': '1', 'document_type': 'Meeting Minutes', 'no_of_passengers': pax}
         f.update(extra)
         return f
 
@@ -117,7 +117,7 @@ def main():
     stf.post('staff/request_vehicle.php', form(day(5), '09:00', day(5), '16:00', 'Car', 'With Driver', 'Official'), files={'document': pdf})
     rid = last()
     ok(status(rid) == 'Pending', 'request saved as Pending')
-    ok(one(f"SELECT supporting_doc IS NOT NULL FROM request WHERE request_id={rid}") == '1', 'supporting letter stored in request.supporting_doc')
+    ok(one(f"SELECT document_path IS NOT NULL FROM request WHERE request_id={rid}") == '1', 'supporting letter stored in request.document_path')
     ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={rid} AND status='Active' AND vehicle_id IS NULL") == '1', 'one car unit reserved (vehicle chosen later)')
     ok(one(f"SELECT COUNT(*) FROM notification WHERE user_id=3 AND link LIKE '%id={rid}'") == '1', 'HoD of the department (hos002) notified (UC019)')
     ok(one(f"SELECT CONCAT(old_status IS NULL, new_status) FROM request_status_history WHERE request_id={rid}") == '1Pending', 'status history written')
@@ -216,9 +216,11 @@ def main():
     sql(f"UPDATE request SET date_submitted = DATE_SUB(NOW(), INTERVAL 30 HOUR) WHERE request_id={r4}")
     subprocess.run(['php', ROOT + '/cron/run_jobs.php'], check=True, capture_output=True)
     ok(one(f"SELECT reminder_sent FROM request WHERE request_id={r4}") == '1', 'reminder email after one day (UC020)')
-    sql(f"UPDATE request SET date_submitted = DATE_SUB(NOW(), INTERVAL 49 HOUR) WHERE request_id={r4}")
     subprocess.run(['php', ROOT + '/cron/run_jobs.php'], check=True, capture_output=True)
-    ok(status(r4) == 'Lapsed', 'lapsed after two days')
+    ok(status(r4) == 'Pending', 'still pending: the departure is more than two days away')
+    sql(f"UPDATE request SET depart_datetime = DATE_ADD(NOW(), INTERVAL 40 HOUR), return_datetime = DATE_ADD(NOW(), INTERVAL 44 HOUR) WHERE request_id={r4}")
+    subprocess.run(['php', ROOT + '/cron/run_jobs.php'], check=True, capture_output=True)
+    ok(status(r4) == 'Lapsed', 'lapsed: not approved 2 days before the departure')
     ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={r4} AND status='Active'") == '0', 'lapsed request releases the reservation')
 
     print('\nUC018 by the Administrative Assistant and the Head of Admin')
@@ -236,6 +238,21 @@ def main():
     ok(one(f"SELECT requester_id FROM request WHERE request_id={rh}") == '7', 'Head of Admin submits a request')
     ok(one(f"SELECT COUNT(*) FROM notification WHERE user_id=4 AND link LIKE '%id={rh}'") == '1', "Head of Admin's request goes to the head of the parent department (Registrar, hos003)")
 
+    print('\nUC034 Manage Pickup Location (Administrative Assistant only)')
+    ok('Add Pickup Location' in adm.get('admin/pickup_locations.php'), 'UC034B the Administrative Assistant opens the list')
+    adm.post('admin/pickup_locations.php', {'action': 'add', 'name': 'Dewan Besar'})
+    pid = one("SELECT pickup_location_id FROM pickup_location WHERE name='Dewan Besar'")
+    ok(pid is not None, 'UC034A pickup location added')
+    adm.post('admin/pickup_locations.php', {'action': 'update', 'pickup_location_id': pid, 'name': 'Dewan Besar UIS'})
+    ok(one(f"SELECT name FROM pickup_location WHERE pickup_location_id={pid}") == 'Dewan Besar UIS', 'UC034C updated')
+    rq = f'staff/request_vehicle.php?depart_date={day(20)}&depart_time=09:00&return_date={day(20)}&return_time=12:00&no_of_passengers=2'
+    ok('Dewan Besar UIS' in stf.get(rq), 'an Active location is offered in a new request')
+    adm.post('admin/pickup_locations.php', {'action': 'deactivate', 'pickup_location_id': pid})
+    ok(one(f"SELECT status FROM pickup_location WHERE pickup_location_id={pid}") == 'Inactive', 'UC034D deactivated, not deleted')
+    ok('Dewan Besar UIS' not in stf.get(rq), 'an Inactive location is no longer offered')
+    ok('Important Instructions' in stf.get('staff/request_vehicle.php'), 'the Important Instructions pop-up opens before the form')
+    ok('Add Pickup Location' not in hoa.s.get(BASE + '/admin/pickup_locations.php').text, 'the Head of Admin cannot manage pickup locations')
+
     print('\nUC018 A1 Pay and Claim, A5 vendor buses, A2/A3 Personal Self Drive lorry')
     stf.post('staff/request_vehicle.php', form(day(7), '09:00', day(7), '12:00', 'Car', 'Pay and Claim', 'Official', purpose='Seminar', dest='Shah Alam', pax='1'), files={'document': pdf})
     r5 = last()
@@ -252,11 +269,14 @@ def main():
     hod.post('staff/request.php', {'id': r6, 'action': 'approve'})
     html = adm.get(f'admin/assign_driver.php?id={r6}')
     data = {'id': r6, 'task_hours': '2'}
-    used = set()
+    used = set(); vfiles = {}
     for resid, vendor in sql(f"SELECT reservation_id, is_vendor FROM vehicle_reservation WHERE request_id={r6}"):
         if vendor == '1':
-            data[f'plan[{resid}][vendor_name]'] = 'Syarikat Bas Maju'
-            data[f'plan[{resid}][vendor_plate_no]'] = 'VND ' + resid
+            data.update({f'plan[{resid}][vendor_name]': 'Syarikat Bas Maju', f'plan[{resid}][vendor_location]': 'Kajang', f'plan[{resid}][vendor_phone]': '03-8736 1122',
+                         f'plan[{resid}][plate_no]': 'VND ' + resid, f'plan[{resid}][driver_name]': 'Pemandu Vendor', f'plan[{resid}][driver_ic]': '800101-10-1234',
+                         f'plan[{resid}][driver_phone]': '012-3456789'})
+            for fld in ('grant_copy', 'permit_copy', 'licence_copy'):
+                vfiles[f'{fld}[{resid}]'] = ('copy.pdf', b'%PDF-1.4 vendor copy', 'application/pdf')
             continue
         data[f'plan[{resid}][vehicle_id]'] = re.search(r'name="plan\[' + resid + r'\]\[vehicle_id\]".*?<option value="(\d+)" selected', html, re.S).group(1)
         sel = re.search(r'name="plan\[' + resid + r'\]\[outbound\]".*?</select>', html, re.S).group(0)
@@ -264,10 +284,11 @@ def main():
         used.add(pick)
         data[f'plan[{resid}][outbound]'] = pick
         data[f'same[{resid}]'] = '1'
-    adm.post('admin/assign_driver.php', data)
+    adm.post('admin/assign_driver.php', data, files=vfiles or None)
     ok(status(r6) == 'Driver Assigned', 'bus request assigned with vendor buses')
     ok(one(f"SELECT COUNT(DISTINCT vehicle_id) FROM vehicle_reservation WHERE request_id={r6} AND is_vendor=0") == str(min(5, uis_buses)), 'distinct UIS buses assigned')
-    ok(int(one(f"SELECT COUNT(*) FROM task WHERE request_id={r6} AND vendor_plate_no IS NOT NULL")) >= 2, 'vendor details recorded')
+    ok(int(one(f"SELECT COUNT(*) FROM task WHERE request_id={r6} AND vendor_bus_id IS NOT NULL")) >= 2, 'vendor bus recorded (vendor_bus_id, three copies)')
+    ok(int(one(f"SELECT COUNT(*) FROM vendor_bus WHERE grant_copy_path <> '' AND permit_copy_path <> '' AND licence_copy_path <> ''")) >= 1, 'vendor bus copies stored')
 
     d1 = User('drv001', 'driver001@uis')
     q = f'staff/request_vehicle.php?depart_date={day(10)}&depart_time=08:00&return_date={day(10)}&return_time=17:00&no_of_passengers=1'
@@ -331,7 +352,7 @@ def main():
 
     print('\nUC001 accounts, UC013 register, UC015 reset, UC016 profile')
     adm.post('admin/add_driver.php', {'staff_id': 'drv013', 'name': 'Test Driver', 'email': 'test.driver@uis.edu.my', 'phone_no': '012-1112222',
-                                      'licence_classes[]': ['D', 'GDL'], 'licence_expiry': day(400), 'start_date': '2020-01-01'})
+                                      'licence_classes[]': ['D', 'GDL'], 'licence_expiry': day(400), 'join_date': '2020-01-01', 'driver_category': 'Carpool'})
     nid = one("SELECT user_id FROM `user` WHERE staff_id='drv013'")
     ok(nid is not None and one(f"SELECT role FROM `user` WHERE user_id={nid}") == 'Driver', 'driver account created (UC001A)')
     ok(one(f"SELECT COUNT(*) FROM driver_licence WHERE driver_id={nid}") == '2', 'licence classes stored in driver_licence')

@@ -8,23 +8,26 @@
 class Driver
 {
     public const LICENCE_CLASSES = ['D' => 'Class D (car, MPV, van)', 'GDL' => 'GDL (lorry)', 'PSV' => 'PSV (bus)'];
+    public const CARPOOL = 'Carpool';
+    public const MANAGEMENT = 'Management';
+    public const CATEGORIES = [self::CARPOOL, self::MANAGEMENT];
 
     private const SELECT = "SELECT dr.*, u.name, u.staff_id, u.phone_no, u.email, u.status,
                                    (SELECT GROUP_CONCAT(l.licence_class ORDER BY FIELD(l.licence_class, 'D', 'GDL', 'PSV')) FROM driver_licence l WHERE l.driver_id = dr.driver_id) AS licence_classes
                               FROM driver dr JOIN `user` u ON u.user_id = dr.driver_id";
 
     /** Inserts the driver and licence rows. */
-    public static function create(int $userID, array $licenceClasses, string $licenceExpiry, string $startDate): bool
+    public static function create(int $userID, array $licenceClasses, string $licenceExpiry, string $joinDate, string $category = self::CARPOOL): bool
     {
-        Database::execute('INSERT INTO driver (driver_id, licence_expiry, start_date) VALUES (?, ?, ?)', [$userID, $licenceExpiry, $startDate]);
+        Database::execute('INSERT INTO driver (driver_id, licence_expiry, join_date, driver_category) VALUES (?, ?, ?, ?)', [$userID, $licenceExpiry, $joinDate, self::category($category)]);
         self::saveLicences($userID, $licenceClasses);
         return true;
     }
 
-    /** Saves changes to the licence details and the start date of service. */
-    public static function update(int $driverID, array $licenceClasses, string $licenceExpiry, string $startDate): bool
+    /** Saves changes to the licence details, the join date and the driver category. */
+    public static function update(int $driverID, array $licenceClasses, string $licenceExpiry, string $joinDate, string $category = self::CARPOOL): bool
     {
-        Database::execute('UPDATE driver SET licence_expiry = ?, start_date = ? WHERE driver_id = ?', [$licenceExpiry, $startDate, $driverID]);
+        Database::execute('UPDATE driver SET licence_expiry = ?, join_date = ?, driver_category = ? WHERE driver_id = ?', [$licenceExpiry, $joinDate, self::category($category), $driverID]);
         self::saveLicences($driverID, $licenceClasses);
         return true;
     }
@@ -46,6 +49,12 @@ class Driver
     public static function findActive(): array
     {
         return Database::query(self::SELECT . " WHERE u.status = 'Active' ORDER BY u.name");
+    }
+
+    /** The drivers for which every SQL condition holds (used by the RuleEngine; the conditions are fixed text, values are bound). */
+    public static function findWhere(array $conditions, array $params = []): array
+    {
+        return Database::query(self::SELECT . ($conditions ? ' WHERE ' . implode(' AND ', $conditions) : '') . ' ORDER BY u.name', $params);
     }
 
     /** Every driver (also inactive), for filters and reports. */
@@ -83,11 +92,19 @@ class Driver
         return (int)(self::monthCounts($month)[$driverID]['weekend'] ?? 0);
     }
 
-    /** Years since the start date of service. */
+    private static function category(string $c): string { return in_array($c, self::CATEGORIES, true) ? $c : self::CARPOOL; }
+
+    /** True for a Management driver (serves top management only; chosen through Select Management Driver, never recommended). */
+    public static function isManagement(array $driver): bool
+    {
+        return ($driver['driver_category'] ?? self::CARPOOL) === self::MANAGEMENT;
+    }
+
+    /** Years since the join date. */
     public static function getYearsOfExperience(array $driver, ?string $onDate = null): float
     {
-        if (empty($driver['start_date'])) { return 0.0; }
-        return max(0.0, round((strtotime($onDate ?? date('Y-m-d')) - strtotime($driver['start_date'])) / (365.25 * 86400), 1));
+        if (empty($driver['join_date'])) { return 0.0; }
+        return max(0.0, round((strtotime($onDate ?? date('Y-m-d')) - strtotime($driver['join_date'])) / (365.25 * 86400), 1));
     }
 
     /** Is the driver on welfare duty during [start, end)? */
@@ -95,6 +112,17 @@ class Driver
     {
         return (bool)Database::value("SELECT 1 FROM task WHERE driver_id = ? AND task_source = 'Welfare Duty' AND status IN ('Driver Assigned', 'Approved', 'Completed')
                                        AND start_datetime < ? AND end_datetime > ? LIMIT 1", [$driverID, $end, $start]);
+    }
+
+    /**
+     * Did the driver just come back? True when a task of the driver ended, or an approved leave ended, within $hours before $start.
+     * Only a flag for the Administrative Assistant (UC009): the driver is not removed.
+     */
+    public static function recentlyReturned(int $driverID, string $start, int $hours): bool
+    {
+        $from = date('Y-m-d H:i:s', strtotime($start) - $hours * 3600);
+        return (bool)Database::value("SELECT 1 FROM task WHERE driver_id = ? AND status IN ('Driver Assigned', 'Approved', 'Completed') AND end_datetime > ? AND end_datetime <= ? LIMIT 1", [$driverID, $from, $start])
+            || (bool)Database::value("SELECT 1 FROM schedule_change WHERE driver_id = ? AND status = 'Approved' AND end_date >= DATE(?) AND end_date < DATE(?) LIMIT 1", [$driverID, $from, $start]);
     }
 
     /**

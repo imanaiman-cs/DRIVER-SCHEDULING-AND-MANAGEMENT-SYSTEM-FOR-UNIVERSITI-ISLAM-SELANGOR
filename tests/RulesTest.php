@@ -71,4 +71,46 @@ return [
         assert_same([Request::PENDING . '>' . Request::APPROVED_BY_HOD], array_map(fn($x) => $x['old_status'] . '>' . $x['new_status'], $h));
         assert_same(3, (int)$h[0]['changed_by']);
     },
+    'UC018 needs an Active pickup location, or Other with a typed place' => function () use ($rc) {
+        $me = User::findByID(8);
+        $base = ['depart_date' => date('Y-m-d', strtotime('+10 day')), 'depart_time' => '09:00', 'return_date' => date('Y-m-d', strtotime('+10 day')), 'return_time' => '12:00',
+                 'vehicle_type' => 'Car', 'quantity' => 1, 'driver_option' => 'With Driver', 'purpose_type' => 'Official', 'purpose' => 'x', 'destination' => 'x', 'address' => 'x',
+                 'no_of_passengers' => 2, 'document_type' => 'Meeting Minutes'];
+        $r = $rc->submitRequest($me, $base, null);
+        assert_true(isset($r['errors']['pickup_location_id']), 'no pickup selected');
+        PickupLocation::setStatus(5, PickupLocation::INACTIVE);
+        $r = $rc->submitRequest($me, $base + ['pickup_location_id' => '5'], null);
+        assert_true(isset($r['errors']['pickup_location_id']), 'an Inactive location is refused');
+        $r = $rc->submitRequest($me, $base + ['pickup_location_id' => 'other', 'pickup_location_other' => '  '], null);
+        assert_true(isset($r['errors']['pickup_location_other']), 'Other needs the typed place');
+        $r = $rc->submitRequest($me, $base + ['pickup_location_id' => '1'], null);
+        assert_true(!isset($r['errors']['pickup_location_id']) && !isset($r['errors']['pickup_location_other']), 'a valid location passes');
+    },
+    'UC018 an Official request needs a document type' => function () use ($rc) {
+        $me = User::findByID(8);
+        $f = ['depart_date' => date('Y-m-d', strtotime('+10 day')), 'depart_time' => '09:00', 'return_date' => date('Y-m-d', strtotime('+10 day')), 'return_time' => '12:00',
+              'vehicle_type' => 'Car', 'quantity' => 1, 'driver_option' => 'With Driver', 'purpose_type' => 'Official', 'purpose' => 'x', 'destination' => 'x', 'address' => 'x',
+              'no_of_passengers' => 2, 'pickup_location_id' => '1'];
+        $r = $rc->submitRequest($me, $f, null);
+        assert_true(isset($r['errors']['document_type']) && isset($r['errors']['document']));
+        $r = $rc->submitRequest($me, ['document_type' => 'Bad'] + $f, null);
+        assert_true(isset($r['errors']['document_type']), 'an unknown type is refused');
+    },
+    'is_outstation is set when the return date is later than the departure date, or when ticked' => function () {
+        $mk = fn($ret, $extra = []) => Request::findByID(Request::create(['requester_id' => 8, 'department_id' => 3, 'vehicle_type' => 'Car', 'quantity' => 1, 'driver_option' => Request::WITH_DRIVER,
+            'purpose_type' => Request::OFFICIAL, 'purpose' => 'x', 'destination' => 'x', 'address' => 'x', 'waiting_location' => 'x', 'depart_datetime' => date('Y-m-d 09:00:00', strtotime('+12 day')),
+            'return_datetime' => date($ret, strtotime($ret === 'Y-m-d 12:00:00' ? '+12 day' : '+14 day')), 'no_of_passengers' => 1, 'is_urgent' => 0] + $extra));
+        assert_same(0, (int)$mk('Y-m-d 12:00:00')['is_outstation']);
+        assert_same(1, (int)$mk('Y-m-d 12:00:00', ['is_outstation' => 1])['is_outstation']);
+        assert_same(1, (int)$mk('Y-m-d 17:00:00')['is_outstation']);
+    },
+    'FCFS: the first request submitted holds the last vehicle' => function () use ($rc) {
+        $s = date('Y-m-d 09:00:00', strtotime('+40 day')); $e = date('Y-m-d 12:00:00', strtotime('+40 day'));
+        $left = $rc->checkAvailability($s, $e)['Lorry'];
+        $mk = fn() => Request::create(['requester_id' => 8, 'department_id' => 3, 'vehicle_type' => 'Lorry', 'quantity' => 1, 'driver_option' => Request::WITH_DRIVER, 'purpose_type' => Request::OFFICIAL,
+            'purpose' => 'x', 'destination' => 'x', 'address' => 'x', 'waiting_location' => 'x', 'depart_datetime' => $s, 'return_datetime' => $e, 'no_of_passengers' => 1, 'is_urgent' => 0]);
+        $got = [];
+        for ($i = 0; $i < $left + 1; $i++) { $got[] = VehicleReservation::reserve($mk(), 'Lorry', 1, $s, $rc->reservationEnd($e)); }
+        assert_same(array_merge(array_fill(0, $left, 1), [0]), $got, 'the requests after the last unit get nothing');
+    },
 ];

@@ -256,8 +256,9 @@ class AccountController
         $lic = array_values(array_intersect(array_keys(Driver::LICENCE_CLASSES), (array)($in['licence_classes'] ?? [])));
         if (!$lic) { $errors['licence_classes'] = 'Select at least one licence class.'; }
         if (!isValidDate((string)($in['licence_expiry'] ?? ''))) { $errors['licence_expiry'] = 'Enter the licence expiry date.'; }
-        if (!isValidDate((string)($in['start_date'] ?? ''))) { $errors['start_date'] = 'Enter the start date of service.'; }
-        elseif ($in['start_date'] > date('Y-m-d')) { $errors['start_date'] = 'The start date of service cannot be in the future.'; }
+        if (!isValidDate((string)($in['join_date'] ?? ''))) { $errors['join_date'] = 'Enter the join date.'; }
+        elseif ($in['join_date'] > date('Y-m-d')) { $errors['join_date'] = 'The join date cannot be in the future.'; }
+        if (!in_array((string)($in['driver_category'] ?? ''), Driver::CATEGORIES, true)) { $errors['driver_category'] = 'Select the driver category.'; }
         return [$errors, $lic];
     }
 
@@ -283,7 +284,7 @@ class AccountController
         try {
             $uid = User::create(['staff_id' => $staffID, 'name' => mb_substr($name, 0, 150), 'email' => $email, 'phone_no' => $phone,
                                  'password_hash' => password_hash($plain, PASSWORD_DEFAULT), 'department_id' => $dept, 'role' => User::DRIVER]);
-            Driver::create($uid, $lic, $formData['licence_expiry'], $formData['start_date']);
+            Driver::create($uid, $lic, $formData['licence_expiry'], $formData['join_date'], $formData['driver_category']);
             Database::commit();
         } catch (Throwable $e) {
             Database::rollback();
@@ -334,8 +335,9 @@ class AccountController
         if ($u['role'] === User::DRIVER) {
             if ($u['licence_classes'] !== implode(',', $lic)) { $changes[] = 'licence classes: ' . implode(', ', $lic); }
             if ($u['licence_expiry'] !== $formData['licence_expiry']) { $changes[] = 'licence expiry: ' . fmtD($formData['licence_expiry']); }
-            if ($u['start_date'] !== $formData['start_date']) { $changes[] = 'start date of service: ' . fmtD($formData['start_date']); }
-            Driver::update($userID, $lic, $formData['licence_expiry'], $formData['start_date']);
+            if ($u['join_date'] !== $formData['join_date']) { $changes[] = 'join date: ' . fmtD($formData['join_date']); }
+            if (($u['driver_category'] ?? '') !== $formData['driver_category']) { $changes[] = 'driver category: ' . $formData['driver_category']; }
+            Driver::update($userID, $lic, $formData['licence_expiry'], $formData['join_date'], $formData['driver_category']);
         }
         if ($changes) { $this->notifier->notify([$userID], 'Your account was updated by the Vehicle Section (' . implode('; ', $changes) . ').', 'profile.php'); }
         return wfOk('The account was updated' . ($changes ? ' and the user was informed by email.' : '.'));

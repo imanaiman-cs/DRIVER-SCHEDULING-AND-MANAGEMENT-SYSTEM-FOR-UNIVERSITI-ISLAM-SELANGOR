@@ -35,6 +35,7 @@ return [
     'W_WEEKEND'           => 0.3,      // weight of the number of weekend tasks this month
     'W_EXPERIENCE'        => 0.2,      // weight of the years of experience
     'RECOMMEND_TOP'       => 3,        // the best-ranked drivers marked Recommended
+    'RECENTLY_RETURNED_HOURS' => 24,   // a driver who finished a task or leave within this many hours before the trip is flagged Recently returned
     // ScheduledJob
     'REMINDER_HOURS'      => 24,       // reminder email after one day
     'LAPSE_HOURS'         => 48,       // lapse after two days

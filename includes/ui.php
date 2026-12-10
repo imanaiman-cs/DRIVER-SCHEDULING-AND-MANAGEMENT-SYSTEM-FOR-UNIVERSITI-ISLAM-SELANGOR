@@ -174,7 +174,7 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
     $h .= dlRow('Purpose type', h($r['purpose_type']));
     $h .= dlRow('Purpose', nl2br(h($r['purpose'])));
     $h .= dlRow('Destination', '<strong>' . h($r['destination']) . '</strong><div class="text-sm">' . nl2br(h($r['address'])) . '</div>');
-    $h .= dlRow('Waiting location', h($r['waiting_location']));
+    $h .= dlRow('Pickup location', h($r['waiting_location']));
     $h .= dlRow('Passengers', (string)(int)$r['no_of_passengers']);
     if ($r['purpose_type'] === 'Personal') {
         $h .= dlRow('Round-trip distance', h(number_format((float)$r['distance_km'], 1)) . ' km');
@@ -185,7 +185,9 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
     }
     if ($r['hoa_name'] && $r['hoa_approved_date']) { $h .= dlRow('Head of Admin', h($r['hoa_name']) . ' <span class="text-xs text-base-content/60">approved ' . h(fmtDT($r['hoa_approved_date'])) . '</span>'); }
     $h .= dlRow('Submitted', h(fmtDT($r['date_submitted'])));
-    $h .= dlRow('Supporting letter', $r['supporting_doc'] ? '<a class="link link-primary" target="_blank" rel="noopener" href="' . h(SITE_URL . '/ajax/get_document.php?id=' . $id) . '"><i class="fas fa-paperclip me-1"></i>Open the letter</a>' : '<span class="text-base-content/60">None</span>');
+    if (!empty($r['document_type'])) { $h .= dlRow('Document type', h($r['document_type'])); }
+    if (!empty($r['is_outstation'])) { $h .= dlRow('Outstation', 'Yes'); }
+    $h .= dlRow('Supporting letter', $r['document_path'] ? '<a class="link link-primary" target="_blank" rel="noopener" href="' . h(SITE_URL . '/ajax/get_document.php?id=' . $id) . '"><i class="fas fa-paperclip me-1"></i>Open the letter</a>' : '<span class="text-base-content/60">None</span>');
     if ($r['reject_reason']) { $h .= dlRow('Reason for rejection', '<span class="text-error">' . h($r['reject_reason']) . '</span> <span class="text-xs text-base-content/60">' . h(fmtDT($r['rejected_date'])) . '</span>'); }
     if ($r['cancel_reason']) { $h .= dlRow('Reason for cancellation', h($r['cancel_reason']) . ' <span class="text-xs text-base-content/60">' . h(($r['cancelled_by_name'] ?? '') . ', ' . fmtDT($r['cancelled_date'])) . '</span>'); }
     $h .= '</dl></div></section>';
@@ -344,6 +346,24 @@ function taskRowCells(array $t): string
  * <option>s for a driver picker: recommended drivers first, then the others ("outside the recommendation": the page asks
  * for a confirmation with the task count, UC003 A2). Drivers who fail the filters are not offered.
  */
+/** The two flags of UC009 (the driver stays in the list): on welfare duty, recently returned. */
+function driverFlagsHtml(array $c): string
+{
+    return (!empty($c['on_welfare']) ? ' <span class="badge badge-warning badge-xs">Welfare duty</span>' : '')
+         . (!empty($c['recently_returned']) ? ' <span class="badge badge-info badge-soft badge-xs" title="Finished a task or leave shortly before this trip">Recently returned</span>' : '');
+}
+
+/** The Management drivers (Select Management Driver) as an option group, for a top management request. */
+function managementOptionsHtml(array $rec): string
+{
+    if (empty($rec['ranked'])) { return ''; }
+    $h = '<optgroup label="Management drivers (top management)">';
+    foreach ($rec['ranked'] as $c) {
+        $h .= '<option value="' . (int)$c['driver_id'] . '" data-name="' . h($c['name']) . '" data-outside="0" data-management="1">' . h($c['name'] . ' - Management, ' . $c['years'] . ' yrs' . ($c['on_welfare'] ? ' (on welfare duty)' : '') . (!empty($c['recently_returned']) ? ' (recently returned)' : '') . ($c['recently_returned'] ? ' (recently returned)' : '')) . '</option>';
+    }
+    return $h . '</optgroup>';
+}
+
 function driverOptionsHtml(array $rec, int $selected = 0): string
 {
     $h = '<option value="">Select a driver</option>';
@@ -377,7 +397,7 @@ function recommendationTableHtml(array $rec, bool $clickable = false): string
         $did = (int)$c['driver_id'];
         $pct = max(0, min(100, (int)round($c['score'] * 100)));
         $h .= '<tr class="' . ($c['recommended'] ? 'bg-success/5' : '') . '"><td>' . (int)$c['rank'] . '</td><td>' . h($c['name'])
-            . ($c['recommended'] ? ' <span class="badge badge-success badge-xs">Recommended</span>' : '') . ($c['on_welfare'] ? ' <span class="badge badge-warning badge-xs" title="On welfare duty on that date">Welfare duty</span>' : '')
+            . ($c['recommended'] ? ' <span class="badge badge-success badge-xs">Recommended</span>' : '') . driverFlagsHtml($c)
             . '<div class="text-xs text-base-content/60">' . (int)$c['request'] . ' request, ' . (int)$c['internal'] . ' internal, ' . (int)$c['welfare'] . ' welfare</div></td>'
             . '<td class="text-end tabular-nums">' . (int)$c['tasks'] . '</td><td class="text-end tabular-nums">' . (int)$c['weekend'] . '</td><td class="text-end tabular-nums">' . h($c['years']) . ' yrs</td>'
             . '<td><div class="flex items-center gap-2"><div class="flex-1">' . driverScoreBarHtml((float)$c['score'], !empty($c['recommended'])) . '</div><span class="w-9 text-end text-xs font-bold tabular-nums">' . $pct . '%</span></div></td>'
@@ -403,7 +423,11 @@ function driverFieldsHtml(array $v, array $errors): string
     }
     $h .= '</div>' . fieldError($errors, 'licence_classes') . '</fieldset>'
         . '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="licence_expiry">Licence expiry date</label><input type="date" class="input w-full' . errClass($errors, 'licence_expiry') . '" id="licence_expiry" name="licence_expiry" value="' . h($v['licence_expiry'] ?? '') . '" required>' . fieldError($errors, 'licence_expiry') . '</div>'
-        . '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="start_date">Start date of service</label><input type="date" class="input w-full' . errClass($errors, 'start_date') . '" id="start_date" name="start_date" max="' . date('Y-m-d') . '" value="' . h($v['start_date'] ?? '') . '" required>' . fieldError($errors, 'start_date') . '<div class="mt-1 text-xs text-base-content/60">Used for the experience in Recommend Driver.</div></div>';
+        . '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="join_date">Join date</label><input type="date" class="input w-full' . errClass($errors, 'join_date') . '" id="join_date" name="join_date" max="' . date('Y-m-d') . '" value="' . h($v['join_date'] ?? '') . '" required>' . fieldError($errors, 'join_date') . '<div class="mt-1 text-xs text-base-content/60">The date the driver joined UIS. Used for the experience in Recommend Driver.</div></div>';
+    $cat = (string)($v['driver_category'] ?? Driver::CARPOOL);
+    $h .= '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="driver_category">Driver category</label><select class="select w-full' . errClass($errors, 'driver_category', 'select') . '" id="driver_category" name="driver_category" required>';
+    foreach (Driver::CATEGORIES as $c) { $h .= '<option value="' . $c . '"' . ($cat === $c ? ' selected' : '') . '>' . $c . '</option>'; }
+    $h .= '</select>' . fieldError($errors, 'driver_category') . '<div class="mt-1 text-xs text-base-content/60">Management drivers serve top management only and are not recommended for normal tasks.</div></div>';
     return $h;
 }
 

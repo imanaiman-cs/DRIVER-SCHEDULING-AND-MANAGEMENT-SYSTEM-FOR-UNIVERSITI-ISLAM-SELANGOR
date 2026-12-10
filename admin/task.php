@@ -31,6 +31,14 @@ if ($pending) { echo '<div class="alert alert-soft alert-info mb-5"><i class="fa
 <?php
 if ($t['vendor_name']) {
     $vehHtml = plate($t['vendor_plate_no']) . ' ' . h($t['vendor_name']) . ' (vendor)';
+    if (!empty($t['vendor_bus_id'])) {   // the vendor driver and the three copies (grant, permit, driver licence)
+        $vb = VendorBus::findByID((int)$t['vendor_bus_id']);
+        $vehHtml .= '<div class="mt-1 text-xs text-base-content/70">Driver: ' . h($vb['driver_name']) . ' &middot; IC ' . h($vb['driver_ic']) . ' &middot; ' . h($vb['driver_phone']) . '</div><div class="mt-1 flex flex-wrap gap-2 text-xs">';
+        foreach (['grant' => 'Grant', 'permit' => 'Permit', 'licence' => 'Driver licence'] as $k => $label) {
+            $vehHtml .= '<a class="link link-primary" target="_blank" rel="noopener" href="../ajax/get_vendor_doc.php?id=' . (int)$vb['vendor_bus_id'] . '&type=' . $k . '"><i class="fas fa-paperclip me-1"></i>' . $label . '</a>';
+        }
+        $vehHtml .= '</div>';
+    }
 } elseif (!empty($t['vehicle_id'])) {
     $vehLabel = trim(($t['brand'] ?? '') . ' ' . ($t['model'] ?? ''));
     $vehPhoto = vehiclePhotoUrl($t['vehicle_photo'] ?? null, $t['vehicle_type'] ?? 'Car');
@@ -54,12 +62,12 @@ if ($t['vendor_name']) {
     <?= dlRow('Driver', h($t['driver_name'] ?? '-') . ($t['driver_phone'] ? ' &middot; ' . h($t['driver_phone']) : '')) ?>
     <?php if ($t['task_source'] === Task::REQUEST): ?>
         <?= dlRow('Destination', h($t['destination']) . '<div class="text-xs">' . h($t['address']) . '</div>') ?>
-        <?= dlRow('Waiting location', h($t['waiting_location'])) ?>
+        <?= dlRow('Pickup location', h($t['waiting_location'])) ?>
         <?= dlRow('Officer', h($t['officer_name']) . ' ' . h($t['officer_phone'] ?? '')) ?>
     <?php else: ?>
         <?= dlRow('Purpose / Description', h($t['description'] ?: '-')) ?>
         <?php if (!empty($t['locations'])): ?><?= dlRow('Locations', nl2br(h($t['locations']))) ?><?php endif; ?>
-        <?php if (!empty($t['waiting_point'])): ?><?= dlRow('Waiting location', h($t['waiting_point'])) ?><?php endif; ?>
+        <?php if (!empty($t['waiting_point'])): ?><?= dlRow('Pickup location', h($t['waiting_point'])) ?><?php endif; ?>
         <?php if (!empty($t['internal_officer_name']) || !empty($t['internal_officer_phone'])): ?><?= dlRow('Officer', h($t['internal_officer_name'] ?? '-') . (!empty($t['internal_officer_phone']) ? ' &middot; ' . h($t['internal_officer_phone']) : '')) ?><?php endif; ?>
     <?php endif; ?>
     <?php if ($t['reject_reason']): ?><?= dlRow('Returned by the Head of Admin', '<span class="text-warning">' . h($t['reject_reason']) . '</span> <span class="text-xs">' . h(fmtDT($t['rejected_date'])) . '</span>') ?><?php endif; ?>

@@ -55,7 +55,7 @@ $renderAssignCards = function (array $rec): string {
             . '<span class="ad-score">' . $pct . '</span>'
             . '</div>'
             . '<div class="mt-1.5 font-bold leading-snug">' . h($c['name']) . '</div>'
-            . ($c['on_welfare'] ? '<div class="mt-1"><span class="badge badge-warning badge-xs">Welfare duty</span></div>' : '')
+            . (driverFlagsHtml($c) !== '' ? '<div class="mt-1">' . driverFlagsHtml($c) . '</div>' : '')
             . '<div class="mt-2">' . driverScoreBarHtml((float)$c['score'], !empty($c['recommended'])) . '</div>'
             . '<div class="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-base-content/65">'
             . '<span>' . (int)$c['tasks'] . ' tasks/mo</span>'
@@ -71,7 +71,7 @@ $renderAssignCards = function (array $rec): string {
         foreach ($rest as $c) {
             $did = (int)$c['driver_id'];
             $h .= '<tr><td>' . (int)$c['rank'] . '</td><td>' . h($c['name'])
-                . ($c['on_welfare'] ? ' <span class="badge badge-warning badge-xs">Welfare duty</span>' : '')
+                . driverFlagsHtml($c)
                 . '<div class="text-xs text-base-content/60">' . (int)$c['request'] . ' req, ' . (int)$c['internal'] . ' int, ' . (int)$c['welfare'] . ' wel</div></td>'
                 . '<td class="text-end">' . (int)$c['tasks'] . '</td><td class="text-end">' . (int)$c['weekend'] . '</td><td class="text-end">' . h($c['years']) . ' yrs</td>'
                 . '<td class="w-32"><div class="flex items-center gap-2"><div class="flex-1">' . driverScoreBarHtml((float)$c['score'], !empty($c['recommended'])) . '</div><span class="w-8 text-end text-xs font-semibold tabular-nums">' . number_format($c['score'] * 100, 0) . '%</span></div></td>'

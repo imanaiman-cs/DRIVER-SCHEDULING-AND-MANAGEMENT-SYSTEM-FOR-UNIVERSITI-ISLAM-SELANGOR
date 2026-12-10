@@ -55,6 +55,12 @@ class VehicleReservation
         Database::execute("UPDATE vehicle_reservation SET status = 'Released' WHERE request_id = ?", [$requestID]);
     }
 
+    /** The Administrative Assistant hires a vendor bus for this unit: no UIS vehicle, Vendor Bus Needed. */
+    public static function markVendor(int $reservationID): void
+    {
+        Database::execute('UPDATE vehicle_reservation SET vehicle_id = NULL, is_vendor = 1 WHERE reservation_id = ?', [$reservationID]);
+    }
+
     /** Stores the vehicle chosen by the Administrative Assistant. */
     public static function setVehicle(int $reservationID, ?int $vehicleID): bool
     {
