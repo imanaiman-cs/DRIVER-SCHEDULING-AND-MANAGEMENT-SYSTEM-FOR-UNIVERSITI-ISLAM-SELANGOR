@@ -1,0 +1,38 @@
+<?php
+// ============================================================
+// FactBuilder (Domain Layer)
+// Builds the facts of one driver for one task. The rule engine compares only these facts, never raw SQL.
+//   driver.status          Active / Inactive            (driver and user)
+//   driver.driver_category Carpool / Management
+//   has_required_licence   bool: holds the licence class the vehicle needs (vehicle.licence_required)
+//   on_approved_leave      bool: approved schedule_change on the trip date(s)
+//   has_overlap            bool: another task where start1 < end2 AND start2 < end1
+// $ctx: licence, start, end, except_task (int[]), except_request (int)
+// ============================================================
+
+class FactBuilder
+{
+    public const FACTS = ['driver.status', 'driver.driver_category', 'has_required_licence', 'on_approved_leave', 'has_overlap'];
+
+    /** The value of one fact. Throws for a fact that is not in FACTS. */
+    public function fact(string $fact, array $driver, array $ctx): string|bool
+    {
+        $id = (int)$driver['driver_id'];
+        return match ($fact) {
+            'driver.status' => (string)$driver['status'],
+            'driver.driver_category' => (string)($driver['driver_category'] ?? Driver::CARPOOL),
+            'has_required_licence' => in_array($ctx['licence'], explode(',', (string)$driver['licence_classes']), true),
+            'on_approved_leave' => ScheduleChange::isApprovedOn($id, substr($ctx['start'], 0, 10), date('Y-m-d', strtotime($ctx['end']) - 1)),
+            'has_overlap' => (bool)Task::findOverlapping($id, $ctx['start'], $ctx['end'], (array)($ctx['except_task'] ?? []), (int)($ctx['except_request'] ?? 0)),
+            default => throw new InvalidArgumentException("Unknown fact '$fact'"),
+        };
+    }
+
+    /** The facts named in $needed (all of them when empty), keyed by fact name. Only those are computed. */
+    public function build(array $driver, array $ctx, array $needed = []): array
+    {
+        $facts = [];
+        foreach ($needed ?: self::FACTS as $f) { $facts[$f] = $this->fact($f, $driver, $ctx); }
+        return $facts;
+    }
+}
