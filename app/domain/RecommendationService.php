@@ -2,9 +2,9 @@
 // ============================================================
 // SDD_CLASS_206 - RecommendationService (Domain Layer, SDD_PKG_200)
 // UC009 Recommend Driver, two stages.
-//   Stage 1 rule-based filtering by the RuleEngine: the IF-THEN rules are stored in MySQL (table recommendation_rule); a driver who meets an IF is removed:
-//     active account, licence class the vehicle needs (and not expired), not a Management driver,
-//     no approved schedule change on the start date, no task overlapping the trip (start1 < end2 AND start2 < end1)
+//   Stage 1 rule-based filtering by the RuleEngine: the rules (fact, operator, value) are stored in MySQL (table filter_rule); a driver for whom a rule is TRUE is removed:
+//     active account, licence class the vehicle needs, not a Management driver,
+//     no approved leave, no task overlapping the trip (start1 < end2 AND start2 < end1)
 //   Stage 2 weighted scoring (SAW 50/30/20), highest score first:
 //     score = 0.5 x (1 - tasks / maxTasks) + 0.3 x (1 - weekend tasks / maxWeekend) + 0.2 x (years / maxYears)
 //   The result also flags drivers on welfare duty and drivers who recently returned (they stay in the list).
@@ -39,15 +39,15 @@ class RecommendationService
         $counts = Driver::monthCounts($month);
         $cands = []; $excluded = [];
         $mgmtMode = !empty($o['management']);
-        // Stage 1: the rule engine reads the rules from MySQL; the rule that removed a driver is only looked up to tell the Assistant why
-        $eligible = array_flip(array_map('intval', array_column($this->engine->eligibleDrivers($licence, $start, $end, $o), 'driver_id')));
+        // Stage 1: the rule engine applies the rules stored in MySQL; Select Management Driver does not apply the category rule
+        $ctx = $this->context($licence, $start, $end, $o);
+        $skip = $mgmtMode ? ['driver.driver_category'] : [];
         foreach (Driver::findActive() as $d) {
             $id = (int)$d['driver_id'];
             if ($id === (int)($o['exclude_driver'] ?? 0)) { continue; }
             if ($mgmtMode && !Driver::isManagement($d)) { continue; }
-            if (!isset($eligible[$id])) {
-                $excluded[] = ['driver_id' => $id, 'name' => $d['name'],
-                    'reason' => $this->unavailableReason($d, $licence, $start, $end, (array)($o['except_task'] ?? []), (int)($o['except_request'] ?? 0), $mgmtMode) ?? 'does not meet a rule'];
+            if ($rule = $this->engine->firstRemovingRule($d, $ctx, $skip)) {
+                $excluded[] = ['driver_id' => $id, 'name' => $d['name'], 'reason' => $this->reason($rule, $d, $ctx)];
                 continue;
             }
             $c = $counts[$id] ?? ['request' => 0, 'internal' => 0, 'welfare' => 0, 'weekend' => 0, 'tasks' => 0, 'hours' => 0];
@@ -85,18 +85,27 @@ class RecommendationService
      */
     public function unavailableReason(array $driver, string $licence, string $start, string $end, array $exceptTaskIDs = [], int $exceptRequestID = 0, bool $allowManagement = false): ?string
     {
-        // with Select Management Driver the category rule is judged against the driver's own category
-        $o = ['management' => $allowManagement && Driver::isManagement($driver), 'except_task' => $exceptTaskIDs, 'except_request' => $exceptRequestID];
-        $rule = $this->engine->firstFailedRule((int)$driver['driver_id'], $licence, $start, $end, $o);
-        if (!$rule) { return null; }
-        return match ($rule['rule_code']) {
-            'ACTIVE' => 'the account is not active',
-            'LICENCE' => "no $licence licence",
-            'LICENCE_VALID' => 'the licence has expired (' . fmtD($driver['licence_expiry']) . ')',
-            'MANAGEMENT' => Driver::isManagement($driver) ? 'a Management driver (top management only; use Select Management Driver)' : 'not a Management driver',
-            'NO_LEAVE' => 'approved schedule change on that date',
-            'NO_OVERLAP' => $this->overlapReason((int)$driver['driver_id'], $start, $end, $exceptTaskIDs, $exceptRequestID),
-            default => $rule['if_condition'],
+        $ctx = $this->context($licence, $start, $end, ['except_task' => $exceptTaskIDs, 'except_request' => $exceptRequestID]);
+        $rule = $this->engine->firstRemovingRule($driver, $ctx, $allowManagement ? ['driver.driver_category'] : []);
+        return $rule ? $this->reason($rule, $driver, $ctx) : null;
+    }
+
+    private function context(string $licence, string $start, string $end, array $o): array
+    {
+        return ['licence' => $licence, 'start' => $start, 'end' => $end,
+                'except_task' => array_map('intval', (array)($o['except_task'] ?? [])), 'except_request' => (int)($o['except_request'] ?? 0)];
+    }
+
+    /** The words shown to the Administrative Assistant for the rule that removed a driver. */
+    private function reason(array $rule, array $driver, array $ctx): string
+    {
+        return match ($rule['fact']) {
+            'driver.status' => 'the account is not active',
+            'has_required_licence' => 'no ' . $ctx['licence'] . ' licence',
+            'driver.driver_category' => 'a Management driver (top management only; use Select Management Driver)',
+            'on_approved_leave' => 'approved schedule change on that date',
+            'has_overlap' => $this->overlapReason((int)$driver['driver_id'], $ctx['start'], $ctx['end'], $ctx['except_task'], $ctx['except_request']),
+            default => (string)($rule['description'] ?: $rule['rule_name']),
         };
     }
 
