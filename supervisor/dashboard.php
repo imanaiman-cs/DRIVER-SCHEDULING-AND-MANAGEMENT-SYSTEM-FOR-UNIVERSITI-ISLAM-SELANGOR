@@ -11,7 +11,7 @@ requireRoles([User::HOD]);
 $me = currentUser();
 $rc = new RequestController();
 $pending = $rc->listWaitingForHead($me);
-$urgentCnt = count(array_filter($pending, fn($r) => $rc->isUrgent($r['depart_datetime'])));
+$urgentCnt = count(array_filter($pending, fn($r) => !empty($r['is_urgent'])));
 $deptTotal = $rc->listRequests($me, 'department', ['limit' => 1])['total'];
 $lapse = (int)setting('LAPSE_HOURS');
 adminPageStart('Dashboard');

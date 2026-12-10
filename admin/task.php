@@ -8,6 +8,7 @@ require_once '../config/database.php';
 require_once '../includes/ui.php';
 requireAdmin();
 
+$isAA = (currentUser()['role'] ?? '') === User::AA;
 $tc = new TaskController();
 $ac = new AssignmentController();
 $t = $tc->getTask((int)($_GET['id'] ?? 0));
@@ -19,8 +20,8 @@ $pending = array_values(array_filter($repls, fn($x) => $x['status'] === 'Pending
 $actions = '<a class="btn btn-ghost" href="schedule.php?date=' . substr($t['start_datetime'], 0, 10) . '"><i class="fas fa-arrow-left"></i>Schedule</a>';
 if ($t['request_id']) { $actions .= '<a class="btn btn-outline" href="../staff/request.php?id=' . (int)$t['request_id'] . '">Request #' . (int)$t['request_id'] . '</a>'; }
 if ($t['task_source'] === Task::WELFARE) { $actions .= '<a class="btn btn-outline" href="welfare.php?week=' . h($t['week_start_date']) . '">Welfare week</a>'; }
-if ($t['task_source'] === Task::INTERNAL && in_array($t['status'], [Task::WAITING, Task::REJECTED], true)) { $actions .= '<a class="btn btn-primary" href="internal_tasks.php?assign=' . $id . '">Assign Driver</a>'; }
-if ($ac->canReplace($t)) { $actions .= '<a class="btn btn-primary" href="replace_driver.php?task=' . $id . '"><i class="fas fa-user-pen"></i>Replace Driver</a>'; }
+if ($isAA && $t['task_source'] === Task::INTERNAL && in_array($t['status'], [Task::WAITING, Task::REJECTED], true)) { $actions .= '<a class="btn btn-primary" href="internal_tasks.php?assign=' . $id . '">Assign Driver</a>'; }
+if ($isAA && $ac->canReplace($t)) { $actions .= '<a class="btn btn-primary" href="replace_driver.php?task=' . $id . '"><i class="fas fa-user-pen"></i>Replace Driver</a>'; }
 adminPageStart('Task');
 pageHeader(taskTypeLabel($t), 'route', fmtPeriod($t['start_datetime'], $t['end_datetime']), $actions);
 if ($pending) { echo '<div class="alert alert-soft alert-info mb-5"><i class="fas fa-hourglass-half"></i><span>Replacement by ' . h($pending[0]['new_driver_name']) . ' is waiting for the Head of Admin.</span></div>'; }
@@ -42,12 +43,15 @@ if ($t['vendor_name']) {
 } elseif (!empty($t['vehicle_id'])) {
     $vehLabel = trim(($t['brand'] ?? '') . ' ' . ($t['model'] ?? ''));
     $vehPhoto = vehiclePhotoUrl($t['vehicle_photo'] ?? null, $t['vehicle_type'] ?? 'Car');
+    $vehHref = $isAA ? 'view_vehicle.php?id=' . (int)$t['vehicle_id'] : $vehPhoto;
+    $vehTarget = $isAA ? '' : ' target="_blank" rel="noopener"';
+    $plateHtml = $isAA ? '<a href="view_vehicle.php?id=' . (int)$t['vehicle_id'] . '" class="hover:text-primary">' . plate($t['plate_no']) . '</a>' : plate($t['plate_no']);
     $vehHtml = '<div class="flex flex-wrap items-center gap-3">'
-             . '<a href="view_vehicle.php?id=' . (int)$t['vehicle_id'] . '" class="group relative block h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">'
+             . '<a href="' . h($vehHref) . '"' . $vehTarget . ' class="group relative block h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">'
              . '<img src="' . h($vehPhoto) . '" alt="' . h($vehLabel . ' (' . ($t['plate_no'] ?? '') . ')') . '" class="h-full w-full object-cover object-center transition duration-200 group-hover:scale-105">'
              . '<div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/10"></div>'
              . '</a>'
-             . '<div class="min-w-0"><a href="view_vehicle.php?id=' . (int)$t['vehicle_id'] . '" class="hover:text-primary">' . plate($t['plate_no']) . '</a>'
+             . '<div class="min-w-0">' . $plateHtml
              . '<div class="mt-1 text-sm font-medium">' . h($vehLabel) . '</div>'
              . (!empty($t['vehicle_type']) ? '<div class="text-xs text-base-content/60">' . h($t['vehicle_type']) . '</div>' : '')
              . '</div></div>';
@@ -62,7 +66,7 @@ if ($t['vendor_name']) {
     <?= dlRow('Driver', h($t['driver_name'] ?? '-') . ($t['driver_phone'] ? ' &middot; ' . h($t['driver_phone']) : '')) ?>
     <?php if ($t['task_source'] === Task::REQUEST): ?>
         <?= dlRow('Destination', h($t['destination']) . '<div class="text-xs">' . h($t['address']) . '</div>') ?>
-        <?= dlRow('Pickup location', h($t['waiting_location'])) ?>
+        <?= dlRow('Pickup location', h($t['pickup_location_name'] ?? '')) ?>
         <?= dlRow('Officer', h($t['officer_name']) . ' ' . h($t['officer_phone'] ?? '')) ?>
     <?php else: ?>
         <?= dlRow('Purpose / Description', h($t['description'] ?: '-')) ?>

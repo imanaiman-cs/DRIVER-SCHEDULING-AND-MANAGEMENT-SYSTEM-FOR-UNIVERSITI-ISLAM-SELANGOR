@@ -28,9 +28,6 @@ class RequestController
 
     public function getChargePerKm(): float { return $this->chargePerKm; }
 
-    /** The usual waiting locations offered on New Request (the staff may also pick Others and type a place). */
-    public function getWaitingLocations(): array { return array_values((array)setting('WAITING_LOCATIONS')); }
-
     /** Passengers one vehicle of the type may carry, [min, max], or null when the type has no rule (lorry). */
     public function passengerRange(string $type): ?array
     {
@@ -157,14 +154,16 @@ class RequestController
     public function checkAvailability(string $depart, string $return): array
     {
         $units = [];
-        foreach (Vehicle::TYPES as $type) { $units[$type] = VehicleReservation::countUnitsLeft($type, $depart, $this->reservationEnd($return)); }
+        foreach (Vehicle::TYPES as $type) { $units[$type] = Vehicle::unitsLeft($type, $depart, $this->reservationEnd($return)); }
         return $units;
     }
 
-    /** Is the departure within the urgent window (two days)? */
-    public function isUrgent(string $depart): bool
+    /** Is the departure date less than two days after the submission date (date-based, not 48 hours)? */
+    public function isUrgent(string $depart, ?string $submitted = null): bool
     {
-        return strtotime($depart) - time() < (int)setting('URGENT_HOURS') * 3600;
+        $subDate = new DateTimeImmutable(substr($submitted ?? date('Y-m-d'), 0, 10));
+        $depDate = new DateTimeImmutable(substr($depart, 0, 10));
+        return (int)$subDate->diff($depDate)->format('%r%a') < (int)setting('URGENT_DAYS');
     }
 
     /**
@@ -192,15 +191,15 @@ class RequestController
         }
         // Pickup location: one of the Active locations (UC034), or Other with the place typed by the user
         $pick = (string)($f['pickup_location_id'] ?? '');
-        $vals += ['pickup_location_id' => null, 'pickup_location_other' => null, 'waiting_location' => ''];
+        $vals += ['pickup_location_id' => null, 'pickup_location_other' => null];
         if ($pick === 'other') {
             $other = mb_substr(trim((string)($f['pickup_location_other'] ?? '')), 0, 150);
             if ($other === '') { $errors['pickup_location_other'] = 'Please type the pickup location.'; }
-            $vals['pickup_location_other'] = $other; $vals['waiting_location'] = $other;
+            $vals['pickup_location_other'] = $other;
         } else {
             $loc = ctype_digit($pick) ? PickupLocation::findByID((int)$pick) : null;
             if (!$loc || $loc['status'] !== PickupLocation::ACTIVE) { $errors['pickup_location_id'] = 'Select the pickup location.'; }
-            else { $vals['pickup_location_id'] = (int)$loc['pickup_location_id']; $vals['waiting_location'] = $loc['name']; }
+            else { $vals['pickup_location_id'] = (int)$loc['pickup_location_id']; }
         }
         $offName = mb_substr(trim((string)($f['officer_name'] ?? '')), 0, 120);
         $offPhone = mb_substr(trim((string)($f['officer_phone'] ?? '')), 0, 30);
@@ -255,21 +254,21 @@ class RequestController
         $vendor = 0;
         Database::beginTransaction();
         try {
-            $id = Request::create(['requester_id' => (int)$user['user_id'], 'department_id' => (int)$user['department_id'], 'vehicle_type' => $type, 'quantity' => $qty,
-                'driver_option' => $option, 'purpose_type' => $ptype, 'depart_datetime' => $depart, 'return_datetime' => $return, 'no_of_passengers' => $passengers,
-                'document_type' => $doc ? $docType : null, 'document_path' => $doc['path'] ?? null, 'distance_km' => $distance, 'charge' => $charge, 'is_urgent' => $this->isUrgent($depart) ? 1 : 0, 'is_outstation' => !empty($f['is_outstation']) ? 1 : 0] + $vals);
             if ($option !== Request::PAY_AND_CLAIM) {
-                $n = VehicleReservation::reserve($id, $type, $qty, $depart, $resEnd);
-                if ($n < $qty) {
+                Vehicle::lockActiveByType($type);
+                $left = Vehicle::unitsLeft($type, $depart, $resEnd);
+                if ($left < $qty) {
                     if ($type !== 'Bus') {
                         Database::rollback();
                         if ($doc) { deleteStoredDocument($doc['path']); }
-                        return wfFail('The vehicles are no longer available. Please select the vehicle again.', ['errors' => ['vehicle_type' => "Not enough vehicles are available ($n left)."]]);
+                        return wfFail('The vehicles are no longer available. Please select the vehicle again.', ['errors' => ['vehicle_type' => "Not enough vehicles are available ($left left)."]]);
                     }
-                    $vendor = $qty - $n;
-                    VehicleReservation::reserveVendor($id, $type, $vendor, $depart, $resEnd);
+                    $vendor = $qty - $left;
                 }
             }
+            $id = Request::create(['requester_id' => (int)$user['user_id'], 'department_id' => (int)$user['department_id'], 'vehicle_type' => $type, 'quantity' => $qty,
+                'driver_option' => $option, 'purpose_type' => $ptype, 'depart_datetime' => $depart, 'return_datetime' => $return, 'no_of_passengers' => $passengers,
+                'document_type' => $doc ? $docType : null, 'document_path' => $doc['path'] ?? null, 'distance_km' => $distance, 'charge' => $charge, 'is_urgent' => $this->isUrgent($depart) ? 1 : 0] + $vals);
             $remark = implode('. ', array_filter([$this->isUrgent($depart) ? 'Urgent request' : null, $override]));
             RequestStatusHistory::record($id, null, Request::PENDING, (int)$user['user_id'], $remark !== '' ? $remark : null);
             Database::commit();
@@ -317,14 +316,18 @@ class RequestController
         return array_values(array_filter($rows, fn($r) => $this->isWaitingForHead($r, (int)$user['user_id'])));
     }
 
-    /** Returns the request with its status history, reservations and tasks. */
+    /** Returns the request with its status history, tasks and vendor bus count. */
     public function getRequestDetails(int $requestID): ?array
     {
         $r = Request::findByID($requestID);
         if (!$r) { return null; }
         $r['history'] = RequestStatusHistory::findByRequest($requestID);
-        $r['reservations'] = VehicleReservation::findByRequest($requestID);
         $r['tasks'] = Task::findByRequest($requestID);
+        $r['vendor_needed'] = 0;
+        if ($r['vehicle_type'] === 'Bus' && $r['driver_option'] !== Request::PAY_AND_CLAIM && in_array($r['status'], Request::ACTIVE_STATUSES, true)) {
+            $uisLeft = Vehicle::unitsLeft('Bus', $r['depart_datetime'], $this->reservationEnd($r['return_datetime']), 0, 0, $requestID);
+            $r['vendor_needed'] = max(0, (int)$r['quantity'] - $uisLeft);
+        }
         return $r;
     }
 
@@ -354,7 +357,7 @@ class RequestController
         return $user['role'] === User::HOD && ((int)$r['department_id'] === (int)$user['department_id'] || (int)($this->approverOf($r)['user_id'] ?? 0) === $uid);
     }
 
-    /** Cancels the request, releases the vehicles and notifies everyone involved (SDD 5.14.2.3). */
+    /** Cancels the request and notifies everyone involved (SDD 5.14.2.3). */
     public function cancelRequest(array $user, int $requestID, string $reason): array
     {
         $reason = trim($reason);
@@ -364,7 +367,6 @@ class RequestController
         if (!$r || !$this->canCancel($r, $user)) { Database::rollback(); return wfFail('This request cannot be cancelled.'); }
         $tasks = Task::findByRequest($requestID);
         Request::updateStatus($requestID, Request::CANCELLED, (int)$user['user_id'], $reason, ['cancel_reason' => mb_substr($reason, 0, 255), 'cancelled_by' => (int)$user['user_id'], 'cancelled_date' => date('Y-m-d H:i:s')]);
-        VehicleReservation::release($requestID);
         foreach ($tasks as $t) {
             if ($t['status'] !== Task::COMPLETED) { Task::updateStatus((int)$t['task_id'], Task::CANCELLED); }
             if ($p = DriverReplacement::findPendingByTask((int)$t['task_id'])) { DriverReplacement::updateStatus((int)$p['replacement_id'], DriverReplacement::REJECTED, (int)$user['user_id']); }
@@ -373,7 +375,7 @@ class RequestController
         $users = array_merge([(int)$r['requester_id'], (int)($this->approverOf($r)['user_id'] ?? 0)], array_column(User::findByRole(User::AA), 'user_id'), array_column($tasks, 'driver_id'));
         $users = array_diff(array_unique(array_filter(array_map('intval', $users))), [(int)$user['user_id']]);
         $this->notifier->notify($users, "Vehicle request #$requestID (" . $r['destination'] . ', ' . fmtDT($r['depart_datetime']) . ") was cancelled by {$user['name']} ({$user['role']}). Reason: $reason", 'staff/request.php?id=' . $requestID);
-        return wfOk("Request #$requestID was cancelled and the vehicle reservation was released.");
+        return wfOk("Request #$requestID was cancelled.");
     }
 
     // ---------------------------------------------------------------- UC017 A3 Print Approval Letter

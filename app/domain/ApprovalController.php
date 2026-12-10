@@ -69,10 +69,9 @@ class ApprovalController
             if ($comment === '') { Database::rollback(); return wfFail('The reason is required.'); }
             Request::updateStatus($requestID, Request::REJECTED, $uid, $comment, ['reject_reason' => mb_substr($comment, 0, 255), 'rejected_date' => date('Y-m-d H:i:s')]
                 + ($asHead ? ['hod_id' => $uid] : ['hoa_id' => $uid]));
-            VehicleReservation::release($requestID);
             Database::commit();
             $this->notifier->notify([(int)$r['requester_id']], "Your vehicle request #$requestID was rejected by {$user['name']}. Reason: $comment", 'staff/request.php?id=' . $requestID);
-            return wfOk("Request #$requestID was rejected and the vehicle reservation was released.");
+            return wfOk("Request #$requestID was rejected.");
         }
         if ($asHead) {
             Request::updateStatus($requestID, Request::APPROVED_BY_HOD, $uid, $comment !== '' ? $comment : null, ['hod_id' => $uid, 'hod_approved_date' => date('Y-m-d H:i:s')]);
@@ -138,7 +137,7 @@ class ApprovalController
                     usort($own, fn($a, $b) => strcmp($a['start_datetime'], $b['start_datetime']));
                     foreach ($own as $t) {
                         $this->notifier->notify([$driverID], 'New ' . strtolower((string)$t['trip_type']) . ' task: ' . fmtDT($t['start_datetime']) . ', ' . $t['plate_no'] . ', to ' . $r['destination']
-                            . '. Wait at ' . $r['waiting_location'] . '. Officer: ' . $r['officer_name'] . ' ' . $r['officer_phone'] . '.', 'driver/task.php?id=' . $t['task_id'],
+                            . '. Wait at ' . $r['pickup_location_name'] . '. Officer: ' . $r['officer_name'] . ' ' . $r['officer_phone'] . '.', 'driver/task.php?id=' . $t['task_id'],
                             $t === $own[0] ? DriverMessage::requestTask($r, $own) : '');
                     }
                 }
@@ -146,7 +145,7 @@ class ApprovalController
                 return wfOk("Request #$rid was approved. The requester and the drivers were notified.");
             }
             $this->notifier->notifyRole(User::AA, "The Head of Admin returned the driver assignment of request #$rid. Reason: $comment. Please assign the drivers again.", 'admin/assign_driver.php?id=' . $rid);
-            return wfOk("The assignment of request #$rid was returned to the Administrative Assistant. The vehicle reservation is kept.");
+            return wfOk("The assignment of request #$rid was returned to the Administrative Assistant.");
         }
         if ($first['task_source'] === Task::WELFARE) {
             WelfareDuty::updateStatus((int)$first['duty_id'], $decision === 'Approve' ? WelfareDuty::APPROVED : WelfareDuty::REJECTED);

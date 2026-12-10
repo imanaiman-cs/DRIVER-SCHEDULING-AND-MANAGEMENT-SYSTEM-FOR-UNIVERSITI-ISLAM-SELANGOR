@@ -110,7 +110,7 @@ if (!empty($t['vehicle_id'])) {
     <?= dlRow('Vehicle', $vehHtml) ?>
     <?php if ($t['task_source'] === Task::REQUEST): ?>
         <?= dlRow('Destination', '<strong>' . h($t['destination']) . '</strong><div class="text-sm">' . nl2br(h($t['address'])) . '</div>') ?>
-        <?= dlRow('Pickup location', h($t['waiting_location'])) ?>
+        <?= dlRow('Pickup location', h($t['pickup_location_name'] ?? '')) ?>
         <?= dlRow('Purpose', h($t['purpose'])) ?>
         <?= dlRow('Passengers', h($t['no_of_passengers'])) ?>
         <?= dlRow('Officer', h($t['officer_name']) . telLink($t['officer_phone'])) ?>

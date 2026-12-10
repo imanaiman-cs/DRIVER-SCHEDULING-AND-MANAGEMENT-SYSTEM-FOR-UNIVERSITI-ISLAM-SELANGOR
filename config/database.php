@@ -52,13 +52,13 @@ require_once __DIR__ . '/../includes/report_export.php';   // PDF / Excel writer
 // This version needs dsms_db of database.sql (SDD Section 3)
 if (empty($_SESSION['schema_ok'])) {
     try {
-        Database::value('SELECT 1 FROM vehicle_reservation LIMIT 1');
+        Database::value('SELECT licence_expiry FROM driver_licence LIMIT 1');
         $_SESSION['schema_ok'] = true;
     } catch (Throwable $e) {
         http_response_code(503);
         echo '<!DOCTYPE html><meta charset="utf-8"><title>Database needed</title><body style="font-family:sans-serif;max-width:36rem;margin:4rem auto">'
            . '<h2>The database must be imported</h2><p>Import <code>database.sql</code> (phpMyAdmin &gt; Import, or <code>mysql -uroot &lt; database.sql</code>). '
-           . 'It creates <code>' . htmlspecialchars(DB_NAME) . '</code> with the 14 tables of the SDD and demo data.</p></body>';
+           . 'It creates <code>' . htmlspecialchars(DB_NAME) . '</code> with the 18 tables of the SDD and demo data.</p></body>';
         exit();
     }
 }
@@ -160,7 +160,7 @@ function currentUser(): array
     return $u;
 }
 
-/** Administrative Assistant or Head of Admin (the Head of Admin can do everything the Assistant does). */
+/** Administrative Assistant or Head of Admin (shared admin area; AA-only use cases enforce requireRoles([User::AA])). */
 function isAdmin(): bool
 {
     return in_array($_SESSION['role'] ?? '', [User::AA, User::HOA], true);

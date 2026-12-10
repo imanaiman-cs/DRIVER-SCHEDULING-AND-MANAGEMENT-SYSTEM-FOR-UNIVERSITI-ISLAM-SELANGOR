@@ -14,11 +14,13 @@ require_once '../includes/ui.php';
 requireAdmin();
 
 $me = currentUser();
+$isAA = $me['role'] === User::AA;
 $tc = new TaskController();
 $monday = weekMonday(isValidDate((string)($_GET['week'] ?? $_POST['week'] ?? '')) ? ($_GET['week'] ?? $_POST['week']) : date('Y-m-d'));
 $self = 'welfare.php?week=' . $monday;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
+    if ($act === 'assign' && !$isAA) { requireRoles([User::AA]); }
     $wk = $tc->getWelfareWeek($monday)['week'];
     $res = match ($act) {
         'create'      => $tc->createWelfareWeek($me, $monday, array_map('intval', (array)($_POST['vehicle'] ?? []))),
@@ -34,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ['week' => $week, 'days' => $days] = $tc->getWelfareWeek($monday);
 $editDay = (string)($_GET['edit'] ?? '');
 $prev = date('Y-m-d', strtotime("$monday -7 days")); $next = date('Y-m-d', strtotime("$monday +7 days"));
-$assignable = array_filter($days, fn($t) => $t && in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && strtotime($t['start_datetime']) > time());
+$assignable = $isAA ? array_filter($days, fn($t) => $t && in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && strtotime($t['start_datetime']) > time()) : [];
 $rs = new RecommendationService();
 
 adminPageStart('Welfare Duty');
@@ -124,7 +126,7 @@ $initials = function (string $name): string {
             </div>
             <div>
                 <div class="wf-meta-lbl">Driver</div>
-                <?php if (in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && !$passed):
+                <?php if ($isAA && in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && !$passed):
                     $tid = (int)$t['task_id'];
                     $rec = $rs->recommendDrivers($t['licence_required'], $t['start_datetime'], $t['end_datetime'], ['except_task' => [$tid]]);
                     $selId = (int)$t['driver_id'];
@@ -197,7 +199,7 @@ $initials = function (string $name): string {
             <a class="btn btn-xs btn-outline" href="<?= h($self) ?>&edit=<?= $d ?>"><i class="fas fa-<?= $t ? 'pen' : 'plus' ?>"></i><?= $t ? 'Edit' : 'Add' ?></a>
             <?php if ($t): ?>
             <form method="post" class="inline"><input type="hidden" name="action" value="delete"><input type="hidden" name="week" value="<?= h($monday) ?>"><input type="hidden" name="task_id" value="<?= (int)$t['task_id'] ?>">
-                <button class="btn btn-xs btn-outline btn-error" type="submit" aria-label="Delete" data-confirm="The duty on <?= h(date('l, d M', strtotime($d))) ?> is deleted and the vehicle reservation released<?= $t['driver_id'] ? '; the driver is notified' : '' ?>." data-confirm-title="Delete this duty?" data-confirm-button="Confirm" data-confirm-tone="danger"><i class="fas fa-trash"></i></button>
+                <button class="btn btn-xs btn-outline btn-error" type="submit" aria-label="Delete" data-confirm="The duty on <?= h(date('l, d M', strtotime($d))) ?> is deleted and the vehicle is freed<?= $t['driver_id'] ? '; the driver is notified' : '' ?>." data-confirm-title="Delete this duty?" data-confirm-button="Confirm" data-confirm-tone="danger"><i class="fas fa-trash"></i></button>
             </form>
             <?php endif; ?>
         </footer>

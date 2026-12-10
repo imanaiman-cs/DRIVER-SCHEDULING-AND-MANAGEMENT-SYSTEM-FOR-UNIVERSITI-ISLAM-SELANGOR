@@ -41,7 +41,7 @@ echo tabsNav(['upcoming' => 'Upcoming', 'report' => 'Waiting for report', 'past'
             <div class="space-y-1.5 rounded-lg bg-base-200/60 p-3 text-xs">
                 <?php if ($isReq): ?>
                     <div><span class="text-base-content/55">Destination:</span> <strong><?= h($t['destination']) ?></strong></div>
-                    <?php if (!empty($t['waiting_location'])): ?><div><span class="text-base-content/55">Waiting location:</span> <?= h($t['waiting_location']) ?></div><?php endif; ?>
+                    <?php if (!empty($t['pickup_location_name'])): ?><div><span class="text-base-content/55">Waiting location:</span> <?= h($t['pickup_location_name']) ?></div><?php endif; ?>
                     <?php if (!empty($t['officer_name'])): ?>
                     <div><span class="text-base-content/55">Officer:</span> <?= h($t['officer_name']) ?>
                         <?php if (!empty($t['officer_phone'])): ?> &middot; <a class="link font-semibold text-primary" href="tel:<?= h(preg_replace('/[^0-9+]/', '', $t['officer_phone'])) ?>"><?= h($t['officer_phone']) ?></a><?php endif; ?>

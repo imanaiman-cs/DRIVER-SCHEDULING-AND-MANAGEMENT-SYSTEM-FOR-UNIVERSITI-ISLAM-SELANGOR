@@ -81,7 +81,7 @@ class RecommendationService
     /**
      * Why a driver cannot take a task, or null. Every assignment checks it, so a driver who fails the filters can never
      * be saved, even when chosen outside the recommendation. Stage 1 of UC009, one rule after another.
-     * $allowManagement is true only for Select Management Driver on a top management request.
+     * $allowManagement is true when the Administrative Assistant chooses Select Management Driver.
      */
     public function unavailableReason(array $driver, string $licence, string $start, string $end, array $exceptTaskIDs = [], int $exceptRequestID = 0, bool $allowManagement = false): ?string
     {
@@ -102,7 +102,7 @@ class RecommendationService
         return match ($rule['fact']) {
             'driver.status' => 'the account is not active',
             'has_required_licence' => 'no ' . $ctx['licence'] . ' licence',
-            'driver.driver_category' => 'a Management driver (top management only; use Select Management Driver)',
+            'driver.driver_category' => 'a Management driver (use Select Management Driver)',
             'on_approved_leave' => 'approved schedule change on that date',
             'has_overlap' => $this->overlapReason((int)$driver['driver_id'], $ctx['start'], $ctx['end'], $ctx['except_task'], $ctx['except_request']),
             default => (string)($rule['description'] ?: $rule['rule_name']),
