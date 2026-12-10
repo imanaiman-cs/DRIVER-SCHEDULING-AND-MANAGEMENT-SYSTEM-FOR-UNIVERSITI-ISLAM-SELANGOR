@@ -44,7 +44,7 @@ adminPageStart('Vehicle');
     </div>
 </div>
 
-<!-- Automotive Studio Showroom Stage -->
+<!-- Bright UIS Studio Showroom Stage -->
 <section class="studio-stage mb-6">
     <div class="text-center">
         <div class="studio-stage-eyebrow"><?= h($v['type'] . ' · ' . $v['fuel_type'] . ' · Licence ' . $v['licence_required']) ?></div>
@@ -57,29 +57,28 @@ adminPageStart('Vehicle');
 
     <div class="studio-stage-media">
         <div class="studio-stage-photo">
-            <img class="h-full w-full object-cover object-center" src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>">
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-white/5"></div>
+            <img class="studio-stage-img" src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>">
         </div>
         <!-- Subtle 360-style studio floor arc -->
-        <svg class="studio-stage-arc" viewBox="0 0 600 54" fill="none" aria-hidden="true">
-            <path d="M24 14 Q300 56 576 14" stroke="rgba(167,243,208,0.48)" stroke-width="1.5" stroke-dasharray="3 6"/>
-            <circle cx="300" cy="35" r="3.5" fill="#eab308"/>
+        <svg class="studio-stage-arc" viewBox="0 0 720 48" fill="none" aria-hidden="true">
+            <path class="studio-arc-stroke" d="M24 10 Q360 52 696 10" stroke-width="1.5" stroke-dasharray="3 6"/>
+            <circle cx="360" cy="31" r="3.5" fill="var(--color-secondary)"/>
         </svg>
     </div>
 
     <!-- 3 Frosted Glass Metric Cards -->
-    <div class="mt-2 grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div class="mt-1 grid grid-cols-1 gap-4 md:grid-cols-3">
         <!-- Card 1: Vehicle Details & Readiness -->
         <div class="studio-metric">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
                     <span class="studio-metric-icon"><i class="fas fa-car-side" aria-hidden="true"></i></span>
                     <div>
-                        <div class="text-sm font-semibold text-white">Vehicle Details</div>
+                        <div class="studio-metric-title">Vehicle Details</div>
                         <div class="studio-metric-sub">Specs &amp; Status</div>
                     </div>
                 </div>
-                <i class="fas fa-chevron-right text-xs text-white/40" aria-hidden="true"></i>
+                <i class="fas fa-chevron-right studio-metric-chev" aria-hidden="true"></i>
             </div>
             <div class="flex items-end justify-between gap-3">
                 <div>
@@ -87,11 +86,11 @@ adminPageStart('Vehicle');
                     <div class="studio-metric-sub mt-0.5"><?= h($v['status']) ?></div>
                 </div>
                 <svg class="h-10 w-24 shrink-0" viewBox="0 0 110 42" fill="none" aria-hidden="true">
-                    <path d="M4 36 C28 34, 48 22, 106 8" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
-                    <circle cx="106" cy="8" r="3" fill="#eab308"/>
+                    <path d="M4 36 C28 34, 48 22, 106 8" stroke="var(--color-primary)" stroke-width="2.2" stroke-linecap="round"/>
+                    <circle cx="106" cy="8" r="3.2" fill="var(--color-secondary)"/>
                 </svg>
                 <div class="text-end text-xs">
-                    <div class="font-bold text-white tabular-nums"><?= (int)$v['capacity'] ?> seats</div>
+                    <div class="studio-metric-title tabular-nums"><?= (int)$v['capacity'] ?> seats</div>
                     <div class="studio-metric-sub">Class <?= h($v['licence_required']) ?></div>
                 </div>
             </div>
@@ -103,11 +102,11 @@ adminPageStart('Vehicle');
                 <div class="flex items-center gap-2.5">
                     <span class="studio-metric-icon"><i class="fas fa-gas-pump" aria-hidden="true"></i></span>
                     <div>
-                        <div class="text-sm font-semibold text-white">Fuel &amp; Schedule</div>
+                        <div class="studio-metric-title">Fuel &amp; Schedule</div>
                         <div class="studio-metric-sub"><?= count($bookings) ?> upcoming booking(s)</div>
                     </div>
                 </div>
-                <a href="#bookings" class="text-white/45 hover:text-white" aria-label="Jump to upcoming bookings"><i class="fas fa-chevron-right text-xs" aria-hidden="true"></i></a>
+                <a href="#bookings" class="studio-metric-chev hover:text-primary" aria-label="Jump to upcoming bookings"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
             </div>
             <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0 flex-1">
@@ -115,17 +114,17 @@ adminPageStart('Vehicle');
                     <div class="studio-metric-sub mt-0.5"><?= h($v['fuel_type']) ?> &middot; <?= $fuelPct ?>%</div>
                     <div class="mt-2 flex gap-1" aria-hidden="true">
                         <?php for ($s = 1; $s <= 10; $s++): ?>
-                        <span class="h-1.5 flex-1 rounded-full <?= $s <= $fuelSegs ? 'bg-primary' : 'bg-white/15' ?>"></span>
+                        <span class="h-1.5 flex-1 rounded-full <?= $s <= $fuelSegs ? 'bg-primary' : 'studio-seg-off' ?>"></span>
                         <?php endfor; ?>
                     </div>
                 </div>
                 <div class="relative grid size-14 shrink-0 place-items-center">
                     <svg class="size-14 -rotate-90" viewBox="0 0 52 52" aria-hidden="true">
-                        <circle cx="26" cy="26" r="22" stroke="rgba(255,255,255,0.14)" stroke-width="4" fill="none"/>
-                        <circle cx="26" cy="26" r="22" stroke="#10b981" stroke-width="4" stroke-linecap="round" fill="none"
+                        <circle cx="26" cy="26" r="22" class="studio-ring-track" stroke-width="4" fill="none"/>
+                        <circle cx="26" cy="26" r="22" stroke="var(--color-primary)" stroke-width="4" stroke-linecap="round" fill="none"
                                 stroke-dasharray="<?= round($fuelCircum, 2) ?>" stroke-dashoffset="<?= $fuelOffset ?>"/>
                     </svg>
-                    <span class="absolute text-[11px] font-bold tabular-nums text-white"><?= $fuelPct ?>%</span>
+                    <span class="studio-metric-pct"><?= $fuelPct ?>%</span>
                 </div>
             </div>
         </div>
@@ -136,11 +135,11 @@ adminPageStart('Vehicle');
                 <div class="flex items-center gap-2.5">
                     <span class="studio-metric-icon"><i class="fas fa-gauge-high" aria-hidden="true"></i></span>
                     <div>
-                        <div class="text-sm font-semibold text-white">Odometer</div>
+                        <div class="studio-metric-title">Odometer</div>
                         <div class="studio-metric-sub"><?= count($reports) ?> recent report(s)</div>
                     </div>
                 </div>
-                <i class="fas fa-chevron-right text-xs text-white/40" aria-hidden="true"></i>
+                <i class="fas fa-chevron-right studio-metric-chev" aria-hidden="true"></i>
             </div>
             <div class="flex items-end justify-between gap-3">
                 <div>
@@ -149,7 +148,7 @@ adminPageStart('Vehicle');
                 </div>
                 <div class="flex h-11 items-end gap-1.5" aria-hidden="true">
                     <?php foreach ($barHeights as $bi => $bh): ?>
-                    <span class="w-1.5 rounded-full <?= $bi === count($barHeights) - 1 ? 'bg-secondary' : 'bg-primary/55' ?>" style="height: <?= (int)$bh ?>%;"></span>
+                    <span class="w-1.5 rounded-full <?= $bi === count($barHeights) - 1 ? 'bg-secondary' : 'bg-primary/45' ?>" style="height: <?= (int)$bh ?>%;"></span>
                     <?php endforeach; ?>
                 </div>
             </div>
