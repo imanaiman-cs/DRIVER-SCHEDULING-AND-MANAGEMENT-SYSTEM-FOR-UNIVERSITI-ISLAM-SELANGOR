@@ -14,19 +14,33 @@ $editId = (int)($_GET['edit'] ?? 0);
 $errors = []; $formError = null;
 $form = ['name' => ''];
 
+$q = trim((string)($_GET['q'] ?? ''));
+$status = in_array($_GET['status'] ?? '', [PickupLocation::ACTIVE, PickupLocation::INACTIVE], true) ? $_GET['status'] : '';
+$page = max(1, (int)($_GET['page'] ?? 1));
+$buildUrl = fn(array $overrides = []) => ($qs = http_build_query(array_filter(array_merge(['status' => $status, 'q' => $q], $overrides), fn($v) => $v !== '' && $v !== null))) !== '' ? 'pickup_locations.php?' . $qs : 'pickup_locations.php';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
     $id = (int)($_POST['pickup_location_id'] ?? 0);
-    if ($act === 'deactivate' || $act === 'activate') { redirectWithResult($vc->deactivateLocation($me, $id, $act === 'activate'), 'pickup_locations.php'); }
+    $returnUrl = $buildUrl(['page' => $page > 1 ? $page : '']);
+    if ($act === 'deactivate' || $act === 'activate') { redirectWithResult($vc->deactivateLocation($me, $id, $act === 'activate'), $returnUrl); }
     $res = $act === 'update' ? $vc->updateLocation($me, $id, (string)($_POST['name'] ?? '')) : $vc->addLocation($me, (string)($_POST['name'] ?? ''));
-    if ($res['ok']) { redirectWithResult($res, 'pickup_locations.php'); }
+    if ($res['ok']) { redirectWithResult($res, $act === 'update' ? $returnUrl : 'pickup_locations.php'); }
     $errors = $res['errors'] ?? []; $formError = $res['message']; $form['name'] = (string)($_POST['name'] ?? '');
     $editId = $act === 'update' ? $id : 0;
 } elseif ($editId && ($e = $vc->getLocation($editId))) {
     $form['name'] = $e['name'];
 } else { $editId = 0; }
 
-$rows = $vc->listLocations();
+$allRows = $vc->listLocations();
+$byQuery = $q === '' ? $allRows : array_values(array_filter($allRows, fn($r) => stripos((string)$r['name'], $q) !== false));
+$statusCounts = array_count_values(array_column($byQuery, 'status'));
+$filtered = $status === '' ? $byQuery : array_values(array_filter($byQuery, fn($r) => $r['status'] === $status));
+$perPage = 15;
+$pg = paginate(count($filtered), $page, $perPage);
+$rows = array_slice($filtered, ($pg['current_page'] - 1) * $perPage, $perPage);
+$hasFilter = ($q !== '' || $status !== '');
+
 adminPageStart('Pickup Location');
 pageHeader(
     'Pickup Location',
@@ -36,8 +50,31 @@ pageHeader(
 );
 if ($formError && !$errors) { echo '<div class="alert alert-soft alert-error mb-5"><i class="fas fa-circle-exclamation"></i><span>' . h($formError) . '</span></div>'; }
 ?>
-<?php if (!$rows): ?>
+<?php if ($allRows): ?>
+<div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <nav class="curated-chips" aria-label="Filter by status">
+        <a class="curated-chip <?= $status === '' ? 'is-active' : '' ?>" href="<?= h($buildUrl(['status' => '', 'page' => ''])) ?>">All <span class="curated-chip-count"><?= count($byQuery) ?></span></a>
+        <a class="curated-chip <?= $status === PickupLocation::ACTIVE ? 'is-active' : '' ?>" href="<?= h($buildUrl(['status' => PickupLocation::ACTIVE, 'page' => ''])) ?>">Active <span class="curated-chip-count"><?= (int)($statusCounts[PickupLocation::ACTIVE] ?? 0) ?></span></a>
+        <a class="curated-chip <?= $status === PickupLocation::INACTIVE ? 'is-active' : '' ?>" href="<?= h($buildUrl(['status' => PickupLocation::INACTIVE, 'page' => ''])) ?>">Inactive <span class="curated-chip-count"><?= (int)($statusCounts[PickupLocation::INACTIVE] ?? 0) ?></span></a>
+    </nav>
+    <form method="get" class="flex flex-wrap items-center gap-2 shrink-0">
+        <?php if ($status !== ''): ?><input type="hidden" name="status" value="<?= h($status) ?>"><?php endif; ?>
+        <label class="input input-sm flex w-64 max-w-full items-center gap-2 rounded-full">
+            <i class="fas fa-magnifying-glass text-xs text-base-content/50" aria-hidden="true"></i>
+            <input type="search" id="q" name="q" class="grow" value="<?= h($q) ?>" placeholder="Search location..." aria-label="Search location">
+        </label>
+        <button class="btn btn-sm btn-primary" type="submit">Search</button>
+        <?php if ($hasFilter): ?><a class="btn btn-sm btn-ghost" href="pickup_locations.php">Reset</a><?php endif; ?>
+    </form>
+</div>
+<?php endif; ?>
+
+<?php if (!$allRows): ?>
 <div class="card border border-base-300 bg-base-100 p-8 text-center text-sm text-base-content/60">No pickup location yet. Add the first one above.</div>
+<?php elseif (!$rows): ?>
+<div class="card border border-base-300 bg-base-100 p-8 text-center text-sm text-base-content/60">
+    No matching pickup location found. <a class="link link-primary ms-1" href="pickup_locations.php">Reset filter</a>
+</div>
 <?php else: ?>
 <div class="card border border-base-300 bg-base-100"><div class="overflow-x-auto">
 <table class="table">
@@ -60,6 +97,7 @@ if ($formError && !$errors) { echo '<div class="alert alert-soft alert-error mb-
     </tbody>
 </table>
 </div></div>
+<?= pagerHtml($pg, fn($i) => $buildUrl(['page' => $i > 1 ? $i : ''])) ?>
 <?php endif; ?>
 
 <?php $locModalOpen = ($editId > 0 || $formError !== null); ?>
