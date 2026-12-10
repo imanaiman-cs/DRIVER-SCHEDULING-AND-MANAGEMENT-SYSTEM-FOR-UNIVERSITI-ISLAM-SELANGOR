@@ -164,8 +164,8 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
 {
     $id = (int)$r['request_id'];
     $staffView = !in_array($me['role'], ['Administrative Assistant', 'Head of Admin'], true);
-    $h = '<div class="grid grid-cols-12 gap-5"><div class="col-span-12 lg:col-span-7">';
-    $h .= '<section class="card mb-5 border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-1 text-base font-bold">Request details</h2><dl>';
+    $h = '<div class="grid grid-cols-12 gap-5"><div class="col-span-12 flex flex-col gap-5 lg:col-span-7">';
+    $h .= '<section class="card border border-base-300 bg-base-100' . ($r['driver_option'] === 'Pay and Claim' ? ' flex-1' : '') . '"><div class="card-body"><h2 class="mb-1 text-base font-bold">Request details</h2><dl>';
     $h .= dlRow('Status', requestStatusBadge($r['status']) . urgentBadge($r) . (($w = $rc->waitingText($r)) ? '<div class="mt-1 text-xs text-base-content/65">' . h($w) . '</div>' : ''));
     $h .= dlRow('Requester', h($r['requester_name']) . ' <span class="text-base-content/60">(' . h($r['requester_staff_id']) . ')</span><div class="text-xs text-base-content/65">' . h($r['department_name']) . ' &middot; ' . h($r['requester_phone']) . '</div>');
     $h .= dlRow('Departure', h(fmtDT($r['depart_datetime'])));
@@ -200,7 +200,7 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
                 if (!$res['is_vendor'] && !empty($res['vehicle_id'])) { $hasAssignedCard = true; break; }
             }
         }
-        $h .= '<section class="card mb-5 border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-2 text-base font-bold">Vehicles and drivers</h2>';
+        $h .= '<section class="card flex-1 border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-2 text-base font-bold">Vehicles and drivers</h2>';
         if (!$r['reservations']) { $h .= '<p class="text-sm text-base-content/60">No vehicle reserved.</p>'; }
         elseif ($hasAssignedCard) {
             $cell = function (?array $t) use ($show) {
@@ -286,7 +286,7 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
         }
         $h .= '</div></section>';
     }
-    $h .= '</div><div class="col-span-12 lg:col-span-5"><section class="card mb-5 border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-3 text-base font-bold">Status history</h2>' . historyHtml($r['history']) . '</div></section></div></div>';
+    $h .= '</div><div class="col-span-12 flex flex-col lg:col-span-5"><section class="card flex-1 border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-3 text-base font-bold">Status history</h2>' . historyHtml($r['history']) . '</div></section></div></div>';
     return $h;
 }
 
