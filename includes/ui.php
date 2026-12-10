@@ -428,14 +428,14 @@ function uisProfileBannerHtml(): string
 {
     $crest = h(SITE_URL . '/assets/images/uis-favicon.png');
     return <<<HTML
-<div class="relative flex h-36 items-start overflow-hidden border-b border-secondary/35 bg-gradient-to-r from-[#05331f] via-[#0b5d3b] to-[#064027] sm:h-40 sm:items-center" data-no-translate>
+<div class="relative flex h-28 items-start overflow-hidden border-b border-secondary/35 bg-gradient-to-r from-[#05331f] via-[#0b5d3b] to-[#064027] sm:h-30 sm:items-center" data-no-translate>
     <!-- Soft emerald & gold light blooms -->
-    <div class="pointer-events-none absolute -top-14 left-1/4 h-44 w-72 rounded-full bg-[#34d399]/18 blur-3xl"></div>
-    <div class="pointer-events-none absolute -bottom-16 left-1/2 h-40 w-80 -translate-x-1/2 rounded-full bg-[#10b981]/25 blur-3xl"></div>
+    <div class="pointer-events-none absolute -top-12 left-1/4 h-36 w-64 rounded-full bg-[#34d399]/18 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-14 left-1/2 h-32 w-72 -translate-x-1/2 rounded-full bg-[#10b981]/25 blur-3xl"></div>
     <div class="pointer-events-none absolute inset-0 opacity-[0.11]" style="background-image:radial-gradient(#a7f3d0 1px,transparent 1px);background-size:18px 18px;"></div>
 
     <!-- Top-left Selangor/UIS gold & crimson curved ribbon -->
-    <svg class="pointer-events-none absolute top-0 left-0 h-24 w-44 sm:h-28 sm:w-52" viewBox="0 0 220 120" fill="none" preserveAspectRatio="none" aria-hidden="true">
+    <svg class="pointer-events-none absolute top-0 left-0 h-20 w-36 sm:h-24 sm:w-44" viewBox="0 0 220 120" fill="none" preserveAspectRatio="none" aria-hidden="true">
         <defs>
             <linearGradient id="uisRibGoldTL" x1="0" y1="0" x2="180" y2="60" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stop-color="#fde047"/>
@@ -453,7 +453,7 @@ function uisProfileBannerHtml(): string
     </svg>
 
     <!-- Bottom-right Selangor/UIS gold & crimson curved ribbon -->
-    <svg class="pointer-events-none absolute right-0 bottom-0 h-24 w-48 sm:h-28 sm:w-56" viewBox="0 0 240 120" fill="none" preserveAspectRatio="none" aria-hidden="true">
+    <svg class="pointer-events-none absolute right-0 bottom-0 h-20 w-40 sm:h-24 sm:w-48" viewBox="0 0 240 120" fill="none" preserveAspectRatio="none" aria-hidden="true">
         <defs>
             <linearGradient id="uisRibGoldBR" x1="40" y1="120" x2="240" y2="40" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stop-color="#fde047"/>
@@ -470,7 +470,7 @@ function uisProfileBannerHtml(): string
     </svg>
 
     <!-- Right-side Islamic geometric 8-pointed star lattice watermark -->
-    <svg class="pointer-events-none absolute top-1/2 right-0 h-56 w-56 -translate-y-1/2 opacity-20 sm:h-64 sm:w-64" viewBox="0 0 220 220" fill="none" aria-hidden="true">
+    <svg class="pointer-events-none absolute top-1/2 right-0 h-44 w-44 -translate-y-1/2 opacity-20 sm:h-52 sm:w-52" viewBox="0 0 220 220" fill="none" aria-hidden="true">
         <g stroke="#6ee7b7" stroke-width="2.2" stroke-linejoin="round">
             <rect x="65" y="65" width="90" height="90"/>
             <rect x="65" y="65" width="90" height="90" transform="rotate(45 110 110)"/>
@@ -490,16 +490,16 @@ function uisProfileBannerHtml(): string
     </svg>
 
     <!-- Brand Identity (offset clear of the overlapping bottom-left profile avatar) -->
-    <div class="relative z-10 flex w-full items-center gap-3.5 px-5 pt-4 sm:gap-5 sm:ps-40 sm:pe-10 sm:pt-0">
-        <img src="{$crest}" alt="Universiti Islam Selangor" class="h-12 w-12 shrink-0 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.38)] sm:h-16 sm:w-16">
-        <span class="h-10 w-[2px] shrink-0 rounded-full bg-gradient-to-b from-[#fde047] via-[#eab308] to-[#a16207] sm:h-14" aria-hidden="true"></span>
+    <div class="relative z-10 flex w-full items-center gap-3 px-5 pt-3 sm:gap-4 sm:ps-38 sm:pe-10 sm:pt-0">
+        <img src="{$crest}" alt="Universiti Islam Selangor" class="h-10 w-10 shrink-0 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.38)] sm:h-13 sm:w-13">
+        <span class="h-9 w-[2px] shrink-0 rounded-full bg-gradient-to-b from-[#fde047] via-[#eab308] to-[#a16207] sm:h-11" aria-hidden="true"></span>
         <div class="min-w-0">
-            <div class="text-sm font-bold leading-snug tracking-tight text-white drop-shadow-xs sm:text-xl lg:text-[1.45rem]">UIS Driver Scheduling and Management System</div>
-            <div class="mt-1 flex items-center gap-2.5">
-                <span class="h-[2.5px] w-6 shrink-0 rounded-full bg-gradient-to-r from-[#fde047] to-[#ca8a04] sm:w-8" aria-hidden="true"></span>
-                <span class="text-[10px] font-medium tracking-[0.14em] text-emerald-50/90 uppercase sm:text-xs">For Universiti Islam Selangor</span>
+            <div class="text-sm font-bold leading-snug tracking-tight text-white drop-shadow-xs sm:text-lg lg:text-xl">UIS Driver Scheduling and Management System</div>
+            <div class="mt-0.5 flex items-center gap-2">
+                <span class="h-[2px] w-5 shrink-0 rounded-full bg-gradient-to-r from-[#fde047] to-[#ca8a04] sm:w-7" aria-hidden="true"></span>
+                <span class="text-[10px] font-medium tracking-[0.14em] text-emerald-50/90 uppercase sm:text-[11px]">For Universiti Islam Selangor</span>
             </div>
-            <div class="mt-2 hidden h-px w-full max-w-lg bg-gradient-to-r from-emerald-300/60 via-emerald-200/40 to-transparent sm:block"></div>
+            <div class="mt-1.5 hidden h-px w-full max-w-md bg-gradient-to-r from-emerald-300/60 via-emerald-200/40 to-transparent sm:block"></div>
         </div>
     </div>
 </div>
