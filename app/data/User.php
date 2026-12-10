@@ -16,7 +16,7 @@ class User
     public const INACTIVE = 'Inactive';
 
     /** The SELECT of one user with the department and, for a driver, the driver details. */
-    private const SELECT = "SELECT u.*, d.department_name, d.parent_department_id, dr.driver_id, dr.licence_expiry, dr.start_date,
+    private const SELECT = "SELECT u.*, d.department_name, d.parent_department_id, dr.driver_id, dr.licence_expiry, dr.join_date, dr.driver_category,
                                    (SELECT GROUP_CONCAT(l.licence_class ORDER BY FIELD(l.licence_class, 'D', 'GDL', 'PSV')) FROM driver_licence l WHERE l.driver_id = dr.driver_id) AS licence_classes
                               FROM `user` u JOIN department d ON d.department_id = u.department_id
                               LEFT JOIN driver dr ON dr.driver_id = u.user_id";

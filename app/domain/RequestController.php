@@ -241,7 +241,7 @@ class RequestController
         try {
             $id = Request::create(['requester_id' => (int)$user['user_id'], 'department_id' => (int)$user['department_id'], 'vehicle_type' => $type, 'quantity' => $qty,
                 'driver_option' => $option, 'purpose_type' => $ptype, 'depart_datetime' => $depart, 'return_datetime' => $return, 'no_of_passengers' => $passengers,
-                'supporting_doc' => $doc['path'] ?? null, 'distance_km' => $distance, 'charge' => $charge, 'is_urgent' => $this->isUrgent($depart) ? 1 : 0] + $vals);
+                'document_path' => $doc['path'] ?? null, 'distance_km' => $distance, 'charge' => $charge, 'is_urgent' => $this->isUrgent($depart) ? 1 : 0] + $vals);
             if ($option !== Request::PAY_AND_CLAIM) {
                 $n = VehicleReservation::reserve($id, $type, $qty, $depart, $resEnd);
                 if ($n < $qty) {

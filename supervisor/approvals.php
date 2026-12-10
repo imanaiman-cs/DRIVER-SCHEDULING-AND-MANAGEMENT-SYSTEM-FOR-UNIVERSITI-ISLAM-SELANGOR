@@ -57,8 +57,8 @@ if (!empty($_GET['drawer']) && ($reviewId = (int)($_GET['review'] ?? 0))) {
                 <?= dlRow('Waiting location', h($r['waiting_location'])) ?>
                 <?= dlRow('Purpose', h($r['purpose']) . ' <span class="badge badge-xs badge-ghost">' . h($r['purpose_type']) . '</span>') ?>
                 <?= dlRow('Passengers', (string)(int)$r['no_of_passengers']) ?>
-                <?php if (!empty($r['supporting_document'])): ?>
-                <?= dlRow('Supporting letter', '<a class="link link-primary" target="_blank" rel="noopener" href="' . h(SITE_URL . '/' . $r['supporting_document']) . '"><i class="fas fa-file-arrow-down me-1"></i>Open document</a>') ?>
+                <?php if (!empty($r['document_path'])): ?>
+                <?= dlRow('Supporting letter', '<a class="link link-primary" target="_blank" rel="noopener" href="' . h(SITE_URL . '/ajax/get_document.php?id=' . (int)$r['request_id']) . '"><i class="fas fa-file-arrow-down me-1"></i>Open document</a>') ?>
                 <?php endif; ?>
             </dl>
         </div>
