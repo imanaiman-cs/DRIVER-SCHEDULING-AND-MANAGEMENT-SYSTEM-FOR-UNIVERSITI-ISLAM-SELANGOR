@@ -25,11 +25,13 @@ pageHeader($v['plate_no'] . ' ' . $v['brand'] . ' ' . $v['model'], 'bus', $v['ty
 <div class="grid grid-cols-12 gap-5">
 <div class="col-span-12 flex flex-col lg:col-span-5">
 <?php cardStart('Vehicle details', 'circle-info', '!mb-0 flex-1'); ?>
-<div class="relative mb-4 aspect-[3/2] w-full overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">
-    <img class="h-full w-full object-cover object-center" src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>">
+<?php $vehPhotoUrl = vehiclePhotoUrl($v['photo'] ?? null, $v['type']); $vehName = trim($v['brand'] . ' ' . $v['model']); ?>
+<button type="button" data-image-preview="<?= h($vehPhotoUrl) ?>" data-image-plate="<?= h($v['plate_no']) ?>" data-image-title="<?= h($vehName) ?>" data-image-sub="<?= h($v['type']) ?>" aria-label="View photo of <?= h($vehName . ' (' . $v['plate_no'] . ')') ?>" class="group relative mb-4 block aspect-[3/2] w-full cursor-zoom-in overflow-hidden rounded-xl bg-base-200 p-0 text-start ring-1 ring-base-content/10">
+    <img class="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105" src="<?= h($vehPhotoUrl) ?>" alt="<?= h($vehName . ' (' . $v['plate_no'] . ')') ?>">
     <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/10"></div>
     <span class="absolute top-2.5 right-2.5 shadow-sm"><?= vehicleStatusBadge($v['status']) ?></span>
-</div>
+    <span class="img-zoom-hint" aria-hidden="true"><i class="fas fa-magnifying-glass-plus"></i></span>
+</button>
 <dl>
     <?= dlRow('Plate number', plate($v['plate_no'])) ?>
     <?= dlRow('Vehicle type', h($v['type'])) ?>
