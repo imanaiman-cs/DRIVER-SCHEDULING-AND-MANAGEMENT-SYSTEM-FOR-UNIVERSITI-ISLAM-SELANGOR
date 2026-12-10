@@ -19,7 +19,7 @@ $repls = $tc->getReplacements($id);
 $pending = array_values(array_filter($repls, fn($x) => $x['status'] === 'Pending'));
 $actions = '<a class="btn btn-ghost" href="schedule.php?date=' . substr($t['start_datetime'], 0, 10) . '"><i class="fas fa-arrow-left"></i>Schedule</a>';
 if ($t['request_id']) { $actions .= '<a class="btn btn-outline" href="../staff/request.php?id=' . (int)$t['request_id'] . '">Request #' . (int)$t['request_id'] . '</a>'; }
-if ($t['task_source'] === Task::WELFARE) { $actions .= '<a class="btn btn-outline" href="welfare.php?week=' . h($t['week_start_date']) . '">Welfare week</a>'; }
+if ($isAA && $t['task_source'] === Task::WELFARE) { $actions .= '<a class="btn btn-outline" href="welfare.php?week=' . h($t['week_start_date']) . '">Welfare week</a>'; }
 if ($isAA && $t['task_source'] === Task::INTERNAL && in_array($t['status'], [Task::WAITING, Task::REJECTED], true)) { $actions .= '<a class="btn btn-primary" href="internal_tasks.php?assign=' . $id . '">Assign Driver</a>'; }
 if ($isAA && $ac->canReplace($t)) { $actions .= '<a class="btn btn-primary" href="replace_driver.php?task=' . $id . '"><i class="fas fa-user-pen"></i>Replace Driver</a>'; }
 adminPageStart('Task');
