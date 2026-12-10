@@ -416,7 +416,7 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
     };
 })();
 </script>
-<script src="<?php echo SITE_URL; ?>/assets/js/ui.js"></script>
+<script src="<?php echo SITE_URL; ?>/assets/js/ui.js?v=<?php echo @filemtime(__DIR__ . '/../assets/js/ui.js'); ?>"></script>
 <script>
 /* Keep the session alive while a page is open (PHP deletes idle session files after about 24 minutes) */
 setInterval(function () {

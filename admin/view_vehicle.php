@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'move'
 $bookings = $vc->upcomingBookings($id);
 $reports = $vc->latestReports($id);
 $actions = '<a class="btn btn-ghost" href="vehicles.php"><i class="fas fa-arrow-left"></i>Back</a>';
-if ($v['status'] !== Vehicle::INACTIVE) { $actions .= '<a class="btn btn-outline" href="edit_vehicle.php?id=' . $id . '"><i class="fas fa-pen"></i>Edit</a>'; }
+if ($v['status'] !== Vehicle::INACTIVE) { $actions .= '<a class="btn btn-outline" href="edit_vehicle.php?id=' . $id . '" data-form-modal="edit_vehicle.php?id=' . $id . '&modal=1&return=view"><i class="fas fa-pen"></i>Edit</a>'; }
 adminPageStart('Vehicle');
 pageHeader($v['plate_no'] . ' ' . $v['brand'] . ' ' . $v['model'], 'bus', $v['type'] . ' · ' . $v['status'], $actions);
 ?>
