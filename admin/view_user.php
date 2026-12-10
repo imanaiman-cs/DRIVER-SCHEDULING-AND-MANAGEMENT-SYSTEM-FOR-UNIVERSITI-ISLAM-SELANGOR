@@ -6,7 +6,7 @@
 $current_page = 'view_user.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireAdmin();
+requireRoles([User::AA]);
 
 $ac = new AccountController();
 $u = $ac->getProfile((int)($_GET['id'] ?? 0));
@@ -227,31 +227,29 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
         </div>
 
         <?php if ($isDriver):
-            $licList = array_filter(array_map('trim', explode(',', (string)$u['licence_classes'])));
-            $licExpired = !empty($u['licence_expiry']) && $u['licence_expiry'] < date('Y-m-d');
-            $licSoon = !$licExpired && !empty($u['licence_expiry']) && $u['licence_expiry'] <= date('Y-m-d', strtotime('+30 days'));
+            $licMap = Driver::licenceMap($u);
+            $today = date('Y-m-d');
+            $soonCutoff = date('Y-m-d', strtotime('+30 days'));
         ?>
             <div class="mt-5 border-t border-base-200 pt-5">
                 <h4 class="mb-3 text-xs font-semibold uppercase tracking-wide text-base-content/55">Driver credentials</h4>
                 <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-                    <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
+                    <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5 sm:col-span-2">
                         <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
-                            <i class="fas fa-id-badge text-primary/80" aria-hidden="true"></i>Licence class
+                            <i class="fas fa-id-badge text-primary/80" aria-hidden="true"></i>Licences &amp; expiry dates
                         </div>
-                        <div class="mt-1.5 flex flex-wrap gap-1.5">
-                            <?php foreach ($licList as $lc): ?>
+                        <div class="mt-2 space-y-1.5">
+                            <?php foreach ($licMap as $lc => $exp):
+                                $expPast = $exp < $today;
+                                $expSoon = !$expPast && $exp <= $soonCutoff;
+                            ?>
+                            <div class="flex flex-wrap items-center gap-2 text-sm">
                                 <span class="badge badge-primary badge-soft badge-sm font-mono font-bold"><?= h($lc) ?></span>
+                                <span class="font-semibold"><?= h(fmtD($exp)) ?></span>
+                                <?php if ($expPast): ?><span class="badge badge-error badge-xs">expired</span>
+                                <?php elseif ($expSoon): ?><span class="badge badge-warning badge-xs">expiring soon</span><?php endif; ?>
+                            </div>
                             <?php endforeach; ?>
-                        </div>
-                    </div>
-                    <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
-                            <i class="fas fa-calendar-xmark text-primary/80" aria-hidden="true"></i>Licence expiry date
-                        </div>
-                        <div class="mt-1 flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-                            <span><?= h(fmtD($u['licence_expiry'])) ?></span>
-                            <?php if ($licExpired): ?><span class="badge badge-error badge-xs">expired</span>
-                            <?php elseif ($licSoon): ?><span class="badge badge-warning badge-xs">expiring soon</span><?php endif; ?>
                         </div>
                     </div>
                     <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">

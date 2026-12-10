@@ -118,7 +118,6 @@ def main():
     rid = last()
     ok(status(rid) == 'Pending', 'request saved as Pending')
     ok(one(f"SELECT document_path IS NOT NULL FROM request WHERE request_id={rid}") == '1', 'supporting letter stored in request.document_path')
-    ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={rid} AND status='Active' AND vehicle_id IS NULL") == '1', 'one car unit reserved (vehicle chosen later)')
     ok(one(f"SELECT COUNT(*) FROM notification WHERE user_id=3 AND link LIKE '%id={rid}'") == '1', 'HoD of the department (hos002) notified (UC019)')
     ok(one(f"SELECT CONCAT(old_status IS NULL, new_status) FROM request_status_history WHERE request_id={rid}") == '1Pending', 'status history written')
     r = stf.s.get(f'{BASE}/ajax/get_document.php?id={rid}')
@@ -136,22 +135,19 @@ def main():
 
     adm = User('3304', 'admin123')
     html = adm.get(f'admin/assign_driver.php?id={rid}')
-    res = one(f"SELECT reservation_id FROM vehicle_reservation WHERE request_id={rid}")
-    veh = re.search(r'name="plan\[' + res + r'\]\[vehicle_id\]".*?<option value="(\d+)" selected', html, re.S).group(1)
+    veh = re.search(r'name="plan\[1\]\[vehicle_id\]".*?<option value="(\d+)" selected', html, re.S).group(1)
     opts = re.findall(r'<option value="(\d+)" data-tasks', html)
     ok(len(opts) >= 2, 'recommended drivers listed')
-    adm.post('admin/assign_driver.php', {'id': rid, 'task_hours': '1', f'plan[{res}][vehicle_id]': veh, f'plan[{res}][outbound]': opts[0], f'same[{res}]': '1'})
+    adm.post('admin/assign_driver.php', {'id': rid, 'task_hours': '1', 'plan[1][vehicle_id]': veh, 'plan[1][outbound]': opts[0], 'same[1]': '1'})
     ok(status(rid) == 'Driver Assigned', 'Driver Assigned')
-    ok(one(f"SELECT vehicle_id FROM vehicle_reservation WHERE reservation_id={res}") == veh, 'vehicle set on the reservation')
-    ok(one(f"SELECT COUNT(*) FROM task WHERE request_id={rid} AND task_source='Request'") == '2', 'outbound and return tasks created')
+    ok(one(f"SELECT COUNT(*) FROM task WHERE request_id={rid} AND vehicle_id={veh} AND task_source='Request'") == '2', 'vehicle saved on outbound and return tasks')
     hoa = User('1109', 'head001@uis')
     hoa.get('admin/approvals.php')
     hoa.post('admin/approvals.php', {'id': rid, 'action': 'assign_reject', 'reason': 'Driver on leave'})
     ok(status(rid) == 'Approved by HoD', 'HoA reject returns the task to the Assistant (UC026 A1)')
     ok(one(f"SELECT COUNT(*) FROM task WHERE request_id={rid} AND status='Rejected'") == '2', 'rejected tasks kept as Rejected')
-    ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={rid} AND status='Active'") == '1', 'reservation kept after a returned assignment')
     adm.get(f'admin/assign_driver.php?id={rid}')
-    adm.post('admin/assign_driver.php', {'id': rid, 'task_hours': '1', f'plan[{res}][vehicle_id]': veh, f'plan[{res}][outbound]': opts[1], f'plan[{res}][return]': opts[0]})
+    adm.post('admin/assign_driver.php', {'id': rid, 'task_hours': '1', 'plan[1][vehicle_id]': veh, 'plan[1][outbound]': opts[1], 'plan[1][return]': opts[0]})
     ok(status(rid) == 'Driver Assigned', 'assigned again')
     hoa.get('admin/approvals.php')
     hoa.post('admin/approvals.php', {'id': rid, 'action': 'assign_approve'})
@@ -167,7 +163,7 @@ def main():
 
     print('\nUC008 Replace Driver -> UC026')
     adm.get(f'admin/replace_driver.php?task={tid}')
-    newd = one(f"SELECT d.driver_id FROM driver d JOIN `user` u ON u.user_id=d.driver_id WHERE u.status='Active' AND d.driver_id NOT IN ({opts[0]},{opts[1]}) AND d.licence_expiry > CURDATE() ORDER BY d.driver_id LIMIT 1")
+    newd = one(f"SELECT d.driver_id FROM driver d JOIN `user` u ON u.user_id=d.driver_id JOIN driver_licence dl ON dl.driver_id=d.driver_id WHERE u.status='Active' AND d.driver_id NOT IN ({opts[0]},{opts[1]}) AND dl.licence_class='D' AND dl.licence_expiry > CURDATE() ORDER BY d.driver_id LIMIT 1")
     adm.post('admin/replace_driver.php', {'task': tid, 'driver_id': newd, 'reason': 'Medical leave'})
     rpl = one(f"SELECT replacement_id FROM driver_replacement WHERE task_id={tid}")
     ok(rpl is not None, 'replacement recorded')
@@ -205,7 +201,6 @@ def main():
     ok(status(r2) == 'Pending', 'cancel without a reason refused')
     stf.post('staff/request.php', {'id': r2, 'action': 'cancel', 'reason': 'Trip postponed'})
     ok(status(r2) == 'Cancelled', 'cancelled with a reason')
-    ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={r2} AND status='Active'") == '0', 'reservation released')
     stf.post('staff/request_vehicle.php', form(day(6), '09:00', day(6), '12:00', 'MPV', 'With Driver', 'Official', pax='5'), files={'document': pdf})
     r3 = last()
     hod.post('staff/request.php', {'id': r3, 'action': 'reject', 'reason': 'Use the faculty van'})
@@ -221,7 +216,6 @@ def main():
     sql(f"UPDATE request SET depart_datetime = DATE_ADD(NOW(), INTERVAL 40 HOUR), return_datetime = DATE_ADD(NOW(), INTERVAL 44 HOUR) WHERE request_id={r4}")
     subprocess.run(['php', ROOT + '/cron/run_jobs.php'], check=True, capture_output=True)
     ok(status(r4) == 'Lapsed', 'lapsed: not approved 2 days before the departure')
-    ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={r4} AND status='Active'") == '0', 'lapsed request releases the reservation')
 
     print('\nUC018 by the Administrative Assistant and the Head of Admin')
     adm.get(f'staff/request_vehicle.php?depart_date={day(12)}&depart_time=09:00&return_date={day(12)}&return_time=12:00&no_of_passengers=1')
@@ -256,38 +250,38 @@ def main():
     print('\nUC018 A1 Pay and Claim, A5 vendor buses, A2/A3 Personal Self Drive lorry')
     stf.post('staff/request_vehicle.php', form(day(7), '09:00', day(7), '12:00', 'Car', 'Pay and Claim', 'Official', purpose='Seminar', dest='Shah Alam', pax='1'), files={'document': pdf})
     r5 = last()
-    ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={r5}") == '0', 'Pay and Claim reserves no vehicle')
     hod.post('staff/request.php', {'id': r5, 'action': 'approve'})
     hoa.post('admin/approvals.php', {'id': r5, 'action': 'request_approve'})
     ok(status(r5) == 'Approved', 'Pay and Claim approved by the HoA (UC025 A2)')
     ok('APPROVAL OF VEHICLE USE' in stf.get(f'staff/approval_letter.php?id={r5}'), 'approval letter printable (UC017 A3)')
 
-    uis_buses = int(one("SELECT COUNT(*) FROM vehicle WHERE type='Bus' AND status='Active' AND is_vendor=0"))
+    uis_buses = int(one("SELECT COUNT(*) FROM vehicle WHERE type='Bus' AND status='Active'"))
     stf.post('staff/request_vehicle.php', form(day(8), '07:00', day(8), '18:00', 'Bus', 'With Driver', 'Official', purpose='Student trip', dest='Melaka', pax='200', qty='5'), files={'document': pdf})
     r6 = last()
-    ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={r6} AND is_vendor=1") == str(max(0, 5 - uis_buses)), 'missing buses reserved as vendor buses')
+    ok('Vendor Bus Needed' in stf.get(f'staff/request.php?id={r6}') or 5 <= uis_buses, 'missing buses shown as Vendor Bus Needed')
     hod.post('staff/request.php', {'id': r6, 'action': 'approve'})
     html = adm.get(f'admin/assign_driver.php?id={r6}')
     data = {'id': r6, 'task_hours': '2'}
     used = set(); vfiles = {}
-    for resid, vendor in sql(f"SELECT reservation_id, is_vendor FROM vehicle_reservation WHERE request_id={r6}"):
-        if vendor == '1':
-            data.update({f'plan[{resid}][vendor_name]': 'Syarikat Bas Maju', f'plan[{resid}][vendor_location]': 'Kajang', f'plan[{resid}][vendor_phone]': '03-8736 1122',
-                         f'plan[{resid}][plate_no]': 'VND ' + resid, f'plan[{resid}][driver_name]': 'Pemandu Vendor', f'plan[{resid}][driver_ic]': '800101-10-1234',
-                         f'plan[{resid}][driver_phone]': '012-3456789'})
+    for unit_no in range(1, 6):
+        u = str(unit_no)
+        if unit_no > uis_buses:
+            data.update({f'plan[{u}][vendor_name]': 'Syarikat Bas Maju', f'plan[{u}][vendor_location]': 'Kajang', f'plan[{u}][vendor_phone]': '03-8736 1122',
+                         f'plan[{u}][plate_no]': 'VND ' + u, f'plan[{u}][driver_name]': 'Pemandu Vendor', f'plan[{u}][driver_ic]': '800101-10-1234',
+                         f'plan[{u}][driver_phone]': '012-3456789'})
             for fld in ('grant_copy', 'permit_copy', 'licence_copy'):
-                vfiles[f'{fld}[{resid}]'] = ('copy.pdf', b'%PDF-1.4 vendor copy', 'application/pdf')
+                vfiles[f'{fld}[{u}]'] = ('copy.pdf', b'%PDF-1.4 vendor copy', 'application/pdf')
             continue
-        data[f'plan[{resid}][vehicle_id]'] = re.search(r'name="plan\[' + resid + r'\]\[vehicle_id\]".*?<option value="(\d+)" selected', html, re.S).group(1)
-        sel = re.search(r'name="plan\[' + resid + r'\]\[outbound\]".*?</select>', html, re.S).group(0)
+        data[f'plan[{u}][vehicle_id]'] = re.search(r'name="plan\[' + u + r'\]\[vehicle_id\]".*?<option value="(\d+)" selected', html, re.S).group(1)
+        sel = re.search(r'name="plan\[' + u + r'\]\[outbound\]".*?</select>', html, re.S).group(0)
         pick = [x for x in re.findall(r'<option value="(\d+)" data-tasks', sel) if x not in used][0]
         used.add(pick)
-        data[f'plan[{resid}][outbound]'] = pick
-        data[f'same[{resid}]'] = '1'
+        data[f'plan[{u}][outbound]'] = pick
+        data[f'same[{u}]'] = '1'
     adm.post('admin/assign_driver.php', data, files=vfiles or None)
     ok(status(r6) == 'Driver Assigned', 'bus request assigned with vendor buses')
-    ok(one(f"SELECT COUNT(DISTINCT vehicle_id) FROM vehicle_reservation WHERE request_id={r6} AND is_vendor=0") == str(min(5, uis_buses)), 'distinct UIS buses assigned')
-    ok(int(one(f"SELECT COUNT(*) FROM task WHERE request_id={r6} AND vendor_bus_id IS NOT NULL")) >= 2, 'vendor bus recorded (vendor_bus_id, three copies)')
+    ok(one(f"SELECT COUNT(DISTINCT vehicle_id) FROM task WHERE request_id={r6} AND vehicle_id IS NOT NULL") == str(min(5, uis_buses)), 'distinct UIS buses assigned')
+    ok(int(one(f"SELECT COUNT(*) FROM task WHERE request_id={r6} AND vendor_bus_id IS NOT NULL")) == 2 * max(0, 5 - uis_buses), 'vendor bus recorded (vendor_bus_id, three copies)')
     ok(int(one(f"SELECT COUNT(*) FROM vendor_bus WHERE grant_copy_path <> '' AND permit_copy_path <> '' AND licence_copy_path <> ''")) >= 1, 'vendor bus copies stored')
 
     d1 = User('drv001', 'driver001@uis')
@@ -352,10 +346,12 @@ def main():
 
     print('\nUC001 accounts, UC013 register, UC015 reset, UC016 profile')
     adm.post('admin/add_driver.php', {'staff_id': 'drv013', 'name': 'Test Driver', 'email': 'test.driver@uis.edu.my', 'phone_no': '012-1112222',
-                                      'licence_classes[]': ['D', 'GDL'], 'licence_expiry': day(400), 'join_date': '2020-01-01', 'driver_category': 'Carpool'})
+                                      'licence_classes[]': ['D', 'GDL'], 'licence_expiry[D]': day(400), 'licence_expiry[GDL]': day(200), 'join_date': '2020-01-01', 'driver_category': 'Carpool'})
     nid = one("SELECT user_id FROM `user` WHERE staff_id='drv013'")
     ok(nid is not None and one(f"SELECT role FROM `user` WHERE user_id={nid}") == 'Driver', 'driver account created (UC001A)')
     ok(one(f"SELECT COUNT(*) FROM driver_licence WHERE driver_id={nid}") == '2', 'licence classes stored in driver_licence')
+    ok(one(f"SELECT licence_expiry FROM driver_licence WHERE driver_id={nid} AND licence_class='D'") == day(400)
+       and one(f"SELECT licence_expiry FROM driver_licence WHERE driver_id={nid} AND licence_class='GDL'") == day(200), 'per-class licence expiries saved')
     adm.post('admin/users.php', {'action': 'confirm_role', 'user_id': '23'})
     ok(one("SELECT CONCAT(role, '/', pending_role IS NULL) FROM `user` WHERE user_id=23") == 'Head of Department/1', 'pending Head of Department role confirmed')
     adm.post('admin/users.php', {'action': 'deactivate', 'user_id': dvid})
@@ -409,6 +405,28 @@ def main():
         for ex in ['pdf', 'xlsx']:
             r = adm.s.get(f'{BASE}/admin/reports.php?type={t}&month={dt.date.today():%Y-%m}&export={ex}')
             ok(r.status_code == 200 and len(r.content) > 300 and ('pdf' in r.headers.get('Content-Type', '') or 'sheet' in r.headers.get('Content-Type', '')), f'report {t} exported as {ex}')
+
+    print('\nSRS actor access control (Head of Admin vs Administrative Assistant) & outstation')
+    rq_form = stf.get(f'staff/request_vehicle.php?depart_date={day(22)}&depart_time=09:00&return_date={day(22)}&return_time=12:00&no_of_passengers=2')
+    ok('name="is_outstation"' not in rq_form, 'manual outstation checkbox removed')
+    for aa_page in [
+        'admin/users.php', 'admin/add_driver.php', 'admin/edit_user.php?id=8', 'admin/view_user.php?id=8',
+        'admin/vehicles.php', 'admin/add_vehicle.php', 'admin/edit_vehicle.php?id=1', 'admin/view_vehicle.php?id=1',
+        'admin/assign_driver.php', f'admin/replace_driver.php?task={tid}', 'admin/pickup_locations.php',
+        'admin/schedule.php?view=replace', f'admin/internal_tasks.php?assign={it}',
+    ]:
+        r = hoa.s.get(f'{BASE}/{aa_page}', allow_redirects=False)
+        ok(r.status_code == 302, f'HoA blocked from AA-only page {aa_page}')
+    hoa.get('admin/internal_tasks.php')
+    r_it_assign = hoa.s.post(f'{BASE}/admin/internal_tasks.php', data={'csrf_token': hoa.token, 'action': 'assign', 'task_id': it, 'driver_id': dvid}, allow_redirects=False)
+    ok(r_it_assign.status_code == 302 and 'dashboard.php' in r_it_assign.headers.get('Location', ''), 'HoA blocked from POST UC005 assign internal task')
+    hoa.get(f'admin/welfare.php?week={nxt}')
+    r_wf_assign = hoa.s.post(f'{BASE}/admin/welfare.php', data={'csrf_token': hoa.token, 'action': 'assign', 'week': nxt}, allow_redirects=False)
+    ok(r_wf_assign.status_code == 302 and 'dashboard.php' in r_wf_assign.headers.get('Location', ''), 'HoA blocked from POST UC007 assign welfare duty')
+    for hoa_page in ['admin/dashboard.php', 'admin/approvals.php', 'admin/schedule_changes.php', 'admin/vehicle_requests.php', 'admin/schedule.php', 'admin/internal_tasks.php', 'admin/welfare.php', 'admin/reports.php']:
+        ok(hoa.get(hoa_page) is not None, f'HoA accesses permitted page {hoa_page}')
+    ok('Assign Driver' not in hoa.get('admin/internal_tasks.php'), 'HoA does not see Assign Driver button on Internal Task')
+    ok('Submit to the Head of Admin' not in hoa.get(f'admin/welfare.php?week={nxt}'), 'HoA does not see Assign submit button on Welfare Duty')
 
     print('\nNo SQL in the View Layer')
     view = [f for d in ['', 'staff', 'supervisor', 'driver', 'admin', 'ajax'] for f in __import__('glob').glob(f'{ROOT}/{d}/*.php')]

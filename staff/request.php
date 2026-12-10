@@ -59,7 +59,7 @@ $decide = function (string $text, string $approve, string $reject, string $rejec
 };
 $panel = '';
 if ($rc->isWaitingForHead($r, $uid)) {
-    $panel = $decide('This request is waiting for your approval as the head of the department. Check the details and the supporting letter.', 'approve', 'reject', 'The requester is told the reason. The vehicle reservation is released.');
+    $panel = $decide('This request is waiting for your approval as the head of the department. Check the details and the supporting letter.', 'approve', 'reject', 'The requester is told the reason and the held vehicle units are freed.');
 } elseif ($me['role'] === User::HOA && $rc->isWaitingForHoa($r)) {
     $panel = $decide('This ' . h($r['driver_option']) . ($r['purpose_type'] === Request::PERSONAL ? ' Personal' : '') . ' request is waiting for your approval. No UIS driver is needed.', 'approve', 'reject', 'The requester is told the reason.');
 } elseif ($me['role'] === User::HOA && $r['status'] === Request::DRIVER_ASSIGNED) {
@@ -69,8 +69,8 @@ if ($rc->isWaitingForHead($r, $uid)) {
                . ($t['driver_id'] ? ' <span class="text-xs text-base-content/60">(' . (new ApprovalController())->driverTaskCount((int)$t['driver_id'], $t['start_datetime']) . ' task(s) this month)</span>' : '') . '</li>';
     }
     $panel = $decide('The Administrative Assistant assigned the vehicles and drivers below. Check that the drivers are available (for example, not on leave).</p><ul class="my-2 ms-5 list-disc text-sm">' . $list . '</ul><p class="text-sm">',
-        'assign_approve', 'assign_reject', 'The task goes back to the Administrative Assistant to assign another driver. The request is not rejected and the vehicle reservation is kept.');
-} elseif ($isAdmin && $rc->isWaitingForAssignment($r)) {
+        'assign_approve', 'assign_reject', 'The task goes back to the Administrative Assistant to assign another driver. The request is not rejected.');
+} elseif ($me['role'] === User::AA && $rc->isWaitingForAssignment($r)) {
     $panel = '<p class="text-sm">This request is waiting for driver assignment.</p><a class="btn btn-primary mt-3" href="../admin/assign_driver.php?id=' . $id . '"><i class="fas fa-user-plus"></i>Assign Request Task</a>';
 }
 if ($panel !== '') { echo '<div class="alert alert-soft alert-info mb-5 block"><div class="font-semibold"><i class="fas fa-hand-point-right me-1"></i>Your action</div>' . $panel . '</div>'; }

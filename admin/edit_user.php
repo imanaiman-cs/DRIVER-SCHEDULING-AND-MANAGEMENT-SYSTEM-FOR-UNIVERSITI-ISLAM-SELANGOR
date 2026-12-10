@@ -8,7 +8,7 @@
 $current_page = 'edit_user.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireAdmin();
+requireRoles([User::AA]);
 
 $ac = new AccountController();
 $u = $ac->getProfile((int)($_GET['id'] ?? $_POST['user_id'] ?? 0));

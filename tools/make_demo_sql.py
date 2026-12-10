@@ -12,7 +12,7 @@ import datetime as dt, os, re, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = 'dsms_db'
-TABLES = ['request', 'vehicle_reservation', 'welfare_duty', 'task', 'task_report', 'schedule_change', 'driver_replacement',
+TABLES = ['vendor_bus', 'request', 'welfare_duty', 'task', 'task_report', 'schedule_change', 'driver_replacement',
           'request_status_history', 'notification']
 MARK = '-- ============================================================\n-- DEMO DATA'
 
