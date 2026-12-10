@@ -1,6 +1,6 @@
 <?php
 // ============================================================
-// ajax/get_document.php  -  View Layer: opens the supporting letter of a request (request.supporting_doc)
+// ajax/get_document.php  -  View Layer: opens the supporting letter of a request (request.document_path)
 // GET id=<request_id>[&download=1]
 // Only the people who can see the request (RequestController::isVisibleTo) can open it.
 // ============================================================
@@ -23,7 +23,7 @@ $req = $rc->getRequestDetails($id);
 if (!$req || !$rc->isVisibleTo($req, currentUser())) { documentError(403, 'Forbidden'); }
 
 $root = realpath(__DIR__ . '/../uploads/documents');
-$path = (string)($req['supporting_doc'] ?? '');
+$path = (string)($req['document_path'] ?? '');
 $real = ($root !== false && $path !== '' && strpos($path, "\0") === false) ? realpath(__DIR__ . '/../' . $path) : false;
 if ($real === false || !is_file($real) || !is_readable($real) || strpos($real, $root . DIRECTORY_SEPARATOR) !== 0
     || in_array(basename($real), ['.htaccess', '.gitkeep'], true)) {

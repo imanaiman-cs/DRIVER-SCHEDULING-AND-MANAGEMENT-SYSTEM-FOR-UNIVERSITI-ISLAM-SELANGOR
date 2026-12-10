@@ -256,10 +256,10 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
                     </div>
                     <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
                         <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
-                            <i class="fas fa-briefcase text-primary/80" aria-hidden="true"></i>Start date of service
+                            <i class="fas fa-briefcase text-primary/80" aria-hidden="true"></i>Join date
                         </div>
                         <div class="mt-1 text-sm font-semibold">
-                            <?= h(fmtD($u['start_date'])) ?>
+                            <?= h(fmtD($u['join_date'])) ?>
                             <span class="text-xs font-normal text-base-content/60">(<?= h(Driver::getYearsOfExperience($u)) ?> years)</span>
                         </div>
                     </div>

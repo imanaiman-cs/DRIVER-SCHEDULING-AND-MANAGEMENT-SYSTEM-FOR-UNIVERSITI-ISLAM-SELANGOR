@@ -185,7 +185,7 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
     }
     if ($r['hoa_name'] && $r['hoa_approved_date']) { $h .= dlRow('Head of Admin', h($r['hoa_name']) . ' <span class="text-xs text-base-content/60">approved ' . h(fmtDT($r['hoa_approved_date'])) . '</span>'); }
     $h .= dlRow('Submitted', h(fmtDT($r['date_submitted'])));
-    $h .= dlRow('Supporting letter', $r['supporting_doc'] ? '<a class="link link-primary" target="_blank" rel="noopener" href="' . h(SITE_URL . '/ajax/get_document.php?id=' . $id) . '"><i class="fas fa-paperclip me-1"></i>Open the letter</a>' : '<span class="text-base-content/60">None</span>');
+    $h .= dlRow('Supporting letter', $r['document_path'] ? '<a class="link link-primary" target="_blank" rel="noopener" href="' . h(SITE_URL . '/ajax/get_document.php?id=' . $id) . '"><i class="fas fa-paperclip me-1"></i>Open the letter</a>' : '<span class="text-base-content/60">None</span>');
     if ($r['reject_reason']) { $h .= dlRow('Reason for rejection', '<span class="text-error">' . h($r['reject_reason']) . '</span> <span class="text-xs text-base-content/60">' . h(fmtDT($r['rejected_date'])) . '</span>'); }
     if ($r['cancel_reason']) { $h .= dlRow('Reason for cancellation', h($r['cancel_reason']) . ' <span class="text-xs text-base-content/60">' . h(($r['cancelled_by_name'] ?? '') . ', ' . fmtDT($r['cancelled_date'])) . '</span>'); }
     $h .= '</dl></div></section>';
@@ -391,7 +391,11 @@ function driverFieldsHtml(array $v, array $errors): string
     }
     $h .= '</div>' . fieldError($errors, 'licence_classes') . '</fieldset>'
         . '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="licence_expiry">Licence expiry date</label><input type="date" class="input w-full' . errClass($errors, 'licence_expiry') . '" id="licence_expiry" name="licence_expiry" value="' . h($v['licence_expiry'] ?? '') . '" required>' . fieldError($errors, 'licence_expiry') . '</div>'
-        . '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="start_date">Start date of service</label><input type="date" class="input w-full' . errClass($errors, 'start_date') . '" id="start_date" name="start_date" max="' . date('Y-m-d') . '" value="' . h($v['start_date'] ?? '') . '" required>' . fieldError($errors, 'start_date') . '<div class="mt-1 text-xs text-base-content/60">Used for the experience in Recommend Driver.</div></div>';
+        . '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="join_date">Join date</label><input type="date" class="input w-full' . errClass($errors, 'join_date') . '" id="join_date" name="join_date" max="' . date('Y-m-d') . '" value="' . h($v['join_date'] ?? '') . '" required>' . fieldError($errors, 'join_date') . '<div class="mt-1 text-xs text-base-content/60">The date the driver joined UIS. Used for the experience in Recommend Driver.</div></div>';
+    $cat = (string)($v['driver_category'] ?? Driver::CARPOOL);
+    $h .= '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="driver_category">Driver category</label><select class="select w-full' . errClass($errors, 'driver_category', 'select') . '" id="driver_category" name="driver_category" required>';
+    foreach (Driver::CATEGORIES as $c) { $h .= '<option value="' . $c . '"' . ($cat === $c ? ' selected' : '') . '>' . $c . '</option>'; }
+    $h .= '</select>' . fieldError($errors, 'driver_category') . '<div class="mt-1 text-xs text-base-content/60">Management drivers serve top management only and are not recommended for normal tasks.</div></div>';
     return $h;
 }
 
