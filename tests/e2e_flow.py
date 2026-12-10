@@ -252,11 +252,14 @@ def main():
     hod.post('staff/request.php', {'id': r6, 'action': 'approve'})
     html = adm.get(f'admin/assign_driver.php?id={r6}')
     data = {'id': r6, 'task_hours': '2'}
-    used = set()
+    used = set(); vfiles = {}
     for resid, vendor in sql(f"SELECT reservation_id, is_vendor FROM vehicle_reservation WHERE request_id={r6}"):
         if vendor == '1':
-            data[f'plan[{resid}][vendor_name]'] = 'Syarikat Bas Maju'
-            data[f'plan[{resid}][vendor_plate_no]'] = 'VND ' + resid
+            data.update({f'plan[{resid}][vendor_name]': 'Syarikat Bas Maju', f'plan[{resid}][vendor_location]': 'Kajang', f'plan[{resid}][vendor_phone]': '03-8736 1122',
+                         f'plan[{resid}][plate_no]': 'VND ' + resid, f'plan[{resid}][driver_name]': 'Pemandu Vendor', f'plan[{resid}][driver_ic]': '800101-10-1234',
+                         f'plan[{resid}][driver_phone]': '012-3456789'})
+            for fld in ('grant_copy', 'permit_copy', 'licence_copy'):
+                vfiles[f'{fld}[{resid}]'] = ('copy.pdf', b'%PDF-1.4 vendor copy', 'application/pdf')
             continue
         data[f'plan[{resid}][vehicle_id]'] = re.search(r'name="plan\[' + resid + r'\]\[vehicle_id\]".*?<option value="(\d+)" selected', html, re.S).group(1)
         sel = re.search(r'name="plan\[' + resid + r'\]\[outbound\]".*?</select>', html, re.S).group(0)
@@ -264,10 +267,11 @@ def main():
         used.add(pick)
         data[f'plan[{resid}][outbound]'] = pick
         data[f'same[{resid}]'] = '1'
-    adm.post('admin/assign_driver.php', data)
+    adm.post('admin/assign_driver.php', data, files=vfiles or None)
     ok(status(r6) == 'Driver Assigned', 'bus request assigned with vendor buses')
     ok(one(f"SELECT COUNT(DISTINCT vehicle_id) FROM vehicle_reservation WHERE request_id={r6} AND is_vendor=0") == str(min(5, uis_buses)), 'distinct UIS buses assigned')
-    ok(int(one(f"SELECT COUNT(*) FROM task WHERE request_id={r6} AND vendor_plate_no IS NOT NULL")) >= 2, 'vendor details recorded')
+    ok(int(one(f"SELECT COUNT(*) FROM task WHERE request_id={r6} AND vendor_bus_id IS NOT NULL")) >= 2, 'vendor bus recorded (vendor_bus_id, three copies)')
+    ok(int(one(f"SELECT COUNT(*) FROM vendor_bus WHERE grant_copy_path <> '' AND permit_copy_path <> '' AND licence_copy_path <> ''")) >= 1, 'vendor bus copies stored')
 
     d1 = User('drv001', 'driver001@uis')
     q = f'staff/request_vehicle.php?depart_date={day(10)}&depart_time=08:00&return_date={day(10)}&return_time=17:00&no_of_passengers=1'

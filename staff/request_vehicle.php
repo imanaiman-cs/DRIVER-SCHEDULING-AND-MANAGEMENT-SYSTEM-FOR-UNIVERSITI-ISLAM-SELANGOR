@@ -265,7 +265,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
                 <?php foreach (Request::DOCUMENT_TYPES as $dt): ?><option <?= $docType === $dt ? 'selected' : '' ?>><?= h($dt) ?></option><?php endforeach; ?>
             </select>
             <?= fieldError($errors, 'document_type') ?>
-            <label class="mb-1 block text-sm font-medium" for="document">Supporting document</label>
+            <label class="mb-1 block text-sm font-medium" for="document">Supporting letter</label>
             <input type="file" class="file-input w-full<?= errClass($errors, 'document', 'file-input') ?>" id="document" name="document" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
             <?= fieldError($errors, 'document') ?>
             <div class="mt-1 text-xs text-base-content/60">Required for Official and Unofficial. Not needed for Personal. PDF, JPG or PNG, max 5 MB.</div>
