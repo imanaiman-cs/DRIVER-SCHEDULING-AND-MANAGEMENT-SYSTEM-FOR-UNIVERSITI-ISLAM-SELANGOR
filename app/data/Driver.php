@@ -109,6 +109,17 @@ class Driver
     }
 
     /**
+     * Did the driver just come back? True when a task of the driver ended, or an approved leave ended, within $hours before $start.
+     * Only a flag for the Administrative Assistant (UC009): the driver is not removed.
+     */
+    public static function recentlyReturned(int $driverID, string $start, int $hours): bool
+    {
+        $from = date('Y-m-d H:i:s', strtotime($start) - $hours * 3600);
+        return (bool)Database::value("SELECT 1 FROM task WHERE driver_id = ? AND status IN ('Driver Assigned', 'Approved', 'Completed') AND end_datetime > ? AND end_datetime <= ? LIMIT 1", [$driverID, $from, $start])
+            || (bool)Database::value("SELECT 1 FROM schedule_change WHERE driver_id = ? AND status = 'Approved' AND end_date >= DATE(?) AND end_date < DATE(?) LIMIT 1", [$driverID, $from, $start]);
+    }
+
+    /**
      * Counts of every driver for a month (Y-m): request, internal, welfare, weekend, tasks (total) and hours.
      * Tasks that are Driver Assigned, Approved or Completed are counted.
      */
