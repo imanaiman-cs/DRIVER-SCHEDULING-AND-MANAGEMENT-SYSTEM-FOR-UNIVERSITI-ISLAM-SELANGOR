@@ -102,7 +102,7 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
                 <!-- Overlapping Avatar -->
                 <div class="relative -mt-12 h-24 w-24 shrink-0 sm:-mt-14 sm:h-28 sm:w-28">
                     <?php if ($avatarUrl): ?>
-                        <img src="<?= h($avatarUrl) ?>" alt="<?= h($me['name']) ?>" class="h-full w-full rounded-2xl border-4 border-base-100 bg-base-200 object-cover object-top shadow-md">
+                        <img src="<?= h($avatarUrl) ?>" alt="<?= h($me['name']) ?>" class="h-full w-full rounded-2xl border-4 border-base-100 bg-base-200 object-cover object-center shadow-md">
                     <?php else: ?>
                         <div class="flex h-full w-full items-center justify-center rounded-2xl border-4 border-base-100 bg-primary text-3xl font-extrabold tracking-tight text-primary-content shadow-md">
                             <?= h($initials) ?>
@@ -281,7 +281,7 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
         <form method="post" action="profile.php" enctype="multipart/form-data" class="grid grid-cols-2 gap-4 p-5" novalidate>
             <input type="hidden" name="action" value="profile">
             <div class="col-span-2 flex flex-wrap items-center gap-4 rounded-xl border border-base-300 bg-base-200/40 p-3">
-                <img id="photoPreview" src="<?= $avatarUrl ? h($avatarUrl) : '' ?>" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover object-top ring-1 ring-base-300 <?= !$avatarUrl ? 'hidden' : '' ?>">
+                <img id="photoPreview" src="<?= $avatarUrl ? h($avatarUrl) : '' ?>" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover object-center ring-1 ring-base-300 <?= !$avatarUrl ? 'hidden' : '' ?>">
                 <div class="min-w-0 flex-1">
                     <label class="mb-1 block text-sm font-medium" for="photo">Profile picture <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
                     <input type="file" class="file-input file-input-sm w-full<?= errClass($errors, 'photo', 'file-input') ?>" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
