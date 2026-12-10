@@ -71,7 +71,7 @@ function emptyRow(int $cols, string $text = 'No record is found.'): string
 /** A label/value row in a details list. */
 function dlRow(string $label, string $valueHtml): string
 {
-    return '<div class="grid grid-cols-3 gap-3 border-b border-base-300/60 py-2.5 text-sm last:border-0"><dt class="text-base-content/65">' . h($label) . '</dt><dd class="col-span-2 break-words">' . $valueHtml . '</dd></div>';
+    return '<div class="grid grid-cols-3 gap-3 border-b border-base-200 py-2 text-sm last:border-0"><dt class="text-base-content/65">' . h($label) . '</dt><dd class="col-span-2 break-words">' . $valueHtml . '</dd></div>';
 }
 
 /** A card with a title. */
@@ -164,14 +164,8 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
 {
     $id = (int)$r['request_id'];
     $staffView = !in_array($me['role'], ['Administrative Assistant', 'Head of Admin'], true);
-    $h = '<div class="req-summary-strip">'
-       . '<div class="req-summary-tile"><div class="text-[11px] font-semibold tracking-wider text-base-content/60 uppercase">Status</div><div class="mt-1.5 flex flex-wrap items-center gap-1.5">' . requestStatusBadge($r['status']) . urgentBadge($r) . '</div></div>'
-       . '<div class="req-summary-tile"><div class="text-[11px] font-semibold tracking-wider text-base-content/60 uppercase">Vehicle</div><div class="mt-1 text-base font-bold">' . h($r['vehicle_type']) . ' &times; ' . (int)$r['quantity'] . '</div><div class="text-xs text-base-content/65">' . h($r['driver_option']) . '</div></div>'
-       . '<div class="req-summary-tile"><div class="text-[11px] font-semibold tracking-wider text-base-content/60 uppercase">Departure</div><div class="mt-1 text-sm font-bold tabular-nums">' . h(date('d M Y', strtotime($r['depart_datetime']))) . '</div><div class="text-xs text-base-content/65 tabular-nums">' . h(date('g:i a', strtotime($r['depart_datetime'])) . ' → ' . date('g:i a', strtotime($r['return_datetime']))) . '</div></div>'
-       . '<div class="req-summary-tile"><div class="text-[11px] font-semibold tracking-wider text-base-content/60 uppercase">Destination</div><div class="mt-1 truncate text-sm font-bold" title="' . h($r['destination']) . '">' . h($r['destination']) . '</div><div class="text-xs text-base-content/65">' . (int)$r['no_of_passengers'] . ' pax &middot; ' . h($r['purpose_type']) . '</div></div>'
-       . '</div>';
-    $h .= '<div class="grid grid-cols-12 items-start gap-5"><div class="col-span-12 flex flex-col gap-5 lg:col-span-7">';
-    $h .= '<section class="card border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-2 flex items-center gap-2 text-base font-bold"><i class="fas fa-file-lines text-primary" aria-hidden="true"></i>Request details</h2><dl>';
+    $h = '<div class="grid grid-cols-12 gap-5"><div class="col-span-12 flex flex-col gap-5 lg:col-span-7">';
+    $h .= '<section class="card border border-base-300 bg-base-100' . ($r['driver_option'] === 'Pay and Claim' ? ' flex-1' : '') . '"><div class="card-body"><h2 class="mb-1 text-base font-bold">Request details</h2><dl>';
     $h .= dlRow('Status', requestStatusBadge($r['status']) . urgentBadge($r) . (($w = $rc->waitingText($r)) ? '<div class="mt-1 text-xs text-base-content/65">' . h($w) . '</div>' : ''));
     $h .= dlRow('Requester', h($r['requester_name']) . ' <span class="text-base-content/60">(' . h($r['requester_staff_id']) . ')</span><div class="text-xs text-base-content/65">' . h($r['department_name']) . ' &middot; ' . h($r['requester_phone']) . '</div>');
     $h .= dlRow('Departure', h(fmtDT($r['depart_datetime'])));
@@ -302,7 +296,7 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
         }
         $h .= '</div></section>';
     }
-    $h .= '</div><div class="col-span-12 lg:col-span-5 lg:sticky lg:top-24"><section class="card border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-3 flex items-center gap-2 text-base font-bold"><i class="fas fa-clock-rotate-left text-primary" aria-hidden="true"></i>Status history</h2>' . historyHtml($r['history']) . '</div></section></div></div>';
+    $h .= '</div><div class="col-span-12 flex flex-col lg:col-span-5"><section class="card flex-1 border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-3 text-base font-bold">Status history</h2>' . historyHtml($r['history']) . '</div></section></div></div>';
     return $h;
 }
 

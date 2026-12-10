@@ -137,7 +137,7 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
             <span class="rail-label leading-tight"><span class="block text-[0.95rem] font-bold">DSMS</span><span class="block text-xs text-base-content/65">UIS Vehicle Section</span></span>
         </a>
 
-        <ul class="flex w-full grow flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-3 [scrollbar-width:thin]">
+        <ul class="flex w-full grow flex-col gap-0.5 overflow-y-auto px-3 [scrollbar-width:thin]">
             <?php $_first = true; foreach ($_menu as $_section => $_items): ?>
             <?php if (!$_first): ?><li class="rail-divider my-1.5 h-px w-6 bg-base-300" aria-hidden="true"></li><?php endif; $_first = false; ?>
             <li class="rail-label rail-section"><?php echo htmlspecialchars($_section); ?></li>
@@ -181,35 +181,14 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
 
     <nav class="min-w-0 flex-1" aria-label="Breadcrumb">
         <ol class="uis-crumbs">
-            <li class="shrink-0"><a href="<?php echo SITE_URL . '/' . $_role_home; ?>">Home</a></li>
+            <li><a href="<?php echo SITE_URL . '/' . $_role_home; ?>">Home</a></li>
             <?php if ($_page_section !== '' && $_page_section !== 'Main' && $_page_section !== ($page_title ?? '')): ?>
-            <li class="sep shrink-0" aria-hidden="true">/</li><li class="min-w-0 truncate"><?php echo htmlspecialchars($_page_section); ?></li>
+            <li class="sep" aria-hidden="true">/</li><li><?php echo htmlspecialchars($_page_section); ?></li>
             <?php endif; ?>
-            <li class="sep shrink-0" aria-hidden="true">/</li><li class="shrink-0 font-medium text-base-content" aria-current="page"><?php echo htmlspecialchars($page_title ?? ''); ?></li>
+            <li class="sep" aria-hidden="true">/</li><li class="truncate font-medium text-base-content" aria-current="page"><?php echo htmlspecialchars($page_title ?? ''); ?></li>
         </ol>
         <div class="hidden text-xs text-base-content/65 sm:block"><?php echo date('l, j F Y'); ?></div>
     </nav>
-
-    <?php
-    // Centered segmented glass icon dock (quick access to top role destinations)
-    $_dock = [];
-    foreach ($_menu as $_sec => $_items) {
-        foreach ($_items as $_it) {
-            $_dock[] = $_it;
-            if (count($_dock) >= 6) { break 2; }
-        }
-    }
-    if (count($_dock) > 1): ?>
-    <nav class="uis-glass-dock" aria-label="Quick navigation">
-        <?php foreach ($_dock as [$_dp, $_du, $_di, $_dl, $_db]): $_don = sidebarActive($_dp, $current_page) !== ''; ?>
-        <a href="<?php echo SITE_URL . '/' . $_du; ?>" class="uis-dock-item<?php echo $_don ? ' is-active' : ''; ?>" title="<?php echo htmlspecialchars($_dl); ?>"<?php echo $_don ? ' aria-current="page"' : ''; ?>>
-            <i class="fas fa-<?php echo $_di; ?>" aria-hidden="true"></i>
-            <?php if ($_don): ?><span class="text-xs"><?php echo htmlspecialchars($_dl); ?></span><?php endif; ?>
-            <?php if ($_db !== null && $_badge[$_db] > 0): ?><span class="uis-dock-dot" aria-hidden="true"></span><?php endif; ?>
-        </a>
-        <?php endforeach; ?>
-    </nav>
-    <?php endif; ?>
 
     <?php echo uisLangSwitch('hidden sm:flex'); ?>
     <?php echo uisThemeSwitch(); ?>
