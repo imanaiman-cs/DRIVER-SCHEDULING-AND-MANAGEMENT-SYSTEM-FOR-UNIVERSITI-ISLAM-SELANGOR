@@ -26,8 +26,8 @@ pageHeader(taskTypeLabel($t), 'route', fmtPeriod($t['start_datetime'], $t['end_d
 if ($pending) { echo '<div class="alert alert-soft alert-info mb-5"><i class="fas fa-hourglass-half"></i><span>Replacement by ' . h($pending[0]['new_driver_name']) . ' is waiting for the Head of Admin.</span></div>'; }
 ?>
 <div class="grid grid-cols-12 gap-5">
-<div class="col-span-12 lg:col-span-6">
-<?php cardStart('Task details', 'circle-info'); ?>
+<div class="col-span-12 flex flex-col lg:col-span-6">
+<?php cardStart('Task details', 'circle-info', '!mb-0 flex-1'); ?>
 <?php
 if ($t['vendor_name']) {
     $vehHtml = plate($t['vendor_plate_no']) . ' ' . h($t['vendor_name']) . ' (vendor)';
@@ -75,8 +75,8 @@ if ($t['vendor_name']) {
 </dl>
 <?php cardEnd(); ?>
 </div>
-<div class="col-span-12 lg:col-span-6">
-<?php cardStart('Task report', 'clipboard-check'); ?>
+<div class="col-span-12 flex flex-col gap-5 lg:col-span-6">
+<?php cardStart('Task report', 'clipboard-check', $repls ? '!mb-0' : '!mb-0 flex-1'); ?>
 <?php if (!$report): ?><p class="text-sm text-base-content/60">No report yet.</p><?php else: ?>
 <dl>
     <?= dlRow('Actual times', h(fmtPeriod($report['actual_depart'], $report['actual_return']))) ?>
@@ -88,7 +88,7 @@ if ($t['vendor_name']) {
 </dl>
 <?= reportHistoryHtml($tc->getReportHistory((int)$report['report_id'])) ?>
 <?php endif; cardEnd(); ?>
-<?php if ($repls): cardStart('Driver replacements', 'user-pen'); foreach ($repls as $rp): ?>
+<?php if ($repls): cardStart('Driver replacements', 'user-pen', '!mb-0 flex-1'); foreach ($repls as $rp): ?>
 <div class="border-b border-base-200 py-2 text-sm last:border-0"><?= h($rp['old_driver_name']) ?> &rarr; <strong><?= h($rp['new_driver_name']) ?></strong> <?= decisionBadge($rp['status']) ?>
 <div class="text-xs text-base-content/65"><?= h($rp['reason']) ?> &middot; <?= h(fmtDT($rp['date_time'])) ?><?= $rp['approved_by_name'] ? ' &middot; ' . h($rp['approved_by_name']) : '' ?></div></div>
 <?php endforeach; cardEnd(); endif; ?>
