@@ -344,6 +344,24 @@ function taskRowCells(array $t): string
  * <option>s for a driver picker: recommended drivers first, then the others ("outside the recommendation": the page asks
  * for a confirmation with the task count, UC003 A2). Drivers who fail the filters are not offered.
  */
+/** The two flags of UC009 (the driver stays in the list): on welfare duty, recently returned. */
+function driverFlagsHtml(array $c): string
+{
+    return (!empty($c['on_welfare']) ? ' <span class="badge badge-warning badge-xs">Welfare duty</span>' : '')
+         . (!empty($c['recently_returned']) ? ' <span class="badge badge-info badge-soft badge-xs" title="Finished a task or leave shortly before this trip">Recently returned</span>' : '');
+}
+
+/** The Management drivers (Select Management Driver) as an option group, for a top management request. */
+function managementOptionsHtml(array $rec): string
+{
+    if (empty($rec['ranked'])) { return ''; }
+    $h = '<optgroup label="Management drivers (top management)">';
+    foreach ($rec['ranked'] as $c) {
+        $h .= '<option value="' . (int)$c['driver_id'] . '" data-name="' . h($c['name']) . '" data-outside="0" data-management="1">' . h($c['name'] . ' - Management, ' . $c['years'] . ' yrs' . ($c['on_welfare'] ? ' (on welfare duty)' : '') . (!empty($c['recently_returned']) ? ' (recently returned)' : '') . ($c['recently_returned'] ? ' (recently returned)' : '')) . '</option>';
+    }
+    return $h . '</optgroup>';
+}
+
 function driverOptionsHtml(array $rec, int $selected = 0): string
 {
     $h = '<option value="">Select a driver</option>';
@@ -367,7 +385,7 @@ function recommendationTableHtml(array $rec): string
     $h = '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>#</th><th>Driver</th><th class="text-end">Tasks this month</th><th class="text-end">Weekend</th><th class="text-end">Experience</th><th class="text-end">Score</th></tr></thead><tbody>';
     foreach ($rec['ranked'] as $c) {
         $h .= '<tr class="' . ($c['recommended'] ? 'bg-success/5' : '') . '"><td>' . (int)$c['rank'] . '</td><td>' . h($c['name'])
-            . ($c['recommended'] ? ' <span class="badge badge-success badge-xs">Recommended</span>' : '') . ($c['on_welfare'] ? ' <span class="badge badge-warning badge-xs" title="On welfare duty on that date">Welfare duty</span>' : '')
+            . ($c['recommended'] ? ' <span class="badge badge-success badge-xs">Recommended</span>' : '') . driverFlagsHtml($c)
             . '<div class="text-xs text-base-content/60">' . (int)$c['request'] . ' request, ' . (int)$c['internal'] . ' internal, ' . (int)$c['welfare'] . ' welfare</div></td>'
             . '<td class="text-end">' . (int)$c['tasks'] . '</td><td class="text-end">' . (int)$c['weekend'] . '</td><td class="text-end">' . h($c['years']) . ' yrs</td>'
             . '<td class="text-end font-medium">' . number_format($c['score'] * 100, 0) . '%</td></tr>';
