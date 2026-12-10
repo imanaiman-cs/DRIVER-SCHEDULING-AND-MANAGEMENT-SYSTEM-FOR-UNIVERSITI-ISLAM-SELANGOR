@@ -239,7 +239,7 @@ class RequestController
         $docType = (string)($f['document_type'] ?? '');
         if (in_array($ptype, [Request::OFFICIAL, Request::UNOFFICIAL], true)) {
             if (!in_array($docType, Request::DOCUMENT_TYPES, true)) { $errors['document_type'] = 'Select the document type.'; }
-            if (!$hasFile) { $errors['document'] = 'The supporting document is required.'; }
+            if (!$hasFile) { $errors['document'] = 'The supporting letter is required.'; }
         }
         if ($ptype !== Request::PERSONAL && !$errors && !$this->approverForUser($user)) {
             $errors['general'] = 'Your department has no head in the system yet to approve the request. Please contact the Vehicle Section.';
