@@ -1,6 +1,6 @@
 -- ============================================================
 -- UIS Driver Scheduling and Management System (DSMS)
--- database.sql  -  dsms_db, the 18 tables of the SDD (Section 3, Table 3.1 and the data dictionary
+-- database.sql  -  dsms_db, the 18 tables of the SDD, plus recommendation_rule (the rule engine of UC009) (Section 3, Table 3.1 and the data dictionary
 -- in Section 3.2), plus demo data.
 --
 -- Import it with phpMyAdmin (Import) or:   mysql -uroot < database.sql
@@ -124,6 +124,19 @@ CREATE TABLE `vendor_bus` (
   PRIMARY KEY (`vendor_bus_id`),
   KEY `idx_vendor_bus_vendor` (`vendor_id`),
   CONSTRAINT `fk_vendor_bus_vendor` FOREIGN KEY (`vendor_id`) REFERENCES `vendor` (`vendor_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Rule engine of UC009 stage 1: each row is an IF-THEN rule, run in sort_order by RuleEngine
+CREATE TABLE `recommendation_rule` (
+  `rule_id` INT NOT NULL AUTO_INCREMENT,
+  `rule_code` VARCHAR(30) NOT NULL COMMENT 'which check the rule engine runs (RuleEngine::PREDICATES)',
+  `rule_name` VARCHAR(100) NOT NULL,
+  `if_condition` VARCHAR(255) NOT NULL COMMENT 'IF: when the rule removes the driver, in words',
+  `then_action` ENUM('Remove') NOT NULL DEFAULT 'Remove' COMMENT 'THEN: remove the driver from the recommendation',
+  `sort_order` TINYINT NOT NULL DEFAULT 1 COMMENT 'rules run in this order; the first failed rule is the reason',
+  `status` ENUM('Active','Inactive') NOT NULL DEFAULT 'Active',
+  PRIMARY KEY (`rule_id`),
+  UNIQUE KEY `uq_rule_code` (`rule_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table 3.7
@@ -437,6 +450,14 @@ INSERT INTO pickup_location (pickup_location_id, name, status) VALUES
 -- Vendors for the Vendor Bus option of UC003 (the buses themselves are added by the Administrative Assistant)
 INSERT INTO vendor (vendor_id, name, location, phone_no) VALUES
  (1,'Syarikat Bas Ekspres Maju Sdn Bhd','Kajang, Selangor','03-8736 1122'), (2,'Bas Kenangan Sdn Bhd','Bangi, Selangor','03-8925 7788');
+-- UC009 stage 1 rules (the rule engine reads them)
+INSERT INTO recommendation_rule (rule_code, rule_name, if_condition, then_action, sort_order, status) VALUES
+ ('ACTIVE',      'Active account',       'IF the driver account is not Active', 'Remove', 1, 'Active'),
+ ('LICENCE',     'Licence class',        'IF the driver does not hold the licence class the vehicle needs', 'Remove', 2, 'Active'),
+ ('LICENCE_VALID','Licence not expired', 'IF the driving licence expires before the trip ends', 'Remove', 3, 'Active'),
+ ('MANAGEMENT',  'Not a Management driver', 'IF the driver is in the Management category (picked only through Select Management Driver)', 'Remove', 4, 'Active'),
+ ('NO_LEAVE',    'No approved leave',    'IF the driver has an approved schedule change (leave) on the trip dates', 'Remove', 5, 'Active'),
+ ('NO_OVERLAP',  'No overlapping task',  'IF the driver already has a task that overlaps the trip (start1 < end2 AND start2 < end1)', 'Remove', 6, 'Active');
 -- drv012 (user 22) serves top management only (Management category)
 UPDATE driver SET driver_category = 'Management' WHERE driver_id = 22;
 
