@@ -92,11 +92,11 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
     <?= uisProfileBannerHtml() ?>
 
     <!-- Identity Row -->
-    <div class="px-5 pb-5 sm:px-6">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-5">
+    <div class="px-5 pb-6 sm:px-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
                 <!-- Overlapping Avatar -->
-                <div class="relative -mt-12 h-24 w-24 shrink-0 sm:-mt-14 sm:h-28 sm:w-28">
+                <div class="relative -mt-12 h-24 w-24 shrink-0 sm:h-28 sm:w-28">
                     <?php if ($avatarUrl): ?>
                         <img src="<?= h($avatarUrl) ?>" alt="<?= h($me['name']) ?>" class="h-full w-full rounded-2xl border-4 border-base-100 bg-base-200 object-cover object-center shadow-md">
                     <?php else: ?>
@@ -108,13 +108,13 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
                 </div>
 
                 <!-- Name, Role & Meta -->
-                <div class="min-w-0 sm:pb-1">
+                <div class="min-w-0 sm:pt-4">
                     <div class="flex flex-wrap items-center gap-2">
                         <h2 class="text-xl font-extrabold leading-tight tracking-tight sm:text-2xl"><?= h($me['name']) ?></h2>
                         <?= userStatusBadge($me['status']) ?>
                         <?php if ($me['pending_role']): ?><span class="badge badge-warning badge-sm">Head of Department pending</span><?php endif; ?>
                     </div>
-                    <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/70">
+                    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-base-content/70">
                         <span class="badge <?= $roleTone ?> badge-sm font-semibold"><?= h($me['role']) ?></span>
                         <span><i class="fas fa-building me-1 text-primary/80" aria-hidden="true"></i><?= h($me['department_name'] ?? '-') ?></span>
                         <span class="font-mono"><i class="fas fa-id-badge me-1 text-primary/80" aria-hidden="true"></i><?= h($me['staff_id']) ?></span>
@@ -124,7 +124,7 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
             </div>
 
             <!-- Single Clean Action Group -->
-            <div class="flex flex-wrap items-center gap-2 sm:pb-1">
+            <div class="flex flex-wrap items-center gap-2 sm:pt-4">
                 <a class="btn btn-primary btn-sm" href="profile.php?edit=1" data-open-modal="editProfileModal"><i class="fas fa-pen"></i>Edit Profile</a>
                 <a class="btn btn-outline btn-sm" href="profile.php?password=1#password" data-open-modal="changePasswordModal"><i class="fas fa-key"></i>Change Password</a>
             </div>
