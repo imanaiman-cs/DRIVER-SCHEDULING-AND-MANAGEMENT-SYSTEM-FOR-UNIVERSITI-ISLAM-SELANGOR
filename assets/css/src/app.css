@@ -1101,11 +1101,12 @@
     mix-blend-mode: multiply;
   }
 
-  /* Optional dark mode showroom stage: soft luminous studio podium so white-background fleet photos stay seamless */
+  /* Optional dark mode showroom stage: soft volumetric silver studio spotlight (no harsh white rectangle box) */
   [data-theme=uis] .studio-stage {
     background:
-      radial-gradient(ellipse 62% 52% at 50% 40%, rgb(255 255 255 / .09) 0%, transparent 70%),
-      linear-gradient(180deg, #131b19 0%, #192421 52%, #111816 100%);
+      radial-gradient(ellipse 42% 34% at 50% 49%, rgb(228 236 233 / .92) 0%, rgb(172 188 182 / .42) 44%, rgb(30 44 40 / .08) 70%, transparent 82%),
+      linear-gradient(125deg, transparent 20%, rgb(255 255 255 / .055) 47%, transparent 62%),
+      linear-gradient(180deg, #0d1412 0%, #16211e 54%, #0b110f 100%);
     border: 1px solid rgb(255 255 255 / .10);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .10), 0 24px 60px -28px rgb(0 0 0 / .85);
     color: #ebf3ef;
@@ -1113,10 +1114,16 @@
   [data-theme=uis] .studio-stage-eyebrow { color: #6ee7b7; }
   [data-theme=uis] .studio-stage-title { color: #ffffff; }
   [data-theme=uis] .studio-stage-photo {
-    border-radius: 18px;
-    padding: .5rem 1.25rem;
-    background: radial-gradient(ellipse 80% 72% at 50% 50%, #ffffff 0%, #eef2f0 74%, #dce4e0 100%);
-    box-shadow: 0 20px 44px -22px rgb(0 0 0 / .75);
+    background: transparent;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+  [data-theme=uis] .studio-stage-img {
+    mix-blend-mode: multiply;
+    filter: brightness(1.06) contrast(1.06);
+    -webkit-mask-image: radial-gradient(ellipse 48% 46% at 50% 50%, #000 62%, rgb(0 0 0 / .55) 80%, transparent 96%);
+    mask-image: radial-gradient(ellipse 48% 46% at 50% 50%, #000 62%, rgb(0 0 0 / .55) 80%, transparent 96%);
   }
   [data-theme=uis] .studio-arc-stroke { stroke: rgb(255 255 255 / .24); }
   [data-theme=uis] .studio-metric {
@@ -1136,8 +1143,9 @@
   [data-theme=uis] .studio-seg-off { background: rgb(255 255 255 / .14); }
   [data-theme=uis] .studio-ring-track { stroke: rgb(255 255 255 / .14); }
   [data-theme=uis] .studio-card-stage {
-    background: radial-gradient(ellipse 80% 72% at 50% 50%, #ffffff 0%, #edf2ef 78%, #dfe6e2 100%);
+    background: radial-gradient(ellipse 78% 70% at 50% 48%, #dce4e1 0%, #b9c7c1 68%, #90a29b 100%);
     border-color: rgb(255 255 255 / .12);
+    box-shadow: inset 0 0 26px rgb(8 14 12 / .32);
   }
 
   /* Request summary pill strip */
