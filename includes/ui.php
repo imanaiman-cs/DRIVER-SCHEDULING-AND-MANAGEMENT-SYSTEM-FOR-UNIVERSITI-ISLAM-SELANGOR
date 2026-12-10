@@ -174,7 +174,7 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
     $h .= dlRow('Purpose type', h($r['purpose_type']));
     $h .= dlRow('Purpose', nl2br(h($r['purpose'])));
     $h .= dlRow('Destination', '<strong>' . h($r['destination']) . '</strong><div class="text-sm">' . nl2br(h($r['address'])) . '</div>');
-    $h .= dlRow('Waiting location', h($r['waiting_location']));
+    $h .= dlRow('Pickup location', h($r['waiting_location']));
     $h .= dlRow('Passengers', (string)(int)$r['no_of_passengers']);
     if ($r['purpose_type'] === 'Personal') {
         $h .= dlRow('Round-trip distance', h(number_format((float)$r['distance_km'], 1)) . ' km');
@@ -185,6 +185,8 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
     }
     if ($r['hoa_name'] && $r['hoa_approved_date']) { $h .= dlRow('Head of Admin', h($r['hoa_name']) . ' <span class="text-xs text-base-content/60">approved ' . h(fmtDT($r['hoa_approved_date'])) . '</span>'); }
     $h .= dlRow('Submitted', h(fmtDT($r['date_submitted'])));
+    if (!empty($r['document_type'])) { $h .= dlRow('Document type', h($r['document_type'])); }
+    if (!empty($r['is_outstation'])) { $h .= dlRow('Outstation', 'Yes'); }
     $h .= dlRow('Supporting letter', $r['document_path'] ? '<a class="link link-primary" target="_blank" rel="noopener" href="' . h(SITE_URL . '/ajax/get_document.php?id=' . $id) . '"><i class="fas fa-paperclip me-1"></i>Open the letter</a>' : '<span class="text-base-content/60">None</span>');
     if ($r['reject_reason']) { $h .= dlRow('Reason for rejection', '<span class="text-error">' . h($r['reject_reason']) . '</span> <span class="text-xs text-base-content/60">' . h(fmtDT($r['rejected_date'])) . '</span>'); }
     if ($r['cancel_reason']) { $h .= dlRow('Reason for cancellation', h($r['cancel_reason']) . ' <span class="text-xs text-base-content/60">' . h(($r['cancelled_by_name'] ?? '') . ', ' . fmtDT($r['cancelled_date'])) . '</span>'); }

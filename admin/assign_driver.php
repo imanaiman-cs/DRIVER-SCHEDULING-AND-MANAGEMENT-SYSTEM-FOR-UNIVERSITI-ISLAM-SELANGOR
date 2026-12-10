@@ -207,7 +207,7 @@ if (!$isDrawer) {
     <?= dlRow('Departure', h(fmtDT($r['depart_datetime'])) . urgentBadge($r)) ?>
     <?= dlRow('Return', h(fmtDT($r['return_datetime']))) ?>
     <?= dlRow('Destination', h($r['destination']) . '<div class="text-xs">' . h($r['address']) . '</div>') ?>
-    <?= dlRow('Waiting location', h($r['waiting_location'])) ?>
+    <?= dlRow('Pickup location', h($r['waiting_location'])) ?>
     <?= dlRow('Passengers', (string)(int)$r['no_of_passengers']) ?>
     <?= dlRow('Purpose', h($r['purpose_type']) . ': ' . h($r['purpose'])) ?>
 </dl>

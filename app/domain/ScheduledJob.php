@@ -2,7 +2,8 @@
 // ============================================================
 // SDD_CLASS_211 - ScheduledJob (Domain Layer, SDD_PKG_200)
 // Runs every hour (cron/run_jobs.php; also lightly on page loads): approval reminders after one day (UC020),
-// lapsing requests not approved within two days, and re-sending e-mails that failed (UC019).
+// lapsing requests that are still not approved 2 days before the departure, completing requests after the return
+// date, and re-sending e-mails that failed (UC019).
 // ============================================================
 
 class ScheduledJob
@@ -51,14 +52,14 @@ class ScheduledJob
     }
 
     /**
-     * Marks requests pending more than two days as Lapsed and releases their vehicles (SDD 5.22.2.1). A request that is
-     * still not approved when its departure time comes lapses too.
+     * Marks requests that are still not approved 2 days before the departure as Lapsed and releases their vehicles
+     * (SDD 5.22.2.1). An Urgent request (made less than 2 days before the trip) lapses when its departure time comes.
      */
     public function lapseRequests(): int
     {
         $n = 0;
         $list = [];
-        foreach (Request::findPendingOlderThan($this->lapseHours) as $r) { $list[(int)$r['request_id']] = [$r, 'Not approved within two days']; }
+        foreach (Request::findNotApprovedBeforeDeparture($this->lapseHours) as $r) { $list[(int)$r['request_id']] = [$r, 'Not approved 2 days before the departure']; }
         foreach (Request::findUnapprovedDeparted() as $r) { $list[(int)$r['request_id']] ??= [$r, 'Not approved before the departure time']; }
         foreach ($list as $id => [$r, $why]) {
             Database::beginTransaction();
@@ -74,12 +75,11 @@ class ScheduledJob
         return $n;
     }
 
-    /** Approved requests without UIS drivers (Pay and Claim, Self Drive) are Completed once the return time has passed. */
+    /** Approved requests are Completed once the return date has passed (the drivers may still submit their task reports). */
     public function completeRequests(): int
     {
         $n = 0;
         foreach (Request::findApprovedReturned() as $r) {
-            if ($r['driver_option'] === Request::WITH_DRIVER) { continue; }   // completed by the drivers' task reports
             Request::updateStatus((int)$r['request_id'], Request::COMPLETED, null, 'The trip has ended');
             $n++;
         }

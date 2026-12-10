@@ -162,6 +162,16 @@ class Request
         return Database::query(self::SELECT . " WHERE r.status = 'Pending' AND r.purpose_type <> 'Personal' AND r.date_submitted <= DATE_SUB(NOW(), INTERVAL ? HOUR)", [$hours]);
     }
 
+    /**
+     * Requests that are still not approved (Pending, Approved by HoD, Driver Assigned) within $hours of the departure.
+     * An Urgent request (made less than two days before the trip) is left out: it lapses only when the departure time comes.
+     */
+    public static function findNotApprovedBeforeDeparture(int $hours): array
+    {
+        return Database::query(self::SELECT . " WHERE r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned') AND r.is_urgent = 0
+                                 AND r.depart_datetime <= DATE_ADD(NOW(), INTERVAL ? HOUR) AND r.depart_datetime > NOW()", [$hours]);
+    }
+
     /** Requests that are still not approved when their departure time comes. */
     public static function findUnapprovedDeparted(): array
     {

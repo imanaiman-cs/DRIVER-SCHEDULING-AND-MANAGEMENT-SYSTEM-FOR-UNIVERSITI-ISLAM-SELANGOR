@@ -5,9 +5,9 @@
 //
 //   1. approval emails that could not be sent are sent again (UC019)
 //   2. one reminder email to the Head of Department after one day (UC020)
-//   3. a request not approved by the Head of Department within two days, or not approved before the departure
-//      time, becomes "Lapsed" and its vehicle reservation is released
-//   4. an "Approved" request whose return time has passed becomes "Completed"
+//   3. a request still not approved 2 days before the departure (an Urgent request: when the departure time comes)
+//      becomes "Lapsed" and its vehicle reservation is released
+//   4. an "Approved" request whose return date has passed becomes "Completed"
 //
 // Run it at least ONCE AN HOUR from the command line:     php cron/run_jobs.php
 //
