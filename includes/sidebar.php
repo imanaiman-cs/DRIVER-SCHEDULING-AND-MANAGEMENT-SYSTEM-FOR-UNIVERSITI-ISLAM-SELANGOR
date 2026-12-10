@@ -190,6 +190,27 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
         <div class="hidden text-xs text-base-content/65 sm:block"><?php echo date('l, j F Y'); ?></div>
     </nav>
 
+    <?php
+    // Centered segmented glass icon dock (quick access to top role destinations)
+    $_dock = [];
+    foreach ($_menu as $_sec => $_items) {
+        foreach ($_items as $_it) {
+            $_dock[] = $_it;
+            if (count($_dock) >= 6) { break 2; }
+        }
+    }
+    if (count($_dock) > 1): ?>
+    <nav class="uis-glass-dock" aria-label="Quick navigation">
+        <?php foreach ($_dock as [$_dp, $_du, $_di, $_dl, $_db]): $_don = sidebarActive($_dp, $current_page) !== ''; ?>
+        <a href="<?php echo SITE_URL . '/' . $_du; ?>" class="uis-dock-item<?php echo $_don ? ' is-active' : ''; ?>" title="<?php echo htmlspecialchars($_dl); ?>"<?php echo $_don ? ' aria-current="page"' : ''; ?>>
+            <i class="fas fa-<?php echo $_di; ?>" aria-hidden="true"></i>
+            <?php if ($_don): ?><span class="text-xs"><?php echo htmlspecialchars($_dl); ?></span><?php endif; ?>
+            <?php if ($_db !== null && $_badge[$_db] > 0): ?><span class="uis-dock-dot" aria-hidden="true"></span><?php endif; ?>
+        </a>
+        <?php endforeach; ?>
+    </nav>
+    <?php endif; ?>
+
     <?php echo uisLangSwitch('hidden sm:flex'); ?>
     <?php echo uisThemeSwitch(); ?>
 

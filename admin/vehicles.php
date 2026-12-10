@@ -32,12 +32,13 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
 <?php else: ?>
 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 <?php foreach ($rows as $v): $id = (int)$v['vehicle_id']; ?>
-    <div class="group card overflow-hidden border border-base-300 bg-base-100 shadow-xs transition hover:border-primary/40 hover:shadow-sm">
+    <div class="group card overflow-hidden border border-base-300 bg-base-100 transition duration-200 hover:-translate-y-0.5 hover:border-primary/40">
         <div class="p-3 pb-0">
-            <a href="view_vehicle.php?id=<?= $id ?>" class="relative block aspect-[3/2] w-full overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">
+            <a href="view_vehicle.php?id=<?= $id ?>" class="relative block aspect-[16/10] w-full overflow-hidden rounded-xl bg-base-200 ring-1 ring-white/10">
                 <img src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>" class="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105">
-                <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/10"></div>
+                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"></div>
                 <span class="absolute top-2.5 right-2.5 shadow-sm"><?= vehicleStatusBadge($v['status']) ?></span>
+                <span class="absolute bottom-2.5 left-2.5"><?= plate($v['plate_no']) ?></span>
             </a>
         </div>
         <div class="card-body gap-3 p-4 pt-3.5">
@@ -49,21 +50,20 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
                         <?php if (!empty($v['fuel_type'])): ?> &middot; <?= h($v['fuel_type']) ?><?php endif; ?>
                     </div>
                 </div>
-                <a href="view_vehicle.php?id=<?= $id ?>" class="shrink-0"><?= plate($v['plate_no']) ?></a>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 rounded-lg bg-base-200/60 p-2.5 text-xs">
+            <div class="grid grid-cols-2 gap-2 rounded-xl border border-base-300/60 bg-base-200/45 p-2.5 text-xs">
                 <div>
-                    <div class="text-base-content/55">Mileage</div>
+                    <div class="text-[11px] text-base-content/55">Mileage</div>
                     <div class="mt-0.5 font-semibold tabular-nums"><?= number_format((int)$v['current_mileage']) ?> km</div>
                 </div>
                 <div>
-                    <div class="text-base-content/55">Fuel</div>
+                    <div class="text-[11px] text-base-content/55">Fuel</div>
                     <div class="mt-0.5 font-semibold"><?= h($v['fuel_level']) ?></div>
                 </div>
             </div>
 
-            <div class="mt-auto flex flex-wrap items-center justify-end gap-1.5 border-t border-base-200 pt-3">
+            <div class="mt-auto flex flex-wrap items-center justify-end gap-1.5 border-t border-base-300/60 pt-3">
                 <a class="btn btn-sm btn-outline" href="view_vehicle.php?id=<?= $id ?>">View</a>
                 <?php if ($v['status'] !== Vehicle::INACTIVE): ?>
                 <a class="btn btn-sm btn-outline" href="edit_vehicle.php?id=<?= $id ?>"><i class="fas fa-pen"></i>Edit</a>

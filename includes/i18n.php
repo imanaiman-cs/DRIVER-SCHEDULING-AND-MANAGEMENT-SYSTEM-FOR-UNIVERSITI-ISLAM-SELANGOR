@@ -182,7 +182,11 @@ function uisThemeHead(): void
     <script>
     (function () {
         var KEY = 'uis-theme', root = document.documentElement;
-        try { if (localStorage.getItem(KEY) === 'dark') { root.setAttribute('data-theme', 'uis'); } } catch (e) {}
+        try {
+            var saved = localStorage.getItem(KEY);
+            if (saved === 'light') { root.setAttribute('data-theme', 'uis-light'); }
+            else { root.setAttribute('data-theme', 'uis'); }
+        } catch (e) {}
         function sync() {
             var light = root.getAttribute('data-theme') === 'uis-light';
             var tr = typeof window.uisT === 'function' ? window.uisT : function (s) { return s; };
