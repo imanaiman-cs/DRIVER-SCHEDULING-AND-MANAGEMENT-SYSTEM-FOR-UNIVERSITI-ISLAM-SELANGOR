@@ -14,6 +14,13 @@ define('SKIP_REQUEST_JOBS', true);
 require dirname(__DIR__) . '/config/database.php';
 
 $GLOBALS['assertions'] = 0;
+function assert_throws(callable $fn, string $message = 'expected an exception'): void
+{
+    $GLOBALS['assertions']++;
+    try { $fn(); } catch (Throwable $e) { return; }
+    throw new RuntimeException($message . ' (nothing was thrown)');
+}
+
 function assert_true($condition, string $message = 'expected true'): void
 {
     $GLOBALS['assertions']++;

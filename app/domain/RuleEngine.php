@@ -1,61 +1,102 @@
 <?php
 // ============================================================
 // RuleEngine (Domain Layer)
-// Rule-based engine of UC009 stage 1. The rules are data in MySQL (table recommendation_rule: IF condition, THEN Remove).
-// The engine reads the Active rules in sort_order, turns each rule_code into its SQL condition and lets MySQL
-// return the drivers that no rule removes. Switching a rule to Inactive in the table changes the result, no code change.
-// rule_code is looked up in a fixed list below, so nothing from the table is ever put into SQL.
+// Data-driven rule engine of UC009 stage 1. The rules are rows of table filter_rule (fact, operator, value).
+//   - loads the active rules ordered by sequence_no
+//   - evaluates each one against the facts built by FactBuilder
+//   - the first rule whose condition is TRUE removes the driver; the removal is logged (rule and driver)
+//   - a fact or operator that is not in the allowed lists is rejected (InvalidArgumentException)
 // ============================================================
 
 class RuleEngine
 {
-    /**
-     * The SQL "driver passes" condition of each rule, with its values.
-     * $x: licence, start, end, management (bool), except_task (int[]), except_request.
-     * @return array{0:string,1:array}|null
-     */
-    private function condition(string $code, array $x): ?array
+    public const OPERATORS = ['=', '!=', '<', '<=', '>', '>=', 'IN', 'NOT IN'];
+
+    private FactBuilder $facts;
+    private array $log = [];
+
+    public function __construct(?FactBuilder $facts = null)
     {
-        $ex = $x['except_task'] ?: [0];
-        return match ($code) {
-            'ACTIVE' => ["u.status = 'Active'", []],
-            'LICENCE' => ['EXISTS (SELECT 1 FROM driver_licence l WHERE l.driver_id = dr.driver_id AND l.licence_class = ?)', [$x['licence']]],
-            'LICENCE_VALID' => ['dr.licence_expiry >= ?', [substr($x['end'], 0, 10)]],
-            'MANAGEMENT' => ['dr.driver_category = ?', [$x['management'] ? Driver::MANAGEMENT : Driver::CARPOOL]],
-            'NO_LEAVE' => ["NOT EXISTS (SELECT 1 FROM schedule_change sc WHERE sc.driver_id = dr.driver_id AND sc.status = 'Approved' AND sc.start_date <= ? AND sc.end_date >= ?)",
-                           [date('Y-m-d', strtotime($x['end']) - 1), substr($x['start'], 0, 10)]],
-            'NO_OVERLAP' => ["NOT EXISTS (SELECT 1 FROM task t WHERE t.driver_id = dr.driver_id AND t.task_source IN ('Request', 'Internal') AND t.status IN ('Driver Assigned', 'Approved', 'Completed')
-                                AND t.task_id NOT IN (" . Database::placeholders($ex) . ") AND NOT (t.request_id IS NOT NULL AND t.request_id = ?) AND t.start_datetime < ? AND t.end_datetime > ?)",
-                             array_merge($ex, [$x['except_request'], $x['end'], $x['start']])],
-            default => null,   // an unknown rule_code is ignored
+        $this->facts = $facts ?? new FactBuilder();
+    }
+
+    /** The active rules in execution order; a rule with an unknown fact or operator is rejected. */
+    public function loadRules(): array
+    {
+        $rules = FilterRule::findActive();
+        foreach ($rules as $r) { $this->validate($r); }
+        return $rules;
+    }
+
+    private function validate(array $rule): void
+    {
+        if (!in_array($rule['fact'], FactBuilder::FACTS, true)) { throw new InvalidArgumentException("Rule {$rule['rule_code']}: unknown fact '{$rule['fact']}'"); }
+        if (!in_array($rule['operator'], self::OPERATORS, true)) { throw new InvalidArgumentException("Rule {$rule['rule_code']}: unknown operator '{$rule['operator']}'"); }
+    }
+
+    /** '1,2' -> list, 'true' -> true, '3' -> 3, otherwise the text. */
+    private function parse(string $v): string|int|float|bool
+    {
+        $v = trim($v);
+        if (strcasecmp($v, 'true') === 0) { return true; }
+        if (strcasecmp($v, 'false') === 0) { return false; }
+        return is_numeric($v) ? $v + 0 : $v;
+    }
+
+    /** Is "$actual $operator $value" TRUE? */
+    public function compare(string|bool|int|float $actual, string $operator, string $value): bool
+    {
+        if (!in_array($operator, self::OPERATORS, true)) { throw new InvalidArgumentException("Unknown operator '$operator'"); }
+        if ($operator === 'IN' || $operator === 'NOT IN') {
+            $in = in_array($actual, array_map(fn($x) => $this->parse($x), explode(',', $value)), false);
+            return $operator === 'IN' ? $in : !$in;
+        }
+        $b = $this->parse($value);
+        if (is_bool($actual) || is_bool($b)) { $a = (bool)$actual; $b = (bool)$b; } else { $a = $actual; }
+        return match ($operator) {
+            '=' => $a == $b, '!=' => $a != $b, '<' => $a < $b, '<=' => $a <= $b, '>' => $a > $b, '>=' => $a >= $b,
         };
     }
 
-    private function context(string $licence, string $start, string $end, array $o): array
+    /**
+     * The first rule (by sequence_no) whose condition is TRUE for the driver, or null when the driver stays.
+     * $ctx: licence, start, end, except_task, except_request. $skipFacts: facts whose rules are not applied
+     * (Select Management Driver skips driver.driver_category, because it picks a Management driver on purpose).
+     */
+    public function firstRemovingRule(array $driver, array $ctx, array $skipFacts = []): ?array
     {
-        return ['licence' => $licence, 'start' => $start, 'end' => $end, 'management' => !empty($o['management']),
-                'except_task' => array_map('intval', (array)($o['except_task'] ?? [])), 'except_request' => (int)($o['except_request'] ?? 0)];
-    }
-
-    /** The drivers that pass every Active rule (one query). */
-    public function eligibleDrivers(string $licence, string $start, string $end, array $o = []): array
-    {
-        $x = $this->context($licence, $start, $end, $o);
-        $where = []; $params = [];
-        foreach (RecommendationRule::findActive() as $r) {
-            if ($c = $this->condition($r['rule_code'], $x)) { $where[] = $c[0]; $params = array_merge($params, $c[1]); }
-        }
-        return Driver::findWhere($where, $params);
-    }
-
-    /** The first Active rule (in order) that removes the driver, or null when the driver passes all of them. */
-    public function firstFailedRule(int $driverID, string $licence, string $start, string $end, array $o = []): ?array
-    {
-        $x = $this->context($licence, $start, $end, $o);
-        foreach (RecommendationRule::findActive() as $r) {
-            if (!($c = $this->condition($r['rule_code'], $x))) { continue; }
-            if (!Driver::findWhere([$c[0], 'dr.driver_id = ?'], array_merge($c[1], [$driverID]))) { return $r; }
+        foreach ($this->loadRules() as $r) {
+            if (in_array($r['fact'], $skipFacts, true)) { continue; }
+            if ($this->compare($this->facts->fact($r['fact'], $driver, $ctx), $r['operator'], $r['value'])) {
+                $this->record($driver, $r, $ctx);
+                return $r;
+            }
         }
         return null;
+    }
+
+    /** @return array{eligible: array, removed: array} drivers that stay, and driver_id => the rule that removed each. */
+    public function filter(array $drivers, array $ctx, array $skipFacts = []): array
+    {
+        $eligible = []; $removed = [];
+        foreach ($drivers as $d) {
+            $rule = $this->firstRemovingRule($d, $ctx, $skipFacts);
+            if ($rule) { $removed[(int)$d['driver_id']] = $rule; } else { $eligible[] = $d; }
+        }
+        return ['eligible' => $eligible, 'removed' => $removed];
+    }
+
+    /** What the engine removed since it was created: one entry per removal. */
+    public function getLog(): array { return $this->log; }
+
+    private function record(array $driver, array $rule, array $ctx): void
+    {
+        $entry = ['time' => date('Y-m-d H:i:s'), 'driver_id' => (int)$driver['driver_id'], 'rule_code' => $rule['rule_code'],
+                  'trip' => ($ctx['start'] ?? '') . ' - ' . ($ctx['end'] ?? '')];
+        $this->log[] = $entry;
+        $dir = dirname(__DIR__, 2) . '/logs';
+        if (!Database::$testMode && is_dir($dir)) {
+            @file_put_contents($dir . '/rule_engine.log', "[{$entry['time']}] driver {$entry['driver_id']} removed by {$entry['rule_code']} (trip {$entry['trip']})\n", FILE_APPEND | LOCK_EX);
+        }
     }
 }

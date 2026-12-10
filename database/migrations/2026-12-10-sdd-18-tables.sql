@@ -6,7 +6,7 @@
 -- request  : new pickup_location_id, pickup_location_other, document_type, is_outstation; supporting_doc renamed document_path
 --            (waiting_location is kept: it holds the pickup name as text so the existing pages, e-mails and driver messages still read it)
 -- task     : new vendor_bus_id (FK); vehicle_id and driver_id already allow NULL
--- new      : vendor, pickup_location, vendor_bus, recommendation_rule (the rule engine of UC009 stage 1)
+-- new      : vendor, pickup_location, vendor_bus, filter_rule (the rule engine of UC009 stage 1)
 
 DELIMITER //
 DROP PROCEDURE IF EXISTS dsms_add_column//
@@ -60,16 +60,20 @@ CREATE TABLE IF NOT EXISTS `vendor_bus` (
   CONSTRAINT `fk_vendor_bus_vendor` FOREIGN KEY (`vendor_id`) REFERENCES `vendor` (`vendor_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `recommendation_rule` (
+-- (an earlier draft table of the rule engine is replaced)
+DROP TABLE IF EXISTS `recommendation_rule`;
+CREATE TABLE IF NOT EXISTS `filter_rule` (
   `rule_id` INT NOT NULL AUTO_INCREMENT,
-  `rule_code` VARCHAR(30) NOT NULL COMMENT 'which check the rule engine runs (RuleEngine::PREDICATES)',
+  `rule_code` VARCHAR(30) NOT NULL COMMENT 'e.g. R01_ACTIVE',
   `rule_name` VARCHAR(100) NOT NULL,
-  `if_condition` VARCHAR(255) NOT NULL COMMENT 'IF: when the rule removes the driver, in words',
-  `then_action` ENUM('Remove') NOT NULL DEFAULT 'Remove' COMMENT 'THEN: remove the driver from the recommendation',
-  `sort_order` TINYINT NOT NULL DEFAULT 1 COMMENT 'rules run in this order; the first failed rule is the reason',
-  `status` ENUM('Active','Inactive') NOT NULL DEFAULT 'Active',
+  `fact` VARCHAR(50) NOT NULL COMMENT 'must be one of FactBuilder::FACTS',
+  `operator` VARCHAR(10) NOT NULL COMMENT 'one of =, !=, <, <=, >, >=, IN, NOT IN',
+  `value` VARCHAR(100) NOT NULL COMMENT 'compared value: text, number, list (a,b) or true/false',
+  `sequence_no` TINYINT NOT NULL COMMENT 'order of execution',
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `description` VARCHAR(255) DEFAULT NULL COMMENT 'when the condition is TRUE the driver is REMOVED',
   PRIMARY KEY (`rule_id`),
-  UNIQUE KEY `uq_rule_code` (`rule_code`)
+  UNIQUE KEY `uq_filter_rule_code` (`rule_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- driver
@@ -110,16 +114,14 @@ INSERT IGNORE INTO pickup_location (name, status) SELECT DISTINCT waiting_locati
 UPDATE request r JOIN pickup_location p ON p.name = r.waiting_location SET r.pickup_location_id = p.pickup_location_id WHERE r.pickup_location_id IS NULL;
 
 -- UC009 stage 1 rules (only when the table is empty)
--- UC009 stage 1 rules for the rule engine (only when the table is empty)
-INSERT INTO recommendation_rule (rule_code, rule_name, if_condition, then_action, sort_order, status)
+INSERT INTO filter_rule (rule_code, rule_name, fact, operator, value, sequence_no, is_active, description)
 SELECT * FROM (
-  SELECT 'ACTIVE' c, 'Active account' n, 'IF the driver account is not Active' i, 'Remove' t, 1 s, 'Active' st
-  UNION ALL SELECT 'LICENCE', 'Licence class', 'IF the driver does not hold the licence class the vehicle needs', 'Remove', 2, 'Active'
-  UNION ALL SELECT 'LICENCE_VALID', 'Licence not expired', 'IF the driving licence expires before the trip ends', 'Remove', 3, 'Active'
-  UNION ALL SELECT 'MANAGEMENT', 'Not a Management driver', 'IF the driver is in the Management category (picked only through Select Management Driver)', 'Remove', 4, 'Active'
-  UNION ALL SELECT 'NO_LEAVE', 'No approved leave', 'IF the driver has an approved schedule change (leave) on the trip dates', 'Remove', 5, 'Active'
-  UNION ALL SELECT 'NO_OVERLAP', 'No overlapping task', 'IF the driver already has a task that overlaps the trip (start1 < end2 AND start2 < end1)', 'Remove', 6, 'Active'
-) x WHERE NOT EXISTS (SELECT 1 FROM recommendation_rule);
+  SELECT 'R01_ACTIVE' c, 'Active account' n, 'driver.status' f, '!=' o, 'Active' v, 1 s, 1 a, 'Remove the driver whose account is not Active' d
+  UNION ALL SELECT 'R02_LICENCE', 'Required licence', 'has_required_licence', '=', 'false', 2, 1, 'Remove the driver who does not hold the licence class the vehicle needs'
+  UNION ALL SELECT 'R03_MANAGEMENT', 'Not a Management driver', 'driver.driver_category', '=', 'Management', 3, 1, 'Remove Management drivers (chosen only through Select Management Driver)'
+  UNION ALL SELECT 'R04_LEAVE', 'No approved leave', 'on_approved_leave', '=', 'true', 4, 1, 'Remove the driver with an approved schedule change (leave) on the trip date'
+  UNION ALL SELECT 'R05_OVERLAP', 'No overlapping task', 'has_overlap', '=', 'true', 5, 1, 'Remove the driver with a task where start1 < end2 AND start2 < end1'
+) x WHERE NOT EXISTS (SELECT 1 FROM filter_rule);
 
 DROP PROCEDURE IF EXISTS dsms_add_column;
 DROP PROCEDURE IF EXISTS dsms_rename_column;
