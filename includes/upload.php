@@ -148,7 +148,7 @@ function normalizeAvatarImage(string $path, string $mime, int $maxSize = 512): b
 
     $side = min($w, $h);
     $srcX = $w > $h ? (int)round(($w - $h) / 2) : 0;
-    $srcY = $h > $w ? (int)round(($h - $w) * 0.18) : 0;
+    $srcY = $h > $w ? (int)round(($h - $w) * 0.4) : 0;
     $outSize = min($maxSize, $side);
 
     $dst = imagecreatetruecolor($outSize, $outSize);
