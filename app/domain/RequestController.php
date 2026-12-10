@@ -186,9 +186,21 @@ class RequestController
         $ptype = (string)($f['purpose_type'] ?? '');
         if ($type && !in_array($ptype, $this->purposeTypesFor($type), true)) { $errors['purpose_type'] = 'Select the purpose type.'; }
         $vals = [];
-        foreach (['purpose' => 255, 'destination' => 255, 'address' => 255, 'waiting_location' => 150] as $k => $max) {
+        foreach (['purpose' => 255, 'destination' => 255, 'address' => 255] as $k => $max) {
             $vals[$k] = mb_substr(trim((string)($f[$k] ?? '')), 0, $max);
-            if ($vals[$k] === '') { $errors[$k] = $k === 'waiting_location' && ($f['waiting_choice'] ?? '') === 'Others' ? 'Please type the waiting location.' : 'This field is required.'; }
+            if ($vals[$k] === '') { $errors[$k] = 'This field is required.'; }
+        }
+        // Pickup location: one of the Active locations (UC034), or Other with the place typed by the user
+        $pick = (string)($f['pickup_location_id'] ?? '');
+        $vals += ['pickup_location_id' => null, 'pickup_location_other' => null, 'waiting_location' => ''];
+        if ($pick === 'other') {
+            $other = mb_substr(trim((string)($f['pickup_location_other'] ?? '')), 0, 150);
+            if ($other === '') { $errors['pickup_location_other'] = 'Please type the pickup location.'; }
+            $vals['pickup_location_other'] = $other; $vals['waiting_location'] = $other;
+        } else {
+            $loc = ctype_digit($pick) ? PickupLocation::findByID((int)$pick) : null;
+            if (!$loc || $loc['status'] !== PickupLocation::ACTIVE) { $errors['pickup_location_id'] = 'Select the pickup location.'; }
+            else { $vals['pickup_location_id'] = (int)$loc['pickup_location_id']; $vals['waiting_location'] = $loc['name']; }
         }
         $offName = mb_substr(trim((string)($f['officer_name'] ?? '')), 0, 120);
         $offPhone = mb_substr(trim((string)($f['officer_phone'] ?? '')), 0, 30);
@@ -224,7 +236,11 @@ class RequestController
             $charge = Request::calculateCharge($distance, $this->chargePerKm);
         }
         $hasFile = $file && (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
-        if (in_array($ptype, [Request::OFFICIAL, Request::UNOFFICIAL], true) && !$hasFile) { $errors['document'] = 'The supporting letter is required.'; }
+        $docType = (string)($f['document_type'] ?? '');
+        if (in_array($ptype, [Request::OFFICIAL, Request::UNOFFICIAL], true)) {
+            if (!in_array($docType, Request::DOCUMENT_TYPES, true)) { $errors['document_type'] = 'Select the document type.'; }
+            if (!$hasFile) { $errors['document'] = 'The supporting document is required.'; }
+        }
         if ($ptype !== Request::PERSONAL && !$errors && !$this->approverForUser($user)) {
             $errors['general'] = 'Your department has no head in the system yet to approve the request. Please contact the Vehicle Section.';
         }
@@ -241,7 +257,7 @@ class RequestController
         try {
             $id = Request::create(['requester_id' => (int)$user['user_id'], 'department_id' => (int)$user['department_id'], 'vehicle_type' => $type, 'quantity' => $qty,
                 'driver_option' => $option, 'purpose_type' => $ptype, 'depart_datetime' => $depart, 'return_datetime' => $return, 'no_of_passengers' => $passengers,
-                'document_path' => $doc['path'] ?? null, 'distance_km' => $distance, 'charge' => $charge, 'is_urgent' => $this->isUrgent($depart) ? 1 : 0] + $vals);
+                'document_type' => $doc ? $docType : null, 'document_path' => $doc['path'] ?? null, 'distance_km' => $distance, 'charge' => $charge, 'is_urgent' => $this->isUrgent($depart) ? 1 : 0, 'is_outstation' => !empty($f['is_outstation']) ? 1 : 0] + $vals);
             if ($option !== Request::PAY_AND_CLAIM) {
                 $n = VehicleReservation::reserve($id, $type, $qty, $depart, $resEnd);
                 if ($n < $qty) {
