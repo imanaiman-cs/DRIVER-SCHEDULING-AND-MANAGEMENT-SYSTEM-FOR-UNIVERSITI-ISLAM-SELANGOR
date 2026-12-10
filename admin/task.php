@@ -43,14 +43,13 @@ if ($t['vendor_name']) {
 } elseif (!empty($t['vehicle_id'])) {
     $vehLabel = trim(($t['brand'] ?? '') . ' ' . ($t['model'] ?? ''));
     $vehPhoto = vehiclePhotoUrl($t['vehicle_photo'] ?? null, $t['vehicle_type'] ?? 'Car');
-    $vehHref = $isAA ? 'view_vehicle.php?id=' . (int)$t['vehicle_id'] : $vehPhoto;
-    $vehTarget = $isAA ? '' : ' target="_blank" rel="noopener"';
     $plateHtml = $isAA ? '<a href="view_vehicle.php?id=' . (int)$t['vehicle_id'] . '" class="hover:text-primary">' . plate($t['plate_no']) . '</a>' : plate($t['plate_no']);
     $vehHtml = '<div class="flex flex-wrap items-center gap-3">'
-             . '<a href="' . h($vehHref) . '"' . $vehTarget . ' class="group relative block h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">'
+             . '<button type="button" data-image-preview="' . h($vehPhoto) . '" data-image-plate="' . h($t['plate_no'] ?? '') . '" data-image-title="' . h($vehLabel) . '" data-image-sub="' . h($t['vehicle_type'] ?? '') . '" aria-label="View photo of ' . h($vehLabel . ' (' . ($t['plate_no'] ?? '') . ')') . '" class="group relative block h-16 w-24 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-base-200 p-0 text-start ring-1 ring-base-content/10">'
              . '<img src="' . h($vehPhoto) . '" alt="' . h($vehLabel . ' (' . ($t['plate_no'] ?? '') . ')') . '" class="h-full w-full object-cover object-center transition duration-200 group-hover:scale-105">'
              . '<div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/10"></div>'
-             . '</a>'
+             . '<span class="img-zoom-hint" aria-hidden="true"><i class="fas fa-magnifying-glass-plus"></i></span>'
+             . '</button>'
              . '<div class="min-w-0">' . $plateHtml
              . '<div class="mt-1 text-sm font-medium">' . h($vehLabel) . '</div>'
              . (!empty($t['vehicle_type']) ? '<div class="text-xs text-base-content/60">' . h($t['vehicle_type']) . '</div>' : '')

@@ -602,3 +602,100 @@
     window.UIS.openFormModal = open;
     window.UIS.closeFormModal = close;
 })();
+
+
+/* ============================================================
+   Shared Image Lightbox Popup ([data-image-preview="url"]):
+   Clicking a vehicle thumbnail opens a full-size preview inside the
+   sleek centered .ad-drawer modal instead of leaving the page.
+   Optional attributes: data-image-plate, data-image-title, data-image-sub
+   ============================================================ */
+(function () {
+    'use strict';
+    var bd = null, dr = null;
+
+    function tr(s) {
+        return (typeof window.uisT === 'function' && typeof s === 'string' && s) ? window.uisT(s) : s;
+    }
+
+    function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, function (c) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+    }
+
+    function ensureShell() {
+        if (bd && dr) { return; }
+        bd = document.createElement('div');
+        bd.className = 'ad-backdrop';
+        bd.id = 'uisImgBackdrop';
+        bd.setAttribute('aria-hidden', 'true');
+        dr = document.createElement('aside');
+        dr.className = 'ad-drawer ad-drawer-img';
+        dr.id = 'uisImgModal';
+        dr.setAttribute('role', 'dialog');
+        dr.setAttribute('aria-modal', 'true');
+        dr.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(bd);
+        document.body.appendChild(dr);
+        bd.addEventListener('click', close);
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && dr && dr.classList.contains('is-open')) { close(); }
+        });
+    }
+
+    function close() {
+        if (!bd || !dr) { return; }
+        bd.classList.remove('is-open');
+        dr.classList.remove('is-open');
+        bd.setAttribute('aria-hidden', 'true');
+        dr.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+
+    function open(opts) {
+        if (!opts || !opts.src) { return; }
+        ensureShell();
+        var plateHtml = opts.plate ? '<span class="plate">' + esc(opts.plate) + '</span>' : '';
+        var titleText = opts.title || tr('Vehicle photo');
+        var subHtml = opts.sub ? '<span class="text-xs text-base-content/60">&middot; ' + esc(opts.sub) + '</span>' : '';
+        dr.setAttribute('aria-label', titleText);
+        dr.innerHTML = '<div class="flex items-center justify-between gap-3 border-b border-base-300 bg-base-200/70 px-5 py-3.5 shrink-0">'
+            + '<div class="flex min-w-0 flex-wrap items-center gap-2">'
+            + plateHtml
+            + '<h2 class="truncate text-base font-bold">' + esc(titleText) + '</h2>'
+            + subHtml
+            + '</div>'
+            + '<button type="button" class="btn btn-ghost btn-sm btn-circle" data-img-close aria-label="' + esc(tr('Close')) + '"><i class="fas fa-xmark" aria-hidden="true"></i></button>'
+            + '</div>'
+            + '<div class="flex items-center justify-center bg-base-200/60 p-4 sm:p-5">'
+            + '<img src="' + esc(opts.src) + '" alt="' + esc(titleText) + '" class="max-h-[72vh] w-auto max-w-full rounded-xl object-contain shadow-sm">'
+            + '</div>';
+        dr.querySelectorAll('[data-img-close]').forEach(function (el) {
+            el.addEventListener('click', close);
+        });
+        bd.classList.add('is-open');
+        dr.classList.add('is-open');
+        bd.setAttribute('aria-hidden', 'false');
+        dr.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        var closeBtn = dr.querySelector('[data-img-close]');
+        if (closeBtn) { setTimeout(function () { try { closeBtn.focus(); } catch (e) {} }, 40); }
+    }
+
+    document.addEventListener('click', function (e) {
+        var trigger = e.target.closest ? e.target.closest('[data-image-preview]') : null;
+        if (!trigger || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) { return; }
+        e.preventDefault();
+        open({
+            src: trigger.getAttribute('data-image-preview'),
+            plate: trigger.getAttribute('data-image-plate') || '',
+            title: trigger.getAttribute('data-image-title') || '',
+            sub: trigger.getAttribute('data-image-sub') || ''
+        });
+    });
+
+    window.UIS = window.UIS || {};
+    window.UIS.openImagePreview = open;
+    window.UIS.closeImagePreview = close;
+})();

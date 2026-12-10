@@ -223,19 +223,22 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
                 $info = $entry['info'];
                 $photoUrl = vehiclePhotoUrl($info['vehicle_photo'] ?? null, $info['vehicle_type'] ?? $r['vehicle_type']);
                 $vehTitle = trim(($info['brand'] ?? '') . ' ' . ($info['model'] ?? ''));
+                $vehType = (string)($info['vehicle_type'] ?? $r['vehicle_type']);
                 $canViewVehicle = !$staffView && (currentUser()['role'] ?? '') === User::AA;
-                $href = $canViewVehicle ? SITE_URL . '/admin/view_vehicle.php?id=' . (int)$vid : $photoUrl;
-                $targetAttr = $canViewVehicle ? '' : ' target="_blank" rel="noopener"';
+                $plateEl = $canViewVehicle
+                    ? '<a href="' . h(SITE_URL . '/admin/view_vehicle.php?id=' . (int)$vid) . '" class="hover:opacity-80" title="View vehicle details">' . plate($info['plate_no']) . '</a>'
+                    : plate($info['plate_no']);
                 $h .= '<div class="flex flex-col gap-3 rounded-xl border border-base-300/80 bg-base-200/35 p-3 sm:flex-row sm:items-center">'
-                    . '<a href="' . h($href) . '"' . $targetAttr . ' class="group relative block h-20 w-30 shrink-0 overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">'
+                    . '<button type="button" data-image-preview="' . h($photoUrl) . '" data-image-plate="' . h($info['plate_no']) . '" data-image-title="' . h($vehTitle) . '" data-image-sub="' . h($vehType) . '" aria-label="View photo of ' . h($vehTitle . ' (' . $info['plate_no'] . ')') . '" class="group relative block h-20 w-30 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-base-200 p-0 text-start ring-1 ring-base-content/10">'
                     . '<img src="' . h($photoUrl) . '" alt="' . h($vehTitle . ' (' . $info['plate_no'] . ')') . '" class="h-full w-full object-cover object-center transition duration-200 group-hover:scale-105">'
                     . '<div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/10"></div>'
-                    . '</a>'
+                    . '<span class="img-zoom-hint" aria-hidden="true"><i class="fas fa-magnifying-glass-plus"></i></span>'
+                    . '</button>'
                     . '<div class="min-w-0 flex-1 space-y-2">'
                     . '<div class="flex flex-wrap items-center gap-2">'
-                    . plate($info['plate_no'])
+                    . $plateEl
                     . '<span class="text-sm font-semibold">' . h($vehTitle) . '</span>'
-                    . '<span class="text-xs text-base-content/60">&middot; ' . h($info['vehicle_type'] ?? $r['vehicle_type']) . '</span>'
+                    . '<span class="text-xs text-base-content/60">&middot; ' . h($vehType) . '</span>'
                     . $released . '</div>';
                 if ($r['driver_option'] === 'Self Drive') {
                     $h .= '<div class="text-xs text-base-content/65">Self Drive</div>';
