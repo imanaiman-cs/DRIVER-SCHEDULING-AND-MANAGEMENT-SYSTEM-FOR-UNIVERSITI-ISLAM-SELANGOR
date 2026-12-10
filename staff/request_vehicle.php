@@ -251,13 +251,6 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             <label class="mb-1 block text-sm font-medium" for="officer_phone">Officer phone</label>
             <input class="input w-full" id="officer_phone" name="officer_phone" maxlength="30" value="<?= $v('officer_phone', $me['phone_no'] ?? '') ?>">
         </div>
-        <div class="col-span-12 md:col-span-6">
-            <label class="flex cursor-pointer items-center gap-2 text-sm font-medium" for="is_outstation">
-                <input type="checkbox" class="checkbox checkbox-sm" id="is_outstation" name="is_outstation" value="1" <?= !empty($_POST['is_outstation']) || ($depart && $return && substr($return, 0, 10) > substr($depart, 0, 10)) ? 'checked' : '' ?>>
-                Outstation trip
-            </label>
-            <div class="mt-1 text-xs text-base-content/60">Tick for a trip outside the local area. It is ticked for you when the return date is later than the departure date.</div>
-        </div>
         <div class="col-span-12 md:col-span-6" id="docBox">
             <label class="mb-1 block text-sm font-medium" for="document_type">Document type</label>
             <select class="select mb-3 w-full<?= errClass($errors, 'document_type', 'select') ?>" id="document_type" name="document_type">

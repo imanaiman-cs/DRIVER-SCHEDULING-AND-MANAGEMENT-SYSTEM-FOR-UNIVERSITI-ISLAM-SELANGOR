@@ -52,8 +52,8 @@ class ScheduledJob
     }
 
     /**
-     * Marks requests that are still not approved 2 days before the departure as Lapsed and releases their vehicles
-     * (SDD 5.22.2.1). An Urgent request (made less than 2 days before the trip) lapses when its departure time comes.
+     * Marks requests (not Personal) that are still not approved 2 days before the departure as Lapsed (SDD 5.22.2.1).
+     * Personal requests never lapse. An Urgent request lapses when its departure time comes.
      */
     public function lapseRequests(): int
     {
@@ -66,10 +66,9 @@ class ScheduledJob
             $now = Request::findByID($id, true);
             if ($now['status'] !== $r['status']) { Database::rollback(); continue; }
             Request::updateStatus($id, Request::LAPSED, null, $why);
-            VehicleReservation::release($id);
             foreach (Task::findByRequest($id) as $t) { Task::updateStatus((int)$t['task_id'], Task::CANCELLED); }
             Database::commit();
-            $this->notifier->notify([(int)$r['requester_id']], "Your vehicle request #$id has lapsed: " . lcfirst($why) . '. The vehicle reservation was released.', 'staff/request.php?id=' . $id);
+            $this->notifier->notify([(int)$r['requester_id']], "Your vehicle request #$id has lapsed: " . lcfirst($why) . '.', 'staff/request.php?id=' . $id);
             $n++;
         }
         return $n;

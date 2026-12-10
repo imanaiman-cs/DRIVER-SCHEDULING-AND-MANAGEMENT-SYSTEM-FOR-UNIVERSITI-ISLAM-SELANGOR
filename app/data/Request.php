@@ -27,13 +27,15 @@ class Request
     /** The supporting document types (not needed for a Personal request). */
     public const DOCUMENT_TYPES = ['Minuted Invitation Letter', 'Minuted Instruction', 'Meeting Minutes', 'Working Paper with Budget'];
 
-    /** The SELECT of requests with the requester, department and approver names. */
+    /** The SELECT of requests with the requester, department, pickup location and approver names. */
     public const SELECT = "SELECT r.*, u.name AS requester_name, u.staff_id AS requester_staff_id, u.phone_no AS requester_phone, u.email AS requester_email,
                                   u.role AS requester_role, d.department_name, d.parent_department_id,
+                                  COALESCE(NULLIF(pl.name, ''), r.pickup_location_other) AS pickup_location_name,
                                   COALESCE(NULLIF(r.officer_name, ''), u.name) AS officer_name,
                                   COALESCE(NULLIF(r.officer_phone, ''), u.phone_no) AS officer_phone,
                                   hu.name AS hod_name, au.name AS hoa_name, cu.name AS cancelled_by_name
                              FROM request r JOIN `user` u ON u.user_id = r.requester_id JOIN department d ON d.department_id = r.department_id
+                             LEFT JOIN pickup_location pl ON pl.pickup_location_id = r.pickup_location_id
                              LEFT JOIN `user` hu ON hu.user_id = r.hod_id LEFT JOIN `user` au ON au.user_id = r.hoa_id LEFT JOIN `user` cu ON cu.user_id = r.cancelled_by";
 
     /** Inserts the request (Pending) and returns its ID. */
@@ -41,14 +43,14 @@ class Request
     {
         // dest_lat / dest_lng (the pin of the destination) only when the caller passes them (see coordsEnabled)
         $geo = array_key_exists('dest_lat', $d);
-        Database::execute("INSERT INTO request (requester_id, department_id, vehicle_type, quantity, driver_option, purpose_type, purpose, destination, address, waiting_location,
+        Database::execute("INSERT INTO request (requester_id, department_id, vehicle_type, quantity, driver_option, purpose_type, purpose, destination, address,
                              pickup_location_id, pickup_location_other, officer_name, officer_phone, depart_datetime, return_datetime, no_of_passengers, document_type, document_path, distance_km, charge, is_urgent, is_outstation, status"
                              . ($geo ? ', dest_lat, dest_lng' : '') . ")
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending'" . ($geo ? ', ?, ?' : '') . ")",
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending'" . ($geo ? ', ?, ?' : '') . ")",
             array_merge([$d['requester_id'], $d['department_id'], $d['vehicle_type'], $d['quantity'], $d['driver_option'], $d['purpose_type'], $d['purpose'], $d['destination'],
-             $d['address'], $d['waiting_location'], $d['pickup_location_id'] ?? null, $d['pickup_location_other'] ?? null, $d['officer_name'] ?? null, $d['officer_phone'] ?? null,
+             $d['address'], $d['pickup_location_id'] ?? null, $d['pickup_location_other'] ?? null, $d['officer_name'] ?? null, $d['officer_phone'] ?? null,
              $d['depart_datetime'], $d['return_datetime'], $d['no_of_passengers'], $d['document_type'] ?? null, $d['document_path'] ?? null,
-             $d['distance_km'] ?? null, $d['charge'] ?? null, (int)$d['is_urgent'], (!empty($d['is_outstation']) || substr($d['return_datetime'], 0, 10) > substr($d['depart_datetime'], 0, 10)) ? 1 : 0], $geo ? [$d['dest_lat'], $d['dest_lng']] : []));
+             $d['distance_km'] ?? null, $d['charge'] ?? null, (int)$d['is_urgent'], substr($d['return_datetime'], 0, 10) > substr($d['depart_datetime'], 0, 10) ? 1 : 0], $geo ? [$d['dest_lat'], $d['dest_lng']] : []));
         return Database::lastInsertId();
     }
 
@@ -163,25 +165,35 @@ class Request
     }
 
     /**
-     * Requests that are still not approved (Pending, Approved by HoD, Driver Assigned) within $hours of the departure.
-     * An Urgent request (made less than two days before the trip) is left out: it lapses only when the departure time comes.
+     * Requests (not Personal) that are still not approved (Pending, Approved by HoD, Driver Assigned) within $hours of the departure.
+     * Personal requests never lapse. An Urgent request (departure date less than two days after submission date) is left out here:
+     * it lapses only when the departure time comes.
      */
     public static function findNotApprovedBeforeDeparture(int $hours): array
     {
-        return Database::query(self::SELECT . " WHERE r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned') AND r.is_urgent = 0
+        return Database::query(self::SELECT . " WHERE r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned') AND r.purpose_type <> 'Personal' AND r.is_urgent = 0
                                  AND r.depart_datetime <= DATE_ADD(NOW(), INTERVAL ? HOUR) AND r.depart_datetime > NOW()", [$hours]);
     }
 
-    /** Requests that are still not approved when their departure time comes. */
+    /** Requests (not Personal) that are still not approved when their departure time comes (includes Urgent requests). */
     public static function findUnapprovedDeparted(): array
     {
-        return Database::query(self::SELECT . " WHERE r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned') AND r.depart_datetime <= NOW()");
+        return Database::query(self::SELECT . " WHERE r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned') AND r.purpose_type <> 'Personal' AND r.depart_datetime <= NOW()");
     }
 
     /** Approved requests whose return time has passed. */
     public static function findApprovedReturned(): array
     {
         return Database::query(self::SELECT . " WHERE r.status = 'Approved' AND r.return_datetime <= NOW()");
+    }
+
+    /** Active non-Pay-and-Claim requests of a vehicle type whose buffered return time has not passed. */
+    public static function findUpcomingActiveByType(string $type): array
+    {
+        $buf = (int)setting('BUFFER_HOURS');
+        return Database::query(self::SELECT . " WHERE r.vehicle_type = ? AND r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned', 'Approved')
+                                 AND r.driver_option <> 'Pay and Claim' AND DATE_ADD(r.return_datetime, INTERVAL ? HOUR) > NOW()
+                                 ORDER BY r.depart_datetime", [$type, $buf]);
     }
 
     /** distanceKm x the charge per km (RM3). */

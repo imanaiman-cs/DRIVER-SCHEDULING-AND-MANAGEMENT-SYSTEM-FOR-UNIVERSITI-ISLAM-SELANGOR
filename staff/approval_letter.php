@@ -33,7 +33,12 @@ if ($r['purpose_type'] === 'Personal') {
     $rows['Round-trip distance'] = number_format((float)$r['distance_km'], 1) . ' km';
     $rows['Charge'] = money((float)$r['charge']) . ' (RM ' . number_format($rc->getChargePerKm(), 2) . ' per km)';
 }
-$vehicles = $r['driver_option'] === 'Pay and Claim' ? [] : $r['reservations'];
+$vehicles = [];
+if ($r['driver_option'] !== 'Pay and Claim') {
+    foreach ($r['tasks'] as $t) {
+        if (!empty($t['vehicle_id'])) { $vehicles[(int)$t['vehicle_id']] = $t; }
+    }
+}
 ?><!DOCTYPE html>
 <html lang="en">
 <head>

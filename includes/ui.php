@@ -174,7 +174,7 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
     $h .= dlRow('Purpose type', h($r['purpose_type']));
     $h .= dlRow('Purpose', nl2br(h($r['purpose'])));
     $h .= dlRow('Destination', '<strong>' . h($r['destination']) . '</strong><div class="text-sm">' . nl2br(h($r['address'])) . '</div>');
-    $h .= dlRow('Pickup location', h($r['waiting_location']));
+    $h .= dlRow('Pickup location', h($r['pickup_location_name'] ?? ''));
     $h .= dlRow('Passengers', (string)(int)$r['no_of_passengers']);
     if ($r['purpose_type'] === 'Personal') {
         $h .= dlRow('Round-trip distance', h(number_format((float)$r['distance_km'], 1)) . ' km');
@@ -194,97 +194,105 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
 
     if ($r['driver_option'] !== 'Pay and Claim') {
         $show = !$staffView || in_array($r['status'], ['Approved', 'Completed'], true);
-        $byVehicle = [];
-        foreach ($r['tasks'] as $t) { $byVehicle[$t['vehicle_id'] ? 'v' . $t['vehicle_id'] : 'x' . $t['vendor_plate_no']][$t['trip_type']] = $t; }
-        $hasAssignedCard = false;
-        if ($show) {
-            foreach ($r['reservations'] as $res) {
-                if (!$res['is_vendor'] && !empty($res['vehicle_id'])) { $hasAssignedCard = true; break; }
+        $uisVehicles = [];
+        $vendorUnits = [];
+        foreach ($r['tasks'] as $t) {
+            if (!empty($t['vehicle_id'])) {
+                $k = (int)$t['vehicle_id'];
+                if (!isset($uisVehicles[$k])) { $uisVehicles[$k] = ['info' => $t, 'Outbound' => null, 'Return' => null]; }
+                $uisVehicles[$k][$t['trip_type']] = $t;
+            } elseif (!empty($t['vendor_bus_id']) || !empty($t['vendor_name'])) {
+                $k = (string)($t['description'] ?: ('vb_' . $t['vendor_bus_id'] . '_' . $t['vendor_plate_no']));
+                if (!isset($vendorUnits[$k])) { $vendorUnits[$k] = $t; }
             }
         }
+        $isActive = in_array($r['status'], Request::ACTIVE_STATUSES, true);
+        $released = !$isActive && $r['status'] !== Request::COMPLETED ? ' <span class="badge badge-ghost badge-xs">released</span>' : '';
+        $hasAssignedCard = $show && !empty($uisVehicles);
         $h .= '<section class="card flex-1 border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-2 text-base font-bold">Vehicles and drivers</h2>';
-        if (!$r['reservations']) { $h .= '<p class="text-sm text-base-content/60">No vehicle reserved.</p>'; }
-        elseif ($hasAssignedCard) {
+        if ($hasAssignedCard) {
             $cell = function (?array $t) use ($show) {
                 if (!$t) { return '<span class="text-base-content/50">-</span>'; }
                 if (!$show) { return '<span class="text-base-content/60">Shown after approval</span>'; }
-                if ($t['vendor_name']) { return '<span>' . h($t['vendor_name']) . ' (vendor driver)</span>'; }
+                if (!empty($t['vendor_name'])) { return '<span>' . h($t['vendor_name']) . ' (vendor driver)</span>'; }
                 return '<div class="font-medium text-base-content">' . h($t['driver_name']) . '</div>'
                      . '<div class="text-[11px] text-base-content/65">' . h($t['driver_phone']) . ' &middot; ' . h(date('d M, g:i a', strtotime($t['start_datetime']))) . '</div>';
             };
             $h .= '<div class="space-y-2.5">';
-            foreach ($r['reservations'] as $res) {
-                $released = $res['status'] === 'Released' ? ' <span class="badge badge-ghost badge-xs">released</span>' : '';
-                if ($res['is_vendor']) {
-                    $vt = null;
-                    foreach ($r['tasks'] as $t) { if ($t['vendor_name'] && str_ends_with((string)$t['description'], '#' . $res['reservation_id'] . ')')) { $vt = $t; } }
-                    $h .= '<div class="flex flex-col gap-3 rounded-xl border border-base-300/80 bg-base-200/35 p-3 sm:flex-row sm:items-center">'
-                        . '<div class="grid h-20 w-30 shrink-0 place-items-center rounded-lg bg-base-200 text-warning/80 ring-1 ring-base-content/10"><i class="fas fa-bus text-2xl" aria-hidden="true"></i></div>'
-                        . '<div class="min-w-0 flex-1 space-y-1">'
-                        . '<div class="flex flex-wrap items-center gap-2"><span class="badge badge-warning badge-sm">Vendor bus</span>'
-                        . ($vt ? plate($vt['vendor_plate_no']) . '<span class="text-sm font-semibold">' . h($vt['vendor_name']) . '</span>' : '<span class="text-xs text-base-content/60">Vendor Bus Needed</span>')
-                        . $released . '</div>'
-                        . '<div class="text-xs text-base-content/65">The vendor provides the driver.</div>'
-                        . '</div></div>';
-                    continue;
-                }
-                if (!$res['vehicle_id']) {
-                    $h .= '<div class="flex items-center justify-between gap-2 rounded-xl border border-base-300/80 bg-base-200/35 px-3 py-2.5 text-sm">'
-                        . '<div><span class="font-medium">' . h($res['vehicle_type']) . '</span> <span class="text-xs text-base-content/60">(vehicle not chosen yet)</span>' . $released . '</div>'
-                        . '</div>';
-                    continue;
-                }
-                $key = 'v' . $res['vehicle_id'];
-                $photoUrl = vehiclePhotoUrl($res['photo'] ?? null, $res['vehicle_type']);
-                $vehTitle = trim(($res['brand'] ?? '') . ' ' . ($res['model'] ?? ''));
-                $href = $staffView ? $photoUrl : SITE_URL . '/admin/view_vehicle.php?id=' . (int)$res['vehicle_id'];
-                $targetAttr = $staffView ? ' target="_blank" rel="noopener"' : '';
+            foreach ($uisVehicles as $vid => $entry) {
+                $info = $entry['info'];
+                $photoUrl = vehiclePhotoUrl($info['vehicle_photo'] ?? null, $info['vehicle_type'] ?? $r['vehicle_type']);
+                $vehTitle = trim(($info['brand'] ?? '') . ' ' . ($info['model'] ?? ''));
+                $canViewVehicle = !$staffView && (currentUser()['role'] ?? '') === User::AA;
+                $href = $canViewVehicle ? SITE_URL . '/admin/view_vehicle.php?id=' . (int)$vid : $photoUrl;
+                $targetAttr = $canViewVehicle ? '' : ' target="_blank" rel="noopener"';
                 $h .= '<div class="flex flex-col gap-3 rounded-xl border border-base-300/80 bg-base-200/35 p-3 sm:flex-row sm:items-center">'
                     . '<a href="' . h($href) . '"' . $targetAttr . ' class="group relative block h-20 w-30 shrink-0 overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">'
-                    . '<img src="' . h($photoUrl) . '" alt="' . h($vehTitle . ' (' . $res['plate_no'] . ')') . '" class="h-full w-full object-cover object-center transition duration-200 group-hover:scale-105">'
+                    . '<img src="' . h($photoUrl) . '" alt="' . h($vehTitle . ' (' . $info['plate_no'] . ')') . '" class="h-full w-full object-cover object-center transition duration-200 group-hover:scale-105">'
                     . '<div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/10"></div>'
                     . '</a>'
                     . '<div class="min-w-0 flex-1 space-y-2">'
                     . '<div class="flex flex-wrap items-center gap-2">'
-                    . plate($res['plate_no'])
+                    . plate($info['plate_no'])
                     . '<span class="text-sm font-semibold">' . h($vehTitle) . '</span>'
-                    . '<span class="text-xs text-base-content/60">&middot; ' . h($res['vehicle_type']) . '</span>'
+                    . '<span class="text-xs text-base-content/60">&middot; ' . h($info['vehicle_type'] ?? $r['vehicle_type']) . '</span>'
                     . $released . '</div>';
                 if ($r['driver_option'] === 'Self Drive') {
                     $h .= '<div class="text-xs text-base-content/65">Self Drive</div>';
                 } else {
                     $h .= '<div class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">'
-                        . '<div class="rounded-lg bg-base-100/80 px-2.5 py-1.5 ring-1 ring-base-300/70"><div class="text-[11px] text-base-content/55">Outbound driver</div><div class="mt-0.5">' . $cell($byVehicle[$key]['Outbound'] ?? null) . '</div></div>'
-                        . '<div class="rounded-lg bg-base-100/80 px-2.5 py-1.5 ring-1 ring-base-300/70"><div class="text-[11px] text-base-content/55">Return driver</div><div class="mt-0.5">' . $cell($byVehicle[$key]['Return'] ?? null) . '</div></div>'
+                        . '<div class="rounded-lg bg-base-100/80 px-2.5 py-1.5 ring-1 ring-base-300/70"><div class="text-[11px] text-base-content/55">Outbound driver</div><div class="mt-0.5">' . $cell($entry['Outbound']) . '</div></div>'
+                        . '<div class="rounded-lg bg-base-100/80 px-2.5 py-1.5 ring-1 ring-base-300/70"><div class="text-[11px] text-base-content/55">Return driver</div><div class="mt-0.5">' . $cell($entry['Return']) . '</div></div>'
                         . '</div>';
                 }
                 $h .= '</div></div>';
             }
+            foreach ($vendorUnits as $vt) {
+                $h .= '<div class="flex flex-col gap-3 rounded-xl border border-base-300/80 bg-base-200/35 p-3 sm:flex-row sm:items-center">'
+                    . '<div class="grid h-20 w-30 shrink-0 place-items-center rounded-lg bg-base-200 text-warning/80 ring-1 ring-base-content/10"><i class="fas fa-bus text-2xl" aria-hidden="true"></i></div>'
+                    . '<div class="min-w-0 flex-1 space-y-1">'
+                    . '<div class="flex flex-wrap items-center gap-2"><span class="badge badge-warning badge-sm">Vendor bus</span>'
+                    . plate($vt['vendor_plate_no']) . '<span class="text-sm font-semibold">' . h($vt['vendor_name']) . '</span>'
+                    . $released . '</div>'
+                    . '<div class="text-xs text-base-content/65">The vendor provides the driver.</div>'
+                    . '</div></div>';
+            }
             $h .= '</div>';
-            if (!$staffView) { $h .= '<p class="mt-2 text-xs text-base-content/60">Reserved ' . h(fmtPeriod($r['depart_datetime'], $rc->reservationEnd($r['return_datetime']))) . '.</p>'; }
+            if (!$staffView) { $h .= '<p class="mt-2 text-xs text-base-content/60">Period (with buffer) ' . h(fmtPeriod($r['depart_datetime'], $rc->reservationEnd($r['return_datetime']))) . '.</p>'; }
         } else {
-            $h .= '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Reserved unit</th><th>Outbound driver</th><th>Return driver</th></tr></thead><tbody>';
+            $h .= '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Requested unit</th><th>Outbound driver</th><th>Return driver</th></tr></thead><tbody>';
             $cell = function (?array $t) use ($show) {
                 if (!$t) { return '<span class="text-base-content/50">-</span>'; }
                 if (!$show) { return '<span class="text-base-content/60">Shown after approval</span>'; }
-                if ($t['vendor_name']) { return '<span class="text-xs">' . h($t['vendor_name']) . ' (vendor driver)</span>'; }
+                if (!empty($t['vendor_name'])) { return '<span class="text-xs">' . h($t['vendor_name']) . ' (vendor driver)</span>'; }
                 return h($t['driver_name']) . '<div class="text-xs text-base-content/65">' . h($t['driver_phone']) . ' &middot; ' . h(date('d M, g:i a', strtotime($t['start_datetime']))) . '</div>';
             };
-            foreach ($r['reservations'] as $res) {
-                $released = $res['status'] === 'Released' ? ' <span class="badge badge-ghost badge-xs">released</span>' : '';
-                if ($res['is_vendor']) {
-                    $vt = null;
-                    foreach ($r['tasks'] as $t) { if ($t['vendor_name'] && str_ends_with((string)$t['description'], '#' . $res['reservation_id'] . ')')) { $vt = $t; } }
-                    $veh = '<span class="badge badge-warning badge-sm">Vendor bus</span> ' . ($vt ? plate($vt['vendor_plate_no']) . ' <span class="text-xs">' . h($vt['vendor_name']) . '</span>' : '<span class="text-xs text-base-content/60">Vendor Bus Needed</span>') . $released;
-                    $h .= '<tr><td>' . $veh . '</td><td colspan="2" class="text-xs text-base-content/65">The vendor provides the driver.</td></tr>';
-                    continue;
+            if ($uisVehicles || $vendorUnits) {
+                foreach ($uisVehicles as $entry) {
+                    $info = $entry['info'];
+                    $veh = h($info['vehicle_type'] ?? $r['vehicle_type']) . ' ' . plate($info['plate_no']) . ' <span class="text-xs text-base-content/65">' . h(($info['brand'] ?? '') . ' ' . ($info['model'] ?? '')) . '</span>' . $released;
+                    $h .= '<tr><td>' . $veh . '</td><td>' . $cell($entry['Outbound']) . '</td><td>' . $cell($entry['Return']) . '</td></tr>';
                 }
-                $key = 'v' . $res['vehicle_id'];
-                $veh = h($res['vehicle_type']) . ' ' . ($res['vehicle_id'] ? plate($res['plate_no']) . ' <span class="text-xs text-base-content/65">' . h($res['brand'] . ' ' . $res['model']) . '</span>' : '<span class="text-xs text-base-content/60">(vehicle not chosen yet)</span>') . $released;
-                $h .= '<tr><td>' . $veh . '</td><td>' . ($res['vehicle_id'] ? $cell($byVehicle[$key]['Outbound'] ?? null) : '-') . '</td><td>' . ($res['vehicle_id'] ? $cell($byVehicle[$key]['Return'] ?? null) : '-') . '</td></tr>';
+                foreach ($vendorUnits as $vt) {
+                    $veh = '<span class="badge badge-warning badge-sm">Vendor bus</span> ' . plate($vt['vendor_plate_no']) . ' <span class="text-xs">' . h($vt['vendor_name']) . '</span>' . $released;
+                    $h .= '<tr><td>' . $veh . '</td><td colspan="2" class="text-xs text-base-content/65">The vendor provides the driver.</td></tr>';
+                }
+            } else {
+                $qty = max(1, (int)$r['quantity']);
+                $vNeed = (int)($r['vendor_needed'] ?? 0);
+                $uisCount = max(0, $qty - $vNeed);
+                for ($i = 1; $i <= $qty; $i++) {
+                    if ($isActive && $r['vehicle_type'] === 'Bus' && $i > $uisCount) {
+                        $veh = '<span class="badge badge-warning badge-sm">Vendor bus</span> <span class="text-xs text-base-content/60">Vendor Bus Needed</span>';
+                        $h .= '<tr><td>' . $veh . '</td><td colspan="2" class="text-xs text-base-content/65">The vendor provides the driver.</td></tr>';
+                    } else {
+                        $note = $r['driver_option'] === 'Self Drive' ? '(Self Drive)' : '(vehicle not chosen yet)';
+                        $h .= '<tr><td>' . h($r['vehicle_type']) . ' <span class="text-xs text-base-content/60">' . $note . '</span>' . $released . '</td><td>-</td><td>-</td></tr>';
+                    }
+                }
             }
             $h .= '</tbody></table></div>';
-            if (!$staffView) { $h .= '<p class="mt-1 text-xs text-base-content/60">Reserved ' . h(fmtPeriod($r['depart_datetime'], $rc->reservationEnd($r['return_datetime']))) . '.</p>'; }
+            if (!$staffView) { $h .= '<p class="mt-1 text-xs text-base-content/60">Period (with buffer) ' . h(fmtPeriod($r['depart_datetime'], $rc->reservationEnd($r['return_datetime']))) . '.</p>'; }
         }
         $h .= '</div></section>';
     }
@@ -353,13 +361,13 @@ function driverFlagsHtml(array $c): string
          . (!empty($c['recently_returned']) ? ' <span class="badge badge-info badge-soft badge-xs" title="Finished a task or leave shortly before this trip">Recently returned</span>' : '');
 }
 
-/** The Management drivers (Select Management Driver) as an option group, for a top management request. */
+/** The Management drivers (Select Management Driver) as an option group. */
 function managementOptionsHtml(array $rec): string
 {
     if (empty($rec['ranked'])) { return ''; }
-    $h = '<optgroup label="Management drivers (top management)">';
+    $h = '<optgroup label="Management drivers">';
     foreach ($rec['ranked'] as $c) {
-        $h .= '<option value="' . (int)$c['driver_id'] . '" data-name="' . h($c['name']) . '" data-outside="0" data-management="1">' . h($c['name'] . ' - Management, ' . $c['years'] . ' yrs' . ($c['on_welfare'] ? ' (on welfare duty)' : '') . (!empty($c['recently_returned']) ? ' (recently returned)' : '') . ($c['recently_returned'] ? ' (recently returned)' : '')) . '</option>';
+        $h .= '<option value="' . (int)$c['driver_id'] . '" data-name="' . h($c['name']) . '" data-outside="0" data-management="1">' . h($c['name'] . ' - Management, ' . $c['years'] . ' yrs' . ($c['on_welfare'] ? ' (on welfare duty)' : '') . (!empty($c['recently_returned']) ? ' (recently returned)' : '')) . '</option>';
     }
     return $h . '</optgroup>';
 }
@@ -413,21 +421,30 @@ function recommendationTableHtml(array $rec, bool $clickable = false): string
     return $h;
 }
 
-/** The licence class, licence expiry date and start date of service fields of a driver (UC001A, UC001C). */
+/** The licence classes with per-class expiry dates, join date and driver category fields (UC001A, UC001C). */
 function driverFieldsHtml(array $v, array $errors): string
 {
-    $sel = array_map('trim', is_array($v['licence_classes'] ?? null) ? $v['licence_classes'] : explode(',', (string)($v['licence_classes'] ?? '')));
-    $h = '<fieldset class="col-span-12 md:col-span-6"><legend class="mb-1 text-sm font-medium">Licence classes</legend><div class="flex flex-wrap gap-4">';
+    $sel = array_filter(array_map('trim', is_array($v['licence_classes'] ?? null) ? $v['licence_classes'] : explode(',', (string)($v['licence_classes'] ?? ''))));
+    $expMap = is_array($v['licence_expiry'] ?? null) ? $v['licence_expiry'] : Driver::licenceMap($v);
+    $h = '<fieldset class="col-span-12"><legend class="mb-2 text-sm font-medium">Licence classes &amp; expiry dates</legend>'
+       . '<div class="grid grid-cols-1 gap-3 md:grid-cols-3">';
     foreach (Driver::LICENCE_CLASSES as $k => $label) {
-        $h .= '<label class="flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox checkbox-sm" name="licence_classes[]" value="' . $k . '"' . (in_array($k, $sel, true) ? ' checked' : '') . '>' . h($label) . '</label>';
+        $checked = in_array($k, $sel, true);
+        $expVal = (string)($expMap[$k] ?? '');
+        $errKey = 'licence_expiry_' . $k;
+        $h .= '<div class="rounded-xl border border-base-300 bg-base-200/35 p-3">'
+            . '<label class="flex items-center gap-2 text-sm font-medium"><input type="checkbox" class="checkbox checkbox-sm" name="licence_classes[]" value="' . $k . '" data-lic-cb="' . $k . '"' . ($checked ? ' checked' : '') . '>' . h($label) . '</label>'
+            . '<div class="mt-2"><label class="mb-1 block text-xs text-base-content/70" for="licence_expiry_' . $k . '">Expiry date (' . $k . ')</label>'
+            . '<input type="date" class="input input-sm w-full' . errClass($errors, $errKey) . '" id="licence_expiry_' . $k . '" name="licence_expiry[' . $k . ']" value="' . h($expVal) . '"' . ($checked ? ' required' : ' disabled') . '>'
+            . fieldError($errors, $errKey) . '</div></div>';
     }
     $h .= '</div>' . fieldError($errors, 'licence_classes') . '</fieldset>'
-        . '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="licence_expiry">Licence expiry date</label><input type="date" class="input w-full' . errClass($errors, 'licence_expiry') . '" id="licence_expiry" name="licence_expiry" value="' . h($v['licence_expiry'] ?? '') . '" required>' . fieldError($errors, 'licence_expiry') . '</div>'
-        . '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="join_date">Join date</label><input type="date" class="input w-full' . errClass($errors, 'join_date') . '" id="join_date" name="join_date" max="' . date('Y-m-d') . '" value="' . h($v['join_date'] ?? '') . '" required>' . fieldError($errors, 'join_date') . '<div class="mt-1 text-xs text-base-content/60">The date the driver joined UIS. Used for the experience in Recommend Driver.</div></div>';
+        . '<div class="col-span-6 md:col-span-4"><label class="mb-1 block text-sm font-medium" for="join_date">Join date</label><input type="date" class="input w-full' . errClass($errors, 'join_date') . '" id="join_date" name="join_date" max="' . date('Y-m-d') . '" value="' . h($v['join_date'] ?? '') . '" required>' . fieldError($errors, 'join_date') . '<div class="mt-1 text-xs text-base-content/60">The date the driver joined UIS. Used for the experience in Recommend Driver.</div></div>';
     $cat = (string)($v['driver_category'] ?? Driver::CARPOOL);
-    $h .= '<div class="col-span-6 md:col-span-3"><label class="mb-1 block text-sm font-medium" for="driver_category">Driver category</label><select class="select w-full' . errClass($errors, 'driver_category', 'select') . '" id="driver_category" name="driver_category" required>';
+    $h .= '<div class="col-span-6 md:col-span-4"><label class="mb-1 block text-sm font-medium" for="driver_category">Driver category</label><select class="select w-full' . errClass($errors, 'driver_category', 'select') . '" id="driver_category" name="driver_category" required>';
     foreach (Driver::CATEGORIES as $c) { $h .= '<option value="' . $c . '"' . ($cat === $c ? ' selected' : '') . '>' . $c . '</option>'; }
-    $h .= '</select>' . fieldError($errors, 'driver_category') . '<div class="mt-1 text-xs text-base-content/60">Management drivers serve top management only and are not recommended for normal tasks.</div></div>';
+    $h .= '</select>' . fieldError($errors, 'driver_category') . '<div class="mt-1 text-xs text-base-content/60">Management drivers are chosen through Select Management Driver and are not in the normal recommendation.</div></div>'
+        . '<script>(function(){document.querySelectorAll("[data-lic-cb]").forEach(function(cb){var inp=document.getElementById("licence_expiry_"+cb.dataset.licCb);function sync(){if(!inp)return;inp.disabled=!cb.checked;inp.required=cb.checked;}cb.addEventListener("change",sync);sync();});})();</script>';
     return $h;
 }
 
