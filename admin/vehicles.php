@@ -17,42 +17,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'deact
 $type = in_array($_GET['type'] ?? '', Vehicle::TYPES, true) ? $_GET['type'] : '';
 $status = in_array($_GET['status'] ?? '', [Vehicle::ACTIVE, Vehicle::MAINTENANCE, Vehicle::INACTIVE], true) ? $_GET['status'] : '';
 $rows = $vc->listVehicles(['type' => $type, 'status' => $status]);
+$allForCounts = $vc->listVehicles(['status' => $status]);
+$typeCounts = array_count_values(array_column($allForCounts, 'type'));
+$chipUrl = fn(string $t) => ($qs = http_build_query(array_filter(['type' => $t, 'status' => $status]))) !== '' ? 'vehicles.php?' . $qs : 'vehicles.php';
 adminPageStart('Vehicle');
 pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is never deleted: deactivate it.', '<a class="btn btn-primary" href="add_vehicle.php"><i class="fas fa-plus"></i>Add Vehicle</a>');
 ?>
-<form method="get" class="mb-4 flex flex-wrap items-end gap-2">
-    <div><label class="mb-1 block text-xs font-medium" for="type">Vehicle type</label><select class="select select-sm" id="type" name="type"><option value="">All types</option>
-        <?php foreach (Vehicle::TYPES as $t): ?><option <?= $type === $t ? 'selected' : '' ?>><?= $t ?></option><?php endforeach; ?></select></div>
-    <div><label class="mb-1 block text-xs font-medium" for="status">Status</label><select class="select select-sm" id="status" name="status"><option value="">All statuses</option>
-        <?php foreach ([Vehicle::ACTIVE, Vehicle::MAINTENANCE, Vehicle::INACTIVE] as $s): ?><option <?= $status === $s ? 'selected' : '' ?>><?= h($s) ?></option><?php endforeach; ?></select></div>
-    <button class="btn btn-sm btn-primary" type="submit"><i class="fas fa-filter"></i>Filter</button><a class="btn btn-sm btn-ghost" href="vehicles.php">Reset</a>
-</form>
+<div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <nav class="curated-chips" aria-label="Filter by vehicle type">
+        <a class="curated-chip <?= $type === '' ? 'is-active' : '' ?>" href="<?= h($chipUrl('')) ?>">All <span class="curated-chip-count"><?= count($allForCounts) ?></span></a>
+        <?php foreach (Vehicle::TYPES as $t): ?>
+        <a class="curated-chip <?= $type === $t ? 'is-active' : '' ?>" href="<?= h($chipUrl($t)) ?>"><?= h($t) ?><?php if (!empty($typeCounts[$t])): ?> <span class="curated-chip-count"><?= (int)$typeCounts[$t] ?></span><?php endif; ?></a>
+        <?php endforeach; ?>
+    </nav>
+    <form method="get" class="flex flex-wrap items-center gap-2 shrink-0">
+        <?php if ($type !== ''): ?><input type="hidden" name="type" value="<?= h($type) ?>"><?php endif; ?>
+        <select class="select select-sm rounded-full" id="status" name="status" aria-label="Status" onchange="this.form.submit()">
+            <option value="">All statuses</option>
+            <?php foreach ([Vehicle::ACTIVE, Vehicle::MAINTENANCE, Vehicle::INACTIVE] as $s): ?><option <?= $status === $s ? 'selected' : '' ?>><?= h($s) ?></option><?php endforeach; ?>
+        </select>
+        <?php if ($type !== '' || $status !== ''): ?><a class="btn btn-sm btn-ghost" href="vehicles.php">Reset</a><?php endif; ?>
+    </form>
+</div>
 <?php if (!$rows): ?>
-<div class="card border border-base-300 bg-base-100 p-8 text-center text-sm text-base-content/60">No record is found.</div>
+<div class="card border border-base-300 bg-base-100 p-10 text-center text-sm text-base-content/60">No record is found.</div>
 <?php else: ?>
-<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+<div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
 <?php foreach ($rows as $v): $id = (int)$v['vehicle_id']; ?>
-    <div class="group card overflow-hidden border border-base-300 bg-base-100 shadow-xs transition hover:border-primary/40 hover:shadow-sm">
-        <div class="p-3 pb-0">
-            <a href="view_vehicle.php?id=<?= $id ?>" class="relative block aspect-[3/2] w-full overflow-hidden rounded-lg bg-base-200 ring-1 ring-base-content/10">
-                <img src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>" class="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105">
-                <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/10"></div>
-                <span class="absolute top-2.5 right-2.5 shadow-sm"><?= vehicleStatusBadge($v['status']) ?></span>
-            </a>
-        </div>
-        <div class="card-body gap-3 p-4 pt-3.5">
+    <div class="group curated-frame flex flex-col">
+        <a href="view_vehicle.php?id=<?= $id ?>" class="relative block aspect-[16/10] w-full overflow-hidden bg-base-200">
+            <img src="<?= h(vehiclePhotoUrl($v['photo'] ?? null, $v['type'])) ?>" alt="<?= h($v['brand'] . ' ' . $v['model'] . ' (' . $v['plate_no'] . ')') ?>" class="h-full w-full object-cover object-center transition duration-500 ease-out group-hover:scale-105">
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/20"></div>
+            <span class="absolute top-3 right-3 shadow-sm"><?= vehicleStatusBadge($v['status']) ?></span>
+            <span class="curated-glass-tag absolute bottom-3 left-3"><?= h($v['type']) ?> &middot; <?= (int)$v['capacity'] ?> seats</span>
+        </a>
+        <div class="flex flex-1 flex-col gap-3 p-4">
             <div class="flex items-start justify-between gap-2">
-                <div>
-                    <a href="view_vehicle.php?id=<?= $id ?>" class="text-base font-bold leading-snug hover:text-primary"><?= h($v['brand'] . ' ' . $v['model']) ?></a>
-                    <div class="mt-0.5 text-xs text-base-content/65">
-                        <?= h($v['type']) ?> &middot; <?= (int)$v['capacity'] ?> seats &middot; Licence <?= h($v['licence_required']) ?>
-                        <?php if (!empty($v['fuel_type'])): ?> &middot; <?= h($v['fuel_type']) ?><?php endif; ?>
+                <div class="min-w-0">
+                    <a href="view_vehicle.php?id=<?= $id ?>" class="block truncate font-semibold text-base leading-snug hover:text-primary"><?= h($v['brand'] . ' ' . $v['model']) ?></a>
+                    <div class="mt-0.5 text-xs text-base-content/60">
+                        Licence <?= h($v['licence_required']) ?><?php if (!empty($v['fuel_type'])): ?> &middot; <?= h($v['fuel_type']) ?><?php endif; ?>
                     </div>
                 </div>
                 <a href="view_vehicle.php?id=<?= $id ?>" class="shrink-0"><?= plate($v['plate_no']) ?></a>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 rounded-lg bg-base-200/60 p-2.5 text-xs">
+            <div class="grid grid-cols-2 gap-2 rounded-xl bg-base-200/70 p-2.5 text-xs">
                 <div>
                     <div class="text-base-content/55">Mileage</div>
                     <div class="mt-0.5 font-semibold tabular-nums"><?= number_format((int)$v['current_mileage']) ?> km</div>
@@ -63,7 +73,7 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
                 </div>
             </div>
 
-            <div class="mt-auto flex flex-wrap items-center justify-end gap-1.5 border-t border-base-200 pt-3">
+            <div class="mt-auto flex flex-wrap items-center justify-end gap-1.5 border-t border-base-300/70 pt-3">
                 <a class="btn btn-sm btn-outline" href="view_vehicle.php?id=<?= $id ?>">View</a>
                 <?php if ($v['status'] !== Vehicle::INACTIVE): ?>
                 <a class="btn btn-sm btn-outline" href="edit_vehicle.php?id=<?= $id ?>"><i class="fas fa-pen"></i>Edit</a>
