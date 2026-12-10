@@ -88,6 +88,7 @@ if ($_is_admin_role) {
         [['users.php', 'add_driver.php', 'edit_user.php', 'view_user.php'], 'admin/users.php', 'users', 'User Account', 'pending_role'],
         [['vehicles.php', 'add_vehicle.php', 'edit_vehicle.php', 'view_vehicle.php'], 'admin/vehicles.php', 'bus', 'Vehicle', null],
     ];
+    if ($role === User::AA) { $_menu['Manage'][] = [['pickup_locations.php'], 'admin/pickup_locations.php', 'location-dot', 'Pickup Location', null]; }
     $_menu['Reports'] = [[['reports.php'], 'admin/reports.php', 'chart-column', 'Report', null]];
 } elseif ($role === User::HOD) {
     $_menu = ['Main' => [[['dashboard.php'], 'supervisor/dashboard.php', 'gauge-high', 'Dashboard', null]],
