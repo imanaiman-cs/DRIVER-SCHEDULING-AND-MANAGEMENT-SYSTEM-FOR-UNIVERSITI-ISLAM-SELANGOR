@@ -81,7 +81,7 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-5">
                 <div class="relative -mt-12 h-24 w-24 shrink-0 sm:-mt-14 sm:h-28 sm:w-28">
                     <?php if ($avatarUrl): ?>
-                        <img src="<?= h($avatarUrl) ?>" alt="<?= h($u['name']) ?>" class="h-full w-full rounded-2xl border-4 border-base-100 bg-base-200 object-cover object-top shadow-md">
+                        <img src="<?= h($avatarUrl) ?>" alt="<?= h($u['name']) ?>" class="h-full w-full rounded-2xl border-4 border-base-100 bg-base-200 object-cover object-center shadow-md">
                     <?php else: ?>
                         <div class="flex h-full w-full items-center justify-center rounded-2xl border-4 border-base-100 bg-primary text-3xl font-extrabold tracking-tight text-primary-content shadow-md">
                             <?= h($initials) ?>
