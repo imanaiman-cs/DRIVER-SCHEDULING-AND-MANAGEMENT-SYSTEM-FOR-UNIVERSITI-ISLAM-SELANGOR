@@ -34,6 +34,7 @@ function assert_near(float $expected, float $actual, float $delta = 0.01, string
     }
 }
 
+Database::$testMode = true;   // the code under test cannot commit; every test is rolled back
 $filter = $argv[1] ?? '';
 $pass = $fail = 0;
 foreach (glob(__DIR__ . '/*Test.php') as $file) {
@@ -47,7 +48,7 @@ foreach (glob(__DIR__ . '/*Test.php') as $file) {
         } catch (Throwable $e) {
             echo "  FAIL  $name\n        " . $e->getMessage() . "\n"; $fail++;
         } finally {
-            try { Database::rollback(); } catch (Throwable $e) { /* nothing open */ }
+            try { Database::rollbackAll(); } catch (Throwable $e) { /* nothing open */ }
         }
     }
 }

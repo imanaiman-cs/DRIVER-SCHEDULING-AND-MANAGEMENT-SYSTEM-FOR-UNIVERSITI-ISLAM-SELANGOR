@@ -22,11 +22,14 @@ class Task
 
     private const COLS = "t.*, v.plate_no, v.brand, v.model, v.type AS vehicle_type, v.photo AS vehicle_photo, v.licence_required, v.current_mileage, v.fuel_level AS vehicle_fuel_level,
                                   du.name AS driver_name, du.phone_no AS driver_phone,
+                                  COALESCE(vbv.name, t.vendor_name) AS vendor_name, COALESCE(vb.plate_no, t.vendor_plate_no) AS vendor_plate_no,
+                                  vb.driver_name AS vendor_driver_name, vb.driver_phone AS vendor_driver_phone,
                                   r.destination, r.address, r.waiting_location, r.purpose, r.no_of_passengers, r.requester_id, r.status AS request_status,
                                   COALESCE(NULLIF(r.officer_name, ''), ru.name) AS officer_name, COALESCE(NULLIF(r.officer_phone, ''), ru.phone_no) AS officer_phone, w.week_start_date, w.status AS duty_status, du.status AS driver_status";
     private const JOINS = "FROM task t
                              LEFT JOIN vehicle v ON v.vehicle_id = t.vehicle_id
                              LEFT JOIN `user` du ON du.user_id = t.driver_id
+                             LEFT JOIN vendor_bus vb ON vb.vendor_bus_id = t.vendor_bus_id LEFT JOIN vendor vbv ON vbv.vendor_id = vb.vendor_id
                              LEFT JOIN request r ON r.request_id = t.request_id LEFT JOIN `user` ru ON ru.user_id = r.requester_id
                              LEFT JOIN welfare_duty w ON w.duty_id = t.duty_id";
     public const SELECT = 'SELECT ' . self::COLS . ' ' . self::JOINS;
@@ -34,11 +37,11 @@ class Task
     /** Inserts the task and returns its ID. */
     public static function create(array $d): int
     {
-        Database::execute('INSERT INTO task (task_source, task_type, trip_type, request_id, duty_id, vehicle_id, driver_id, vendor_name, vendor_plate_no,
+        Database::execute('INSERT INTO task (task_source, task_type, trip_type, request_id, duty_id, vehicle_id, driver_id, vendor_bus_id, vendor_name, vendor_plate_no,
                              start_datetime, end_datetime, description, locations, waiting_point, internal_officer_name, internal_officer_phone, status, assigned_by)
-                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$d['task_source'], $d['task_type'] ?? null, $d['trip_type'] ?? null, $d['request_id'] ?? null, $d['duty_id'] ?? null, $d['vehicle_id'] ?? null,
-             $d['driver_id'] ?? null, $d['vendor_name'] ?? null, $d['vendor_plate_no'] ?? null, $d['start_datetime'], $d['end_datetime'],
+             $d['driver_id'] ?? null, $d['vendor_bus_id'] ?? null, $d['vendor_name'] ?? null, $d['vendor_plate_no'] ?? null, $d['start_datetime'], $d['end_datetime'],
              $d['description'] ?? null, $d['locations'] ?? null, $d['waiting_point'] ?? null, $d['internal_officer_name'] ?? null, $d['internal_officer_phone'] ?? null,
              $d['status'] ?? self::WAITING, $d['assigned_by'] ?? null]);
         return Database::lastInsertId();
@@ -73,7 +76,7 @@ class Task
     /** All tasks (not cancelled or rejected) in a period, for the schedule. Filter: driver_id, vehicle_id. */
     public static function findByWeek(string $start, string $end, array $filter = []): array
     {
-        $w = ["t.status NOT IN ('Cancelled', 'Rejected')", 't.start_datetime < ?', 't.end_datetime > ?', 't.vendor_name IS NULL']; $p = [$end, $start];
+        $w = ["t.status NOT IN ('Cancelled', 'Rejected')", 't.start_datetime < ?', 't.end_datetime > ?', 't.vendor_name IS NULL', 't.vendor_bus_id IS NULL']; $p = [$end, $start];
         if (!empty($filter['driver_id'])) { $w[] = 't.driver_id = ?'; $p[] = (int)$filter['driver_id']; }
         if (!empty($filter['vehicle_id'])) { $w[] = 't.vehicle_id = ?'; $p[] = (int)$filter['vehicle_id']; }
         return Database::query(self::SELECT . ' WHERE ' . implode(' AND ', $w) . ' ORDER BY t.start_datetime', $p);
