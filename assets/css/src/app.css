@@ -227,7 +227,9 @@
     --ember-lift-strong: 0 2px 4px rgba(0,0,0,0.15), 0 8px 24px -12px rgba(0,0,0,0.3);
     --ember-dark: #17211c;
     --uis-ink: #17211c; --uis-ink-content: #ffffff;
-    --uis-page: radial-gradient(ellipse 90% 40% at 50% -10%, rgb(11 93 59 / .055) 0%, transparent 70%),
+    --uis-page: radial-gradient(ellipse 90% 42% at 50% -10%, rgb(11 93 59 / .06) 0%, transparent 70%),
+                radial-gradient(ellipse 45% 35% at 94% 94%, rgb(184 134 11 / .04) 0%, transparent 65%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' fill='none' stroke='%230b5d3b' stroke-opacity='0.042' stroke-width='0.9'%3E%3Crect x='34' y='34' width='28' height='28'/%3E%3Crect x='34' y='34' width='28' height='28' transform='rotate(45 48 48)'/%3E%3Cpolygon points='48,41 55,48 48,55 41,48'/%3E%3Cpath d='M48 0V28.2M48 67.8V96M0 48H28.2M67.8 48H96M14 14L34 34M82 14L62 34M82 82L62 62M14 82L34 62'/%3E%3Cpath d='M14 0V14H0M82 0V14H96M82 96V82H96M14 96V82H0M19.8 0L0 19.8M76.2 0L96 19.8M76.2 96L96 76.2M19.8 96L0 76.2'/%3E%3C/svg%3E"),
                 #f4f6f5;
     --uis-panel: transparent; --uis-rail: var(--color-base-100);
     --uis-btn: var(--color-base-100); --uis-line: #cfd8d3; --uis-chip-fg: var(--color-primary);
@@ -237,7 +239,9 @@
   [data-theme=uis] {
     --ember-lift: 0 10px 30px -18px rgb(0 0 0 / .8);
     --ember-dark: #e7eeea; --uis-ink: #e7eeea; --uis-ink-content: #0b120f; --uis-chip-fg: #6ee7b7;
-    --uis-page: radial-gradient(ellipse 90% 40% at 50% -10%, rgb(16 185 129 / .075) 0%, transparent 70%),
+    --uis-page: radial-gradient(ellipse 90% 42% at 50% -10%, rgb(16 185 129 / .085) 0%, transparent 70%),
+                radial-gradient(ellipse 45% 35% at 94% 94%, rgb(212 160 23 / .045) 0%, transparent 65%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' fill='none' stroke='%2334d399' stroke-opacity='0.055' stroke-width='0.9'%3E%3Crect x='34' y='34' width='28' height='28'/%3E%3Crect x='34' y='34' width='28' height='28' transform='rotate(45 48 48)'/%3E%3Cpolygon points='48,41 55,48 48,55 41,48'/%3E%3Cpath d='M48 0V28.2M48 67.8V96M0 48H28.2M67.8 48H96M14 14L34 34M82 14L62 34M82 82L62 62M14 82L34 62'/%3E%3Cpath d='M14 0V14H0M82 0V14H96M82 96V82H96M14 96V82H0M19.8 0L0 19.8M76.2 0L96 19.8M76.2 96L96 76.2M19.8 96L0 76.2'/%3E%3C/svg%3E"),
                 #0b120f;
     --uis-line: var(--color-base-300); --uis-active-bg: rgb(16 185 129 / .14);
     --uis-stripe-a: rgb(16 185 129 / .30); --uis-stripe-b: rgb(16 185 129 / .08);
@@ -731,5 +735,5 @@
 
 @media print {
   .no-print, .drawer-side, .navbar { display: none !important; }
-  .ember-panel { background: #ffffff !important; }
+  .uis-page, .ember-panel { background: #ffffff !important; }
 }
