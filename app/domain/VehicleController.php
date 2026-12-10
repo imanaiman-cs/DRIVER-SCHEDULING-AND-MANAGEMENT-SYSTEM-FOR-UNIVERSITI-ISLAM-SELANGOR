@@ -1,8 +1,9 @@
 <?php
 // ============================================================
 // SDD_CLASS_202 - VehicleController (Domain Layer, SDD_PKG_200)
-// Rules for adding, viewing, updating and deactivating vehicles (UC002). A vehicle with upcoming bookings cannot go
-// Under Maintenance or be deactivated until each booking is moved to another vehicle (UC002C 3.2, UC002D 3.1).
+// Rules for adding, viewing, updating and deactivating vehicles (UC002) and pickup locations (UC034, AA only).
+// A vehicle with upcoming bookings cannot go Under Maintenance or be deactivated until each booking is moved to
+// another vehicle (UC002C 3.2, UC002D 3.1).
 // ============================================================
 
 class VehicleController
@@ -208,5 +209,58 @@ class VehicleController
         Task::update($id, ['vehicle_id' => $newVehicleID]);
         if ($t['driver_id']) { $notifier->notify([(int)$t['driver_id']], 'The vehicle of your task on ' . fmtDT($t['start_datetime']) . " was changed to {$nv['plate_no']}.", 'driver/task.php?id=' . $id); }
         return wfOk("The booking was moved to {$nv['plate_no']}.");
+    }
+
+    // ---------------------------------------------------------------- UC034 Manage Pickup Location (AA only)
+
+    /** UC034B: lists pickup locations (all or Active only). */
+    public function listLocations(bool $activeOnly = false): array
+    {
+        return PickupLocation::findAll($activeOnly);
+    }
+
+    public function getLocation(int $id): ?array
+    {
+        return PickupLocation::findByID($id);
+    }
+
+    /** Validates length and uniqueness of a pickup location name; returns [name, error]. */
+    private function checkLocationName(string $raw, int $exceptID = 0): array
+    {
+        $name = trim(preg_replace('/\s+/', ' ', $raw));
+        if ($name === '') { return [$name, 'Enter the pickup location name.']; }
+        if (mb_strlen($name) > 150) { return [$name, 'The name can be up to 150 characters.']; }
+        if (PickupLocation::findByName($name, $exceptID)) { return [$name, 'This pickup location already exists.']; }
+        return [$name, null];
+    }
+
+    /** UC034A: adds an Active pickup location. */
+    public function addLocation(array $user, string $name): array
+    {
+        if (($user['role'] ?? '') !== User::AA) { return wfFail('Only the Administrative Assistant can manage pickup locations.'); }
+        [$name, $err] = $this->checkLocationName($name);
+        if ($err) { return wfFail($err, ['errors' => ['name' => $err]]); }
+        PickupLocation::create($name);
+        return wfOk('The pickup location was added.');
+    }
+
+    /** UC034C: updates a pickup location name. */
+    public function updateLocation(array $user, int $id, string $name): array
+    {
+        if (($user['role'] ?? '') !== User::AA) { return wfFail('Only the Administrative Assistant can manage pickup locations.'); }
+        if (!PickupLocation::findByID($id)) { return wfFail('The pickup location was not found.'); }
+        [$name, $err] = $this->checkLocationName($name, $id);
+        if ($err) { return wfFail($err, ['errors' => ['name' => $err]]); }
+        PickupLocation::update($id, $name);
+        return wfOk('The pickup location was updated.');
+    }
+
+    /** UC034D: sets a pickup location to Inactive (default; kept for old requests) or back to Active. */
+    public function deactivateLocation(array $user, int $id, bool $active = false): array
+    {
+        if (($user['role'] ?? '') !== User::AA) { return wfFail('Only the Administrative Assistant can manage pickup locations.'); }
+        if (!PickupLocation::findByID($id)) { return wfFail('The pickup location was not found.'); }
+        PickupLocation::setStatus($id, $active ? PickupLocation::ACTIVE : PickupLocation::INACTIVE);
+        return wfOk($active ? 'The pickup location is active again.' : 'The pickup location was deactivated. It is no longer offered in new requests.');
     }
 }

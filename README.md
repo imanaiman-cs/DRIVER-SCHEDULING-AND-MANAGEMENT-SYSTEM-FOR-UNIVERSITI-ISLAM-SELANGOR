@@ -13,14 +13,14 @@ Documentation: `docs/SYSTEM_OVERVIEW.md`, `docs/DATABASE_STRUCTURE.md`, `docs/SR
 ```
 View Layer          the pages (admin/ staff/ supervisor/ driver/ + register, login, profile, notifications) and includes/ui.php
                     -> call the Domain Layer only (no SQL in a page)
-Domain Layer        app/domain/   AccountController, VehicleController, PickupLocationController, RequestController,
-                                  ApprovalController, AssignmentController, RecommendationService, RuleEngine,
-                                  FactBuilder, TaskController, DriverTaskController, ReportController,
-                                  NotificationService, EmailTemplate, DriverMessage, ScheduledJob
+Domain Layer        app/domain/   AccountController, VehicleController, RequestController, ApprovalController,
+                                  AssignmentController, RecommendationService, TaskController, DriverTaskController,
+                                  ReportController, NotificationService, ScheduledJob, EmailTemplate, DriverMessage,
+                                  RuleEngine, FactBuilder                                  (SDD_CLASS_201-215)
 Data Access Layer   app/data/     Database (PDO) + 18 tables: Department, User, Driver (+ driver_licence), Vehicle,
                                   Vendor, VendorBus, PickupLocation, FilterRule, Request, WelfareDuty, Task,
                                   TaskReport, TaskReportChange, ScheduleChange, DriverReplacement, Notification,
-                                  RequestStatusHistory
+                                  RequestStatusHistory                                     (SDD_CLASS_301-318)
 ```
 
 The classes are loaded automatically (`config/database.php`). The rules (weights, days/hours, charge) are in `config/settings.php`.
@@ -32,8 +32,8 @@ The classes are loaded automatically (`config/database.php`). The rules (weights
 | Staff | `Staff` | Register (UC013), New Request (UC018), My Request (UC017), Cancel (UC021), Profile (UC016) |
 | Head of Department | `Head of Department` | Department Request: approve / reject (UC025, UC028) + everything Staff does. Confirmed by the Assistant. One per department. |
 | Driver | `Driver` | My Task (UC023), Task Report (UC024), Schedule Change (UC022) + request vehicles (Self Drive lorry with valid GDL) |
-| Administrative Assistant | `Administrative Assistant` | New Request / My Request (UC018, UC017); **AA-only:** User Account (UC001, UC031–UC033), Vehicle (UC002), Assign Request Task (UC003), Assign Internal Task (UC005), Assign Welfare Duty (UC007), Replace Driver (UC008), Pickup Location (UC034); **Shared with HoA:** Internal Task CRUD (UC004), Welfare Duty CRUD (UC006), Driver Schedule (UC010), All Request (UC017), Report (UC011/012) |
-| Head of Admin | `Head of Admin` | Head of BPI: approves BPI staff requests (UC025), Pending Approval for assignments, internal tasks, welfare duty, replacements, Pay and Claim / Self Drive (UC025 A2, UC026, UC028), Schedule Change (UC027), plus Internal Task CRUD (UC004), Welfare Duty CRUD (UC006), Driver Schedule (UC010), All Request (UC017), Report (UC011/012), and own requests (routed to Registrar Office) |
+| Administrative Assistant | `Administrative Assistant` | New Request / My Request (UC018, UC017); **AA-only:** User Account (UC001, UC031–UC033), Vehicle (UC002), Assign Request Task (UC003), Internal Task (UC004, UC005), Welfare Duty (UC006, UC007), Replace Driver (UC008), Pickup Location (UC034); **Shared with HoA:** Driver Schedule (UC010), All Request (UC017), Report (UC011/012) |
+| Head of Admin | `Head of Admin` | Head of BPI: approves BPI staff requests (UC025), Pending Approval for assignments, internal tasks, welfare duty, replacements, Pay and Claim / Self Drive (UC025 A2, UC026, UC028), Schedule Change (UC027), plus Driver Schedule (UC010), All Request (UC017), Report (UC011/012), and own requests (routed to Registrar Office) |
 
 Staff and Heads of Department register themselves (UIS email + verification code). Drivers are created by the Assistant
 (login details e-mailed). The Assistant and Head of Admin accounts come with `database.sql`. Demo accounts: `LOGIN_ACCOUNTS.txt`.

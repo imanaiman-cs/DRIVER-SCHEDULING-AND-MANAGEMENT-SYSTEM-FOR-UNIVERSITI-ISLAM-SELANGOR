@@ -9,7 +9,7 @@ require_once '../includes/ui.php';
 requireRoles([User::AA]);
 
 $me = currentUser();
-$pc = new PickupLocationController();
+$vc = new VehicleController();
 $editId = (int)($_GET['edit'] ?? 0);
 $errors = []; $formError = null;
 $form = ['name' => ''];
@@ -17,16 +17,16 @@ $form = ['name' => ''];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
     $id = (int)($_POST['pickup_location_id'] ?? 0);
-    if ($act === 'deactivate' || $act === 'activate') { redirectWithResult($pc->setActive($me, $id, $act === 'activate'), 'pickup_locations.php'); }
-    $res = $act === 'update' ? $pc->updateLocation($me, $id, (string)($_POST['name'] ?? '')) : $pc->addLocation($me, (string)($_POST['name'] ?? ''));
+    if ($act === 'deactivate' || $act === 'activate') { redirectWithResult($vc->deactivateLocation($me, $id, $act === 'activate'), 'pickup_locations.php'); }
+    $res = $act === 'update' ? $vc->updateLocation($me, $id, (string)($_POST['name'] ?? '')) : $vc->addLocation($me, (string)($_POST['name'] ?? ''));
     if ($res['ok']) { redirectWithResult($res, 'pickup_locations.php'); }
     $errors = $res['errors'] ?? []; $formError = $res['message']; $form['name'] = (string)($_POST['name'] ?? '');
     $editId = $act === 'update' ? $id : 0;
-} elseif ($editId && ($e = PickupLocation::findByID($editId))) {
+} elseif ($editId && ($e = $vc->getLocation($editId))) {
     $form['name'] = $e['name'];
 } else { $editId = 0; }
 
-$rows = $pc->listLocations();
+$rows = $vc->listLocations();
 adminPageStart('Pickup Location');
 pageHeader('Pickup Location', 'location-dot', 'The places a driver picks passengers up. They are offered in a new vehicle request. A location is never deleted: deactivate it.');
 if ($formError && !$errors) { echo '<div class="alert alert-soft alert-error mb-5"><i class="fas fa-circle-exclamation"></i><span>' . h($formError) . '</span></div>'; }

@@ -413,20 +413,22 @@ def main():
         'admin/users.php', 'admin/add_driver.php', 'admin/edit_user.php?id=8', 'admin/view_user.php?id=8',
         'admin/vehicles.php', 'admin/add_vehicle.php', 'admin/edit_vehicle.php?id=1', 'admin/view_vehicle.php?id=1',
         'admin/assign_driver.php', f'admin/replace_driver.php?task={tid}', 'admin/pickup_locations.php',
-        'admin/schedule.php?view=replace', f'admin/internal_tasks.php?assign={it}',
+        'admin/schedule.php?view=replace', 'admin/internal_tasks.php', f'admin/internal_tasks.php?assign={it}',
+        'admin/welfare.php', f'admin/welfare.php?week={nxt}',
     ]:
         r = hoa.s.get(f'{BASE}/{aa_page}', allow_redirects=False)
         ok(r.status_code == 302, f'HoA blocked from AA-only page {aa_page}')
-    hoa.get('admin/internal_tasks.php')
+    hoa.get('admin/dashboard.php')
+    r_it_save = hoa.s.post(f'{BASE}/admin/internal_tasks.php', data={'csrf_token': hoa.token, 'action': 'save', 'task_id': '0', 'task_type': 'Workshop', 'task_date': day(4), 'start_time': '09:00', 'end_time': '11:00', 'vehicle_id': '2', 'description': 'Blocked'}, allow_redirects=False)
+    ok(r_it_save.status_code == 302 and 'dashboard.php' in r_it_save.headers.get('Location', ''), 'HoA blocked from POST UC004 save internal task')
     r_it_assign = hoa.s.post(f'{BASE}/admin/internal_tasks.php', data={'csrf_token': hoa.token, 'action': 'assign', 'task_id': it, 'driver_id': dvid}, allow_redirects=False)
     ok(r_it_assign.status_code == 302 and 'dashboard.php' in r_it_assign.headers.get('Location', ''), 'HoA blocked from POST UC005 assign internal task')
-    hoa.get(f'admin/welfare.php?week={nxt}')
+    r_wf_create = hoa.s.post(f'{BASE}/admin/welfare.php', data={'csrf_token': hoa.token, 'action': 'create', 'week': nxt}, allow_redirects=False)
+    ok(r_wf_create.status_code == 302 and 'dashboard.php' in r_wf_create.headers.get('Location', ''), 'HoA blocked from POST UC006 create welfare duty')
     r_wf_assign = hoa.s.post(f'{BASE}/admin/welfare.php', data={'csrf_token': hoa.token, 'action': 'assign', 'week': nxt}, allow_redirects=False)
     ok(r_wf_assign.status_code == 302 and 'dashboard.php' in r_wf_assign.headers.get('Location', ''), 'HoA blocked from POST UC007 assign welfare duty')
-    for hoa_page in ['admin/dashboard.php', 'admin/approvals.php', 'admin/schedule_changes.php', 'admin/vehicle_requests.php', 'admin/schedule.php', 'admin/internal_tasks.php', 'admin/welfare.php', 'admin/reports.php']:
+    for hoa_page in ['admin/dashboard.php', 'admin/approvals.php', 'admin/schedule_changes.php', 'admin/vehicle_requests.php', 'admin/schedule.php', 'admin/reports.php']:
         ok(hoa.get(hoa_page) is not None, f'HoA accesses permitted page {hoa_page}')
-    ok('Assign Driver' not in hoa.get('admin/internal_tasks.php'), 'HoA does not see Assign Driver button on Internal Task')
-    ok('Submit to the Head of Admin' not in hoa.get(f'admin/welfare.php?week={nxt}'), 'HoA does not see Assign submit button on Welfare Duty')
 
     print('\nNo SQL in the View Layer')
     view = [f for d in ['', 'staff', 'supervisor', 'driver', 'admin', 'ajax'] for f in __import__('glob').glob(f'{ROOT}/{d}/*.php')]
