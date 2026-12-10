@@ -117,7 +117,7 @@ def main():
     stf.post('staff/request_vehicle.php', form(day(5), '09:00', day(5), '16:00', 'Car', 'With Driver', 'Official'), files={'document': pdf})
     rid = last()
     ok(status(rid) == 'Pending', 'request saved as Pending')
-    ok(one(f"SELECT supporting_doc IS NOT NULL FROM request WHERE request_id={rid}") == '1', 'supporting letter stored in request.supporting_doc')
+    ok(one(f"SELECT document_path IS NOT NULL FROM request WHERE request_id={rid}") == '1', 'supporting letter stored in request.document_path')
     ok(one(f"SELECT COUNT(*) FROM vehicle_reservation WHERE request_id={rid} AND status='Active' AND vehicle_id IS NULL") == '1', 'one car unit reserved (vehicle chosen later)')
     ok(one(f"SELECT COUNT(*) FROM notification WHERE user_id=3 AND link LIKE '%id={rid}'") == '1', 'HoD of the department (hos002) notified (UC019)')
     ok(one(f"SELECT CONCAT(old_status IS NULL, new_status) FROM request_status_history WHERE request_id={rid}") == '1Pending', 'status history written')
@@ -331,7 +331,7 @@ def main():
 
     print('\nUC001 accounts, UC013 register, UC015 reset, UC016 profile')
     adm.post('admin/add_driver.php', {'staff_id': 'drv013', 'name': 'Test Driver', 'email': 'test.driver@uis.edu.my', 'phone_no': '012-1112222',
-                                      'licence_classes[]': ['D', 'GDL'], 'licence_expiry': day(400), 'start_date': '2020-01-01'})
+                                      'licence_classes[]': ['D', 'GDL'], 'licence_expiry': day(400), 'join_date': '2020-01-01', 'driver_category': 'Carpool'})
     nid = one("SELECT user_id FROM `user` WHERE staff_id='drv013'")
     ok(nid is not None and one(f"SELECT role FROM `user` WHERE user_id={nid}") == 'Driver', 'driver account created (UC001A)')
     ok(one(f"SELECT COUNT(*) FROM driver_licence WHERE driver_id={nid}") == '2', 'licence classes stored in driver_licence')
