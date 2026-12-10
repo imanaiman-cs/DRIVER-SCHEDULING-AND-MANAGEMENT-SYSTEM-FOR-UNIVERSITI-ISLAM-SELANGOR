@@ -69,14 +69,26 @@ class Database
         if (!self::getConnection()->inTransaction()) { self::getConnection()->beginTransaction(); }
     }
 
+    /**
+     * Test runner only (tests/run.php): the test owns the transaction and rolls it back at the end, so the commit and
+     * rollback of the code under test do nothing. Without it a controller that commits would save the test data for good.
+     */
+    public static bool $testMode = false;
+
     /** Saves the transaction. */
     public static function commit(): void
     {
-        if (self::getConnection()->inTransaction()) { self::getConnection()->commit(); }
+        if (!self::$testMode && self::getConnection()->inTransaction()) { self::getConnection()->commit(); }
     }
 
     /** Cancels the transaction. */
     public static function rollback(): void
+    {
+        if (!self::$testMode && self::getConnection()->inTransaction()) { self::getConnection()->rollBack(); }
+    }
+
+    /** Cancels the open transaction even in test mode (the test runner, after each test). */
+    public static function rollbackAll(): void
     {
         if (self::getConnection()->inTransaction()) { self::getConnection()->rollBack(); }
     }
