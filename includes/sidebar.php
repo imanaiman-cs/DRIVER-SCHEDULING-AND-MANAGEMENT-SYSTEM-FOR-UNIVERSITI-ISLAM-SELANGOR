@@ -32,6 +32,7 @@ $_badge = ['assign' => 0, 'approvals' => 0, 'head' => 0, 'changes' => 0, 'pendin
 $_app_unread = 0;
 $_app_notifs = [];
 $_app_read = 0;
+$_app_total = 0;
 if (isLoggedIn()) {
     try {
         $_me = currentUser();
@@ -50,9 +51,10 @@ if (isLoggedIn()) {
         }
         $_ns = new NotificationService();
         $_app_unread = $_ns->countUnread((int)$_SESSION['user_id']);
-        $_app_list = $_ns->listForUser((int)$_SESSION['user_id'], 6, 0);
+        $_app_list = $_ns->listForUser((int)$_SESSION['user_id'], 5, 0);
         $_app_notifs = $_app_list['rows'];
-        $_app_read = max(0, (int)$_app_list['total'] - (int)$_app_list['unread']);   // read notifications (for "Delete read")
+        $_app_total = (int)$_app_list['total'];
+        $_app_read = max(0, $_app_total - (int)$_app_list['unread']);   // read notifications (for "Delete read")
     } catch (Throwable $e) {
         appLog('error', 'sidebar: ' . $e->getMessage());
     }
@@ -197,36 +199,44 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
                 <?php endif; ?>
             </div>
         </div>
-        <div tabindex="0" class="dropdown-content z-50 mt-2 w-80 rounded-lg border border-base-300 bg-base-100 p-2 shadow-lg" id="bellMenu">
-            <div class="flex items-center justify-between gap-2 px-3 pt-2 pb-1">
-                <span class="text-sm font-semibold">Notifications<?php if ($_app_unread): ?> <span class="badge badge-sm badge-primary ms-1" id="bellCount"><?php echo $_app_unread; ?> new</span><?php endif; ?></span>
+        <div tabindex="0" class="dropdown-content z-50 mt-2 w-96 max-w-[calc(100vw-1.5rem)] rounded-xl border border-base-300 bg-base-100 p-0 shadow-xl" id="bellMenu">
+            <div class="rounded-t-xl border-b border-base-200 bg-base-200/35 px-3.5 py-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-bold">Notifications<?php if ($_app_unread): ?> <span class="badge badge-xs badge-primary ms-1" id="bellCount"><?php echo $_app_unread; ?> new</span><?php endif; ?></span>
+                    <div class="flex items-center gap-1<?php echo $_app_notifs ? '' : ' hidden'; ?>" id="bellActions">
+                        <button type="button" class="btn btn-ghost btn-xs<?php echo $_app_unread ? '' : ' hidden'; ?>" id="bellReadAll" title="Mark all notifications as read"><i class="fas fa-check-double text-primary" aria-hidden="true"></i>Mark all read</button>
+                        <details class="dropdown dropdown-end" id="bellDeleteMenu">
+                            <summary class="btn btn-ghost btn-xs text-error" title="Delete notifications"><i class="fas fa-trash-can" aria-hidden="true"></i><i class="fas fa-caret-down text-[0.65rem]" aria-hidden="true"></i></summary>
+                            <ul class="menu dropdown-content z-[60] mt-1 w-56 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
+                                <li class="<?php echo $_app_read > 0 ? '' : 'menu-disabled'; ?>" id="bellDeleteReadItem"><button type="button" id="bellDeleteRead"><i class="fas fa-envelope-open" aria-hidden="true"></i>Delete read<span class="text-xs text-base-content/55">(keep unread)</span></button></li>
+                                <li><button type="button" class="text-error" id="bellDeleteAll"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete all&hellip;</button></li>
+                            </ul>
+                        </details>
+                    </div>
+                </div>
             </div>
-            <div class="flex items-center justify-between gap-2 border-b border-base-200 px-2 pb-2<?php echo $_app_notifs ? '' : ' hidden'; ?>" id="bellActions">
-                <button type="button" class="btn btn-ghost btn-xs<?php echo $_app_unread ? '' : ' hidden'; ?>" id="bellReadAll" title="Mark all notifications as read"><i class="fas fa-check-double text-primary" aria-hidden="true"></i>Mark all read</button>
-                <details class="dropdown dropdown-end ms-auto" id="bellDeleteMenu">
-                    <summary class="btn btn-ghost btn-xs text-error" title="Delete notifications"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete<i class="fas fa-caret-down text-[0.65rem]" aria-hidden="true"></i></summary>
-                    <ul class="menu dropdown-content z-[60] mt-1 w-56 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
-                        <li class="<?php echo $_app_read > 0 ? '' : 'menu-disabled'; ?>" id="bellDeleteReadItem"><button type="button" id="bellDeleteRead"><i class="fas fa-envelope-open" aria-hidden="true"></i>Delete read<span class="text-xs text-base-content/55">(keep unread)</span></button></li>
-                        <li><button type="button" class="text-error" id="bellDeleteAll"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete all&hellip;</button></li>
-                    </ul>
-                </details>
-            </div>
-            <ul class="menu w-full p-0" id="bellList">
+            <ul class="max-h-96 divide-y divide-base-200 overflow-y-auto" id="bellList">
                 <?php foreach ($_app_notifs as $_n): ?>
-                <li class="relative" data-notif="<?php echo (int)$_n['notification_id']; ?>" data-read="<?php echo $_n['is_read'] ? '1' : '0'; ?>">
-                    <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-1.5 right-1 z-10 text-base-content/45 hover:text-error" data-notif-delete="<?php echo (int)$_n['notification_id']; ?>" aria-label="Remove this notification" title="Remove"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-                    <a href="<?php echo SITE_URL; ?>/notifications.php?open=<?php echo (int)$_n['notification_id']; ?>" class="flex-col items-start gap-0.5 rounded-md pe-8">
-                        <span class="text-sm <?php echo $_n['is_read'] ? 'text-base-content/70' : 'font-medium'; ?>">
+                <li class="relative transition hover:bg-base-200/60 <?php echo $_n['is_read'] ? '' : 'bg-primary/5'; ?>" data-notif="<?php echo (int)$_n['notification_id']; ?>" data-read="<?php echo $_n['is_read'] ? '1' : '0'; ?>">
+                    <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-2 right-2 z-10 text-base-content/40 hover:text-error" data-notif-delete="<?php echo (int)$_n['notification_id']; ?>" aria-label="Remove this notification" title="Remove"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                    <a href="<?php echo SITE_URL; ?>/notifications.php?open=<?php echo (int)$_n['notification_id']; ?>" class="flex flex-col gap-1 px-3.5 py-2.5 pe-10 text-start">
+                        <span class="line-clamp-2 text-xs leading-relaxed <?php echo $_n['is_read'] ? 'text-base-content/70' : 'font-medium text-base-content'; ?>">
                             <?php if (!$_n['is_read']): ?><span class="me-1.5 inline-block size-2 rounded-full bg-primary align-middle"></span><?php endif; ?>
                             <?php echo htmlspecialchars($_n['message']); ?>
                         </span>
-                        <span class="text-xs text-base-content/65"><?php echo date('d M Y, H:i', strtotime($_n['date_sent'])); ?></span>
+                        <span class="text-[11px] text-base-content/55 tabular-nums"><?php echo date('d M Y, H:i', strtotime($_n['date_sent'])); ?></span>
                     </a>
                 </li>
                 <?php endforeach; ?>
-                <li class="disabled<?php echo $_app_notifs ? ' hidden' : ''; ?>" id="bellEmpty"><span class="justify-center py-4 text-sm"><i class="fas fa-check-circle text-success" aria-hidden="true"></i>All clear</span></li>
+                <li class="<?php echo $_app_notifs ? 'hidden' : ''; ?>" id="bellEmpty"><div class="flex items-center justify-center gap-2 py-8 text-sm text-base-content/60"><i class="fas fa-check-circle text-success" aria-hidden="true"></i><span>All clear</span></div></li>
             </ul>
-            <a class="btn btn-sm btn-block mt-1" href="<?php echo SITE_URL; ?>/notifications.php">See all notifications</a>
+            <div class="rounded-b-xl border-t border-base-200 bg-base-200/30 p-2">
+                <a class="btn btn-sm btn-ghost btn-block justify-center" href="<?php echo SITE_URL; ?>/notifications.php">
+                    <span>See all notifications</span>
+                    <?php if ($_app_total > 5): ?><span class="badge badge-ghost badge-xs ms-1 tabular-nums"><?php echo $_app_total; ?></span><?php endif; ?>
+                    <i class="fas fa-arrow-right ms-1 text-xs opacity-60" aria-hidden="true"></i>
+                </a>
+            </div>
         </div>
     </div>
     <script>
@@ -245,8 +255,9 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
         }
         function markRowRead(li) {
             li.dataset.read = '1';
+            li.classList.remove('bg-primary/5');
             var txt = li.querySelector('a > span');
-            if (txt) { txt.classList.remove('font-medium'); txt.classList.add('text-base-content/70'); var dot = txt.querySelector('.rounded-full'); if (dot) { dot.remove(); } }
+            if (txt) { txt.classList.remove('font-medium', 'text-base-content'); txt.classList.add('text-base-content/70'); var dot = txt.querySelector('.rounded-full'); if (dot) { dot.remove(); } }
         }
         function after(d) {
             if (!d || !d.success) { return; }
