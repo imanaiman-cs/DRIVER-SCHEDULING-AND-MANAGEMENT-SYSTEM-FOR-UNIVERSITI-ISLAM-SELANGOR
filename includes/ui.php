@@ -492,14 +492,14 @@ function uisProfileBannerHtml(): string
     <!-- Brand Identity (offset clear of the overlapping bottom-left profile avatar) -->
     <div class="relative z-10 flex w-full items-center gap-3.5 px-5 pt-4 sm:gap-5 sm:ps-40 sm:pe-10 sm:pt-0">
         <img src="{$crest}" alt="Universiti Islam Selangor" class="h-12 w-12 shrink-0 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.38)] sm:h-16 sm:w-16">
-        <span class="h-10 w-[2px] shrink-0 rounded-full bg-gradient-to-b from-[#fde047] via-[#eab308] to-[#a16207] sm:h-13" aria-hidden="true"></span>
+        <span class="h-10 w-[2px] shrink-0 rounded-full bg-gradient-to-b from-[#fde047] via-[#eab308] to-[#a16207] sm:h-14" aria-hidden="true"></span>
         <div class="min-w-0">
-            <div class="truncate text-base font-bold tracking-tight text-white drop-shadow-xs sm:text-2xl">UIS Driver Management System</div>
+            <div class="text-sm font-bold leading-snug tracking-tight text-white drop-shadow-xs sm:text-xl lg:text-[1.45rem]">UIS Driver Scheduling and Management System</div>
             <div class="mt-1 flex items-center gap-2.5">
                 <span class="h-[2.5px] w-6 shrink-0 rounded-full bg-gradient-to-r from-[#fde047] to-[#ca8a04] sm:w-8" aria-hidden="true"></span>
-                <span class="truncate text-[11px] font-medium tracking-[0.14em] text-emerald-50/90 uppercase sm:text-xs">Universiti Islam Selangor</span>
+                <span class="text-[10px] font-medium tracking-[0.14em] text-emerald-50/90 uppercase sm:text-xs">For Universiti Islam Selangor</span>
             </div>
-            <div class="mt-2 hidden h-px w-full max-w-md bg-gradient-to-r from-emerald-300/60 via-emerald-200/40 to-transparent sm:block"></div>
+            <div class="mt-2 hidden h-px w-full max-w-lg bg-gradient-to-r from-emerald-300/60 via-emerald-200/40 to-transparent sm:block"></div>
         </div>
     </div>
 </div>
