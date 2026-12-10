@@ -171,8 +171,8 @@ function uisLangSwitch(string $extra = ''): string
 /** The light / dark switch. */
 function uisThemeSwitch(string $extra = ''): string
 {
-    return '<button type="button" class="btn btn-circle ' . $extra . '" data-theme-toggle aria-label="Switch to dark mode" title="Light / dark mode">'
-        . '<i class="fas fa-moon" aria-hidden="true"></i></button>';
+    return '<button type="button" class="btn btn-circle ' . $extra . '" data-theme-toggle aria-label="Switch to light mode" title="Light / dark mode">'
+        . '<i class="fas fa-sun" aria-hidden="true"></i></button>';
 }
 
 /** <head> script for light / dark: applied before paint (no flash), and the click handler for [data-theme-toggle]. */
@@ -181,12 +181,8 @@ function uisThemeHead(): void
     ?>
     <script>
     (function () {
-        var KEY = 'uis-theme-v2', root = document.documentElement;
-        try {
-            var saved = localStorage.getItem(KEY);
-            if (saved === 'dark') { root.setAttribute('data-theme', 'uis'); }
-            else { root.setAttribute('data-theme', 'uis-light'); }
-        } catch (e) {}
+        var KEY = 'uis-theme', root = document.documentElement;
+        try { if (localStorage.getItem(KEY) === 'dark') { root.setAttribute('data-theme', 'uis'); } } catch (e) {}
         function sync() {
             var light = root.getAttribute('data-theme') === 'uis-light';
             var tr = typeof window.uisT === 'function' ? window.uisT : function (s) { return s; };
