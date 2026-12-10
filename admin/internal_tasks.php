@@ -56,6 +56,7 @@ $renderAssignCards = function (array $rec): string {
             . '</div>'
             . '<div class="mt-1.5 font-bold leading-snug">' . h($c['name']) . '</div>'
             . ($c['on_welfare'] ? '<div class="mt-1"><span class="badge badge-warning badge-xs">Welfare duty</span></div>' : '')
+            . '<div class="mt-2">' . driverScoreBarHtml((float)$c['score'], !empty($c['recommended'])) . '</div>'
             . '<div class="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-base-content/65">'
             . '<span>' . (int)$c['tasks'] . ' tasks/mo</span>'
             . '<span>' . (int)$c['weekend'] . ' wknd</span>'
@@ -73,7 +74,7 @@ $renderAssignCards = function (array $rec): string {
                 . ($c['on_welfare'] ? ' <span class="badge badge-warning badge-xs">Welfare duty</span>' : '')
                 . '<div class="text-xs text-base-content/60">' . (int)$c['request'] . ' req, ' . (int)$c['internal'] . ' int, ' . (int)$c['welfare'] . ' wel</div></td>'
                 . '<td class="text-end">' . (int)$c['tasks'] . '</td><td class="text-end">' . (int)$c['weekend'] . '</td><td class="text-end">' . h($c['years']) . ' yrs</td>'
-                . '<td class="text-end font-semibold">' . number_format($c['score'] * 100, 0) . '%</td>'
+                . '<td class="w-32"><div class="flex items-center gap-2"><div class="flex-1">' . driverScoreBarHtml((float)$c['score'], !empty($c['recommended'])) . '</div><span class="w-8 text-end text-xs font-semibold tabular-nums">' . number_format($c['score'] * 100, 0) . '%</span></div></td>'
                 . '<td class="text-end"><button type="button" class="btn btn-xs btn-outline btn-primary" data-pick-driver="' . $did . '">Select</button></td></tr>';
         }
         $h .= '</tbody></table></div></details>';

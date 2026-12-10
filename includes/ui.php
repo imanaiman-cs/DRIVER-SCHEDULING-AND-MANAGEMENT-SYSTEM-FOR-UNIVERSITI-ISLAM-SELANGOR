@@ -360,17 +360,29 @@ function driverOptionsHtml(array $rec, int $selected = 0): string
     return $h;
 }
 
-/** The ranked table shown next to a picker (UC009 1.5). */
-function recommendationTableHtml(array $rec): string
+/** Visual score progress bar (0–100%) for driver recommendation cards and tables. */
+function driverScoreBarHtml(float $score, bool $recommended = true): string
+{
+    $pct = max(0, min(100, (int)round($score * 100)));
+    $bar = $recommended ? 'bg-primary' : ($pct >= 50 ? 'bg-warning' : 'bg-base-content/35');
+    return '<div class="h-1.5 w-full overflow-hidden rounded-full bg-base-300/70"><div class="h-full rounded-full ' . $bar . '" style="width:' . $pct . '%"></div></div>';
+}
+
+/** The ranked table shown next to a picker (UC009 1.5). Pass $clickable=true to allow clicking rows to pick #driver_id. */
+function recommendationTableHtml(array $rec, bool $clickable = false): string
 {
     if (!$rec['ranked']) { return '<div class="alert alert-soft alert-warning text-sm"><i class="fas fa-triangle-exclamation"></i><span>No suitable driver is available for this period.</span></div>'; }
-    $h = '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>#</th><th>Driver</th><th class="text-end">Tasks this month</th><th class="text-end">Weekend</th><th class="text-end">Experience</th><th class="text-end">Score</th></tr></thead><tbody>';
+    $h = '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>#</th><th>Driver</th><th class="text-end">Tasks this month</th><th class="text-end">Weekend</th><th class="text-end">Experience</th><th class="w-36">Score</th>' . ($clickable ? '<th></th>' : '') . '</tr></thead><tbody>';
     foreach ($rec['ranked'] as $c) {
+        $did = (int)$c['driver_id'];
+        $pct = max(0, min(100, (int)round($c['score'] * 100)));
         $h .= '<tr class="' . ($c['recommended'] ? 'bg-success/5' : '') . '"><td>' . (int)$c['rank'] . '</td><td>' . h($c['name'])
             . ($c['recommended'] ? ' <span class="badge badge-success badge-xs">Recommended</span>' : '') . ($c['on_welfare'] ? ' <span class="badge badge-warning badge-xs" title="On welfare duty on that date">Welfare duty</span>' : '')
             . '<div class="text-xs text-base-content/60">' . (int)$c['request'] . ' request, ' . (int)$c['internal'] . ' internal, ' . (int)$c['welfare'] . ' welfare</div></td>'
-            . '<td class="text-end">' . (int)$c['tasks'] . '</td><td class="text-end">' . (int)$c['weekend'] . '</td><td class="text-end">' . h($c['years']) . ' yrs</td>'
-            . '<td class="text-end font-medium">' . number_format($c['score'] * 100, 0) . '%</td></tr>';
+            . '<td class="text-end tabular-nums">' . (int)$c['tasks'] . '</td><td class="text-end tabular-nums">' . (int)$c['weekend'] . '</td><td class="text-end tabular-nums">' . h($c['years']) . ' yrs</td>'
+            . '<td><div class="flex items-center gap-2"><div class="flex-1">' . driverScoreBarHtml((float)$c['score'], !empty($c['recommended'])) . '</div><span class="w-9 text-end text-xs font-bold tabular-nums">' . $pct . '%</span></div></td>'
+            . ($clickable ? '<td class="text-end"><button type="button" class="btn btn-xs btn-outline btn-primary" data-pick-driver="' . $did . '">Select</button></td>' : '')
+            . '</tr>';
     }
     $h .= '</tbody></table></div>';
     if ($rec['excluded']) {
