@@ -53,8 +53,8 @@ $renderFields = function () use ($u, $src, $departments, $errors, $formError): v
     <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="role">Role</label>
         <?php if (in_array($u['role'], [User::STAFF, User::HOD], true)): ?>
         <select class="select w-full<?= errClass($errors, 'role', 'select') ?>" id="role" name="role">
-            <option <?= $src['role'] === User::STAFF ? 'selected' : '' ?>>Staff</option>
-            <option <?= $src['role'] === User::HOD ? 'selected' : '' ?>>Head of Department</option>
+            <option value="<?= h(User::STAFF) ?>" <?= $src['role'] === User::STAFF ? 'selected' : '' ?>>Staff</option>
+            <option value="<?= h(User::HOD) ?>" <?= $src['role'] === User::HOD ? 'selected' : '' ?>>Head of Department</option>
         </select><?= fieldError($errors, 'role') ?>
         <?php else: ?><input class="input w-full" value="<?= h($u['role']) ?>" disabled><?php endif; ?></div>
     <?php if ($u['role'] === User::DRIVER): ?><?= driverFieldsHtml($src, $errors) ?><?php endif; ?>

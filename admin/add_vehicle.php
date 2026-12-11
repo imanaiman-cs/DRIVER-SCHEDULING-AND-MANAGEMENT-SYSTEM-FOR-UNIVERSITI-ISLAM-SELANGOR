@@ -36,7 +36,7 @@ $renderFields = function () use ($errors, $formError, $v, $sel): void {
         <input class="input w-full uppercase<?= errClass($errors, 'plate_no') ?>" id="plate_number" name="plate_no" maxlength="15" required value="<?= $v('plate_no') ?>"><?= fieldError($errors, 'plate_no') ?></div>
     <div class="col-span-6 sm:col-span-4"><label class="mb-1 block text-sm font-medium" for="vehicle_type">Vehicle type</label>
         <select class="select w-full<?= errClass($errors, 'type', 'select') ?>" id="vehicle_type" name="type" required><option value="">Select</option>
-            <?php foreach (Vehicle::TYPES as $t): ?><option <?= $sel('type', $t) ?>><?= $t ?></option><?php endforeach; ?></select><?= fieldError($errors, 'type') ?></div>
+            <?php foreach (Vehicle::TYPES as $t): ?><option value="<?= h($t) ?>" <?= $sel('type', $t) ?>><?= h($t) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'type') ?></div>
     <div class="col-span-6 sm:col-span-4"><label class="mb-1 block text-sm font-medium" for="licence_required">Required licence class</label>
         <select class="select w-full<?= errClass($errors, 'licence_required', 'select') ?>" id="licence_required" name="licence_required" required><option value="">Select</option>
             <?php foreach (Driver::LICENCE_CLASSES as $k => $l): ?><option value="<?= $k ?>" <?= $sel('licence_required', $k) ?>><?= h($l) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'licence_required') ?></div>
@@ -46,14 +46,14 @@ $renderFields = function () use ($errors, $formError, $v, $sel): void {
         <input class="input w-full<?= errClass($errors, 'model') ?>" id="model" name="model" maxlength="50" required value="<?= $v('model') ?>"><?= fieldError($errors, 'model') ?></div>
     <div class="col-span-6 sm:col-span-3"><label class="mb-1 block text-sm font-medium" for="fuel_type">Fuel type</label>
         <select class="select w-full<?= errClass($errors, 'fuel_type', 'select') ?>" id="fuel_type" name="fuel_type" required><option value="">Select</option>
-            <?php foreach (Vehicle::FUEL_TYPES as $f): ?><option <?= $sel('fuel_type', $f) ?>><?= $f ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_type') ?></div>
+            <?php foreach (Vehicle::FUEL_TYPES as $f): ?><option value="<?= h($f) ?>" <?= $sel('fuel_type', $f) ?>><?= h($f) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_type') ?></div>
     <div class="col-span-6 sm:col-span-3"><label class="mb-1 block text-sm font-medium" for="capacity">Seating capacity</label>
         <input type="number" class="input w-full<?= errClass($errors, 'capacity') ?>" id="capacity" name="capacity" min="1" max="100" required value="<?= $v('capacity') ?>"><?= fieldError($errors, 'capacity') ?></div>
     <div class="col-span-6 sm:col-span-3"><label class="mb-1 block text-sm font-medium" for="current_mileage">Current mileage (km)</label>
         <input type="number" class="input w-full<?= errClass($errors, 'current_mileage') ?>" id="current_mileage" name="current_mileage" min="0" required value="<?= $v('current_mileage') ?>"><?= fieldError($errors, 'current_mileage') ?></div>
     <div class="col-span-6 sm:col-span-3"><label class="mb-1 block text-sm font-medium" for="fuel_level">Current fuel level</label>
         <select class="select w-full<?= errClass($errors, 'fuel_level', 'select') ?>" id="fuel_level" name="fuel_level" required><option value="">Select</option>
-            <?php foreach (Vehicle::FUEL_LEVELS as $f): ?><option <?= $sel('fuel_level', $f) ?>><?= $f ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_level') ?></div>
+            <?php foreach (Vehicle::FUEL_LEVELS as $f): ?><option value="<?= h($f) ?>" <?= $sel('fuel_level', $f) ?>><?= h($f) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_level') ?></div>
     <div class="col-span-12 flex flex-wrap items-center gap-4 rounded-xl border border-base-300 bg-base-200/40 p-3">
         <img id="vehiclePhotoPreview" src="" alt="" class="hidden h-20 w-30 shrink-0 rounded-lg bg-base-200 ring-1 ring-base-content/10 object-cover object-center">
         <div class="min-w-0 flex-1">
