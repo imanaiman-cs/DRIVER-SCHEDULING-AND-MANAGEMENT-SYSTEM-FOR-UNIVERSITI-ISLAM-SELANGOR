@@ -224,7 +224,7 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
                 $photoUrl = vehiclePhotoUrl($info['vehicle_photo'] ?? null, $info['vehicle_type'] ?? $r['vehicle_type']);
                 $vehTitle = trim(($info['brand'] ?? '') . ' ' . ($info['model'] ?? ''));
                 $vehType = (string)($info['vehicle_type'] ?? $r['vehicle_type']);
-                $canViewVehicle = !$staffView && (currentUser()['role'] ?? '') === User::AA;
+                $canViewVehicle = !$staffView;
                 $plateEl = $canViewVehicle
                     ? '<a href="' . h(SITE_URL . '/admin/view_vehicle.php?id=' . (int)$vid) . '" class="hover:opacity-80" title="View vehicle details">' . plate($info['plate_no']) . '</a>'
                     : plate($info['plate_no']);

@@ -10,9 +10,9 @@ require_once '../config/database.php';
 require_once '../includes/ui.php';
 requireAdmin();
 
-$isAA = (currentUser()['role'] ?? '') === User::AA;
+$isAA = in_array(currentUser()['role'] ?? '', [User::AA, User::HOA], true);
 $view = in_array($_GET['view'] ?? '', ['day', 'month', 'replace'], true) ? $_GET['view'] : 'week';
-if ($view === 'replace' && !$isAA) { requireRoles([User::AA]); }
+if ($view === 'replace' && !$isAA) { requireAdmin(); }
 $date = isValidDate((string)($_GET['date'] ?? '')) ? $_GET['date'] : date('Y-m-d');
 $fDriver = (int)($_GET['driver_id'] ?? 0);
 $fVehicle = (int)($_GET['vehicle_id'] ?? 0);

@@ -9,7 +9,7 @@
 $current_page = 'edit_user.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireRoles([User::AA]);
+requireAdmin();
 
 $isModal = !empty($_GET['modal']) || !empty($_POST['_modal']);
 $returnTo = ($_GET['return'] ?? $_POST['_return'] ?? '') === 'view' ? 'view' : 'list';

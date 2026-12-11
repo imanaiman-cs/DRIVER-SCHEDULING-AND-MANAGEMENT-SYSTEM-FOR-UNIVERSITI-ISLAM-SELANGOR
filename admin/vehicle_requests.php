@@ -16,7 +16,7 @@ $list = $rc->listRequests($me, 'all', $vals + ['limit' => 20, 'offset' => ($page
 $pg = paginate($list['total'], $page, 20);
 adminPageStart('All Request');
 pageHeader('All Request', 'file-signature', 'Vehicle requests from all departments.',
-    $me['role'] === User::AA ? '<a class="btn btn-primary" href="assign_driver.php"><i class="fas fa-user-plus"></i>Assign Request Task</a>' : '');
+    '<a class="btn btn-primary" href="assign_driver.php"><i class="fas fa-user-plus"></i>Assign Request Task</a>');
 echo requestFilterForm($vals, [], true);
 echo requestListTable($list['rows'], true, $rc);
 echo pagerHtml($pg, fn($i) => '?' . http_build_query(array_filter($vals + ['page' => $i])));

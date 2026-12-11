@@ -11,7 +11,7 @@
 $current_page = 'assign_driver.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireRoles([User::AA]);
+requireAdmin();
 
 $me = currentUser();
 $ac = new AssignmentController();

@@ -38,7 +38,7 @@ if (isLoggedIn()) {
         $_me = currentUser();
         $_pending = (new ApprovalController())->countPending($_me);
         $_badge['head'] = $_pending['head'];
-        if ($role === User::AA) {
+        if ($_is_admin_role) {
             $_ac = new AssignmentController();
             $_badge['assign'] = count($_ac->listWaiting('Request'));
             $_badge['replace'] = count($_ac->listWaiting('Replacement'));
@@ -75,28 +75,22 @@ if ($_is_admin_role) {
     }
     $_menu['Requests'] = [
         [['vehicle_requests.php'], 'admin/vehicle_requests.php', 'file-signature', 'All Request', null],
+        [['assign_driver.php'], 'admin/assign_driver.php', 'user-plus', 'Assign Request Task', 'assign'],
     ];
-    if ($role === User::AA) {
-        $_menu['Requests'][] = [['assign_driver.php'], 'admin/assign_driver.php', 'user-plus', 'Assign Request Task', 'assign'];
-    }
     $_menu['My Vehicle Requests'] = [
         [['request_vehicle.php'], 'staff/request_vehicle.php', 'car-side', 'New Request', null],
         [['my_requests.php', 'request.php', 'approval_letter.php'], 'staff/my_requests.php', 'list-check', 'My Request', null],
     ];
     $_menu['Schedule'] = [
-        [['schedule.php', 'task.php', 'replace_driver.php'], 'admin/schedule.php', 'calendar-days', 'Driver Schedule', $role === User::AA ? 'replace' : null],
+        [['schedule.php', 'task.php', 'replace_driver.php'], 'admin/schedule.php', 'calendar-days', 'Driver Schedule', 'replace'],
+        [['internal_tasks.php'], 'admin/internal_tasks.php', 'wrench', 'Internal Task', 'internal'],
+        [['welfare.php'], 'admin/welfare.php', 'moon', 'Welfare Duty', null],
     ];
-    if ($role === User::AA) {
-        $_menu['Schedule'][] = [['internal_tasks.php'], 'admin/internal_tasks.php', 'wrench', 'Internal Task', 'internal'];
-        $_menu['Schedule'][] = [['welfare.php'], 'admin/welfare.php', 'moon', 'Welfare Duty', null];
-    }
-    if ($role === User::AA) {
-        $_menu['Manage'] = [
-            [['users.php', 'add_driver.php', 'edit_user.php', 'view_user.php'], 'admin/users.php', 'users', 'User Account', 'pending_role'],
-            [['vehicles.php', 'add_vehicle.php', 'edit_vehicle.php', 'view_vehicle.php'], 'admin/vehicles.php', 'bus', 'Vehicle', null],
-            [['pickup_locations.php'], 'admin/pickup_locations.php', 'location-dot', 'Pickup Location', null],
-        ];
-    }
+    $_menu['Manage'] = [
+        [['users.php', 'add_driver.php', 'edit_user.php', 'view_user.php'], 'admin/users.php', 'users', 'User Account', 'pending_role'],
+        [['vehicles.php', 'add_vehicle.php', 'edit_vehicle.php', 'view_vehicle.php'], 'admin/vehicles.php', 'bus', 'Vehicle', null],
+        [['pickup_locations.php'], 'admin/pickup_locations.php', 'location-dot', 'Pickup Location', null],
+    ];
     $_menu['Reports'] = [[['reports.php'], 'admin/reports.php', 'chart-column', 'Report', null]];
 } elseif ($role === User::HOD) {
     $_menu = ['Main' => [[['dashboard.php'], 'supervisor/dashboard.php', 'gauge-high', 'Dashboard', null]],

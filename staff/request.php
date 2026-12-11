@@ -70,7 +70,7 @@ if ($rc->isWaitingForHead($r, $uid)) {
     }
     $panel = $decide('The Administrative Assistant assigned the vehicles and drivers below. Check that the drivers are available (for example, not on leave).</p><ul class="my-2 ms-5 list-disc text-sm">' . $list . '</ul><p class="text-sm">',
         'assign_approve', 'assign_reject', 'The task goes back to the Administrative Assistant to assign another driver. The request is not rejected.');
-} elseif ($me['role'] === User::AA && $rc->isWaitingForAssignment($r)) {
+} elseif ($isAdmin && $rc->isWaitingForAssignment($r)) {
     $panel = '<p class="text-sm">This request is waiting for driver assignment.</p><a class="btn btn-primary mt-3" href="../admin/assign_driver.php?id=' . $id . '"><i class="fas fa-user-plus"></i>Assign Request Task</a>';
 }
 if ($panel !== '') { echo '<div class="alert alert-soft alert-info mb-5 block"><div class="font-semibold"><i class="fas fa-hand-point-right me-1"></i>Your action</div>' . $panel . '</div>'; }

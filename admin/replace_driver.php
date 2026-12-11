@@ -7,7 +7,7 @@
 $current_page = 'replace_driver.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireRoles([User::AA]);
+requireAdmin();
 
 $ac = new AssignmentController();
 $id = (int)($_GET['task'] ?? $_POST['task'] ?? 0);
