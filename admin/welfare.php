@@ -77,7 +77,7 @@ if ($editModalDay !== '' && isset($days[$editModalDay]) && !$tc->dayPassed($edit
 }
 $editDay = (string)($_GET['edit'] ?? '');
 $prev = date('Y-m-d', strtotime("$monday -7 days")); $next = date('Y-m-d', strtotime("$monday +7 days"));
-$assignable = $isAA ? array_filter($days, fn($t) => $t && in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && strtotime($t['start_datetime']) > time()) : [];
+$assignable = $isAA ? array_filter($days, fn($t) => $t && (($t['status'] === Task::WAITING && empty($t['driver_id'])) || $t['status'] === Task::REJECTED) && strtotime($t['start_datetime']) > time()) : [];
 $rs = new RecommendationService();
 
 adminPageStart('Welfare Duty');
@@ -167,7 +167,10 @@ $initials = function (string $name): string {
             </div>
             <div>
                 <div class="wf-meta-lbl">Driver</div>
-                <?php if ($isAA && in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && !$passed):
+                <?php if ($isAA && $t['status'] === Task::WAITING && !empty($t['driver_id']) && !$passed): ?>
+                    <div class="text-xs text-base-content/65 mb-1.5">Previous: <?= h($t['driver_name']) ?></div>
+                    <a class="btn btn-xs btn-primary w-full" href="replace_driver.php?task=<?= (int)$t['task_id'] ?>"><i class="fas fa-user-pen"></i>Replace Driver</a>
+                <?php elseif ($isAA && in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && !$passed):
                     $tid = (int)$t['task_id'];
                     $rec = $rs->recommendDrivers($t['licence_required'], $t['start_datetime'], $t['end_datetime'], ['except_task' => [$tid]]);
                     $selId = (int)$t['driver_id'];

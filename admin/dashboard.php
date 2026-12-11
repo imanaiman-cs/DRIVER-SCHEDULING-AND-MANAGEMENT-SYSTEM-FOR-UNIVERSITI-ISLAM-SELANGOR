@@ -42,7 +42,7 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
         <?= dashKpi('Requests this month', $monthReq, 'file-signature', 'primary', 'vehicle_requests.php') ?>
         <?= dashKpi('Waiting for driver assignment', count($assignQ), 'user-plus', 'warning', 'assign_driver.php') ?>
         <?= dashKpi('Pending (waiting for a head)', $hodN, 'hourglass-half', 'info', 'vehicle_requests.php?status=Pending') ?>
-        <?= dashKpi('Tasks needing a new driver', count($replace), 'user-pen', count($replace) ? 'danger' : 'success', 'schedule.php?view=replace') ?>
+        <?= dashKpi('Tasks needing a new driver', count($replace), 'user-pen', count($replace) ? 'danger' : 'success', 'assign_driver.php?tab=replace') ?>
     <?php endif; ?>
 </div>
 <div class="grid grid-cols-12 gap-5">
@@ -72,6 +72,7 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
     <section class="dash-card col-span-12 xl:col-span-5">
         <h2><span><i class="fas fa-bell"></i>Attention</span></h2>
         <?php $any = false; ?>
+        <?php if ($replace): $any = true; ?><a class="dash-row" href="assign_driver.php?tab=replace"><span><i class="fas fa-user-pen me-1 text-error"></i><?= count($replace) ?> task(s) need a replacement driver</span><span class="text-xs">Replace</span></a><?php endif; ?>
         <?php if ($isHoa && $pending['schedule']): $any = true; ?><a class="dash-row" href="schedule_changes.php"><span><i class="fas fa-calendar-xmark me-1 text-warning"></i><?= (int)$pending['schedule'] ?> schedule change(s) waiting</span><span class="text-xs">Open</span></a><?php endif; ?>
         <?php if ($pendingRoles): $any = true; ?><a class="dash-row" href="users.php?tab=pending"><span><i class="fas fa-user-tie me-1 text-info"></i><?= $pendingRoles ?> Head of Department role(s) to confirm</span><span class="text-xs">Open</span></a><?php endif; ?>
         <?php foreach ($problems as $p): $any = true; ?><a class="dash-row" href="task.php?id=<?= (int)$p['task_id'] ?>"><span><i class="fas fa-car-burst me-1 text-error"></i><?= h($p['plate_no']) ?>: <?= h($p['problem_type']) ?><span class="block text-xs text-base-content/65"><?= h($p['problem_desc']) ?> (<?= h($p['driver_name']) ?>)</span></span><span class="text-xs"><?= $p['can_be_used'] ? 'usable' : 'not usable' ?></span></a><?php endforeach; ?>

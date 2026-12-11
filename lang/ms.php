@@ -1438,6 +1438,17 @@ $exact = [
     'Upload the copy of the driver licence of the vendor bus.' => 'Muat naik salinan lesen memandu bas vendor.',
     'Grant' => 'Geran',
     'Permit' => 'Permit',
+    // ---- schedule change -> waiting for replacement driver ----
+    'New assignments' => 'Lantikan baharu',
+    'Previous driver' => 'Pemandu terdahulu',
+    'Waiting for replacement' => 'Menunggu pengganti',
+    'Replacement pending' => 'Penggantian menunggu kelulusan',
+    'View Needs replacement' => 'Lihat Perlu ganti',
+    'Replace' => 'Ganti',
+    'Requests approved by the head of the department (and Personal lorry requests) waiting for driver assignment, plus tasks needing a replacement driver.' => 'Permohonan yang diluluskan ketua jabatan (dan permohonan lori Peribadi) menunggu lantikan pemandu, serta tugasan yang memerlukan pemandu gantian.',
+    'The assigned driver has an approved schedule change or is no longer active. Choose a replacement driver; the Head of Admin approves the replacement.' => 'Pemandu yang ditugaskan mempunyai perubahan jadual yang diluluskan atau tidak lagi aktif. Pilih pemandu gantian; Ketua Pentadbiran meluluskan penggantian tersebut.',
+    'The task has started or can no longer be replaced.' => 'Tugasan telah bermula atau tidak lagi boleh diganti.',
+    'Driver account is inactive' => 'Akaun pemandu tidak aktif',
 ] + $departments;
 
 // role and department names inside longer texts ("Requests this month · Head of Admin", "Ali (Faculty of Education)")
@@ -1760,6 +1771,11 @@ $patterns = array_merge($patterns, [
     ['^Pinned nearby area: ', 'Kawasan berhampiran ditanda: '],
     ['^(\d+) task\(s\)$', '$1 tugasan'],
     ['^Only (\d+) bus\(es\) left for this slot\. You may still submit — the Vehicle Section will review and arrange the remaining (\d+) bus\(es\)\.$', 'Hanya $1 bas tinggal untuk slot ini. Anda masih boleh menghantar permohonan — Seksyen Kenderaan akan menyemak dan menguruskan baki $2 bas.'],
+    ['^(\d+) task\(s\) need a replacement driver$', '$1 tugasan memerlukan pemandu gantian'],
+    ['^(\d+) task\(s\) need a replacement driver after an approved schedule change or driver deactivation\.$', '$1 tugasan memerlukan pemandu gantian selepas kelulusan perubahan jadual atau penyahaktifan pemandu.'],
+    ['^The schedule change was approved\. (\d+) task\(s\) returned to Waiting for Driver for replacement\.$', 'Perubahan jadual diluluskan. $1 tugasan dikembalikan kepada Menunggu Pemandu untuk penggantian.'],
+    ['^Previous driver \(excused\): (.+)$', 'Pemandu terdahulu (dikecualikan): $1'],
+    ['^The previous driver \((.+)\) was excused or deactivated\. Please assign a replacement driver\.$', 'Pemandu terdahulu ($1) telah dikecualikan atau dinyahaktifkan. Sila lantik pemandu gantian.'],
 ]);
 
 return ['exact' => $exact, 'patterns' => $patterns];
