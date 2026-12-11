@@ -210,7 +210,7 @@ if (!empty($t['vehicle_id'])) {
             <input type="number" class="input w-full<?= errClass($errors, 'end_mileage') ?>" id="end_mileage" name="end_mileage" min="0" value="<?= $v('end_mileage') ?>" required><?= fieldError($errors, 'end_mileage') ?></div>
         <div class="col-span-2 sm:col-span-1"><label class="mb-1 block text-sm font-medium" for="fuel_level">Fuel level</label>
             <select class="select w-full<?= errClass($errors, 'fuel_level', 'select') ?>" id="fuel_level" name="fuel_level" required><option value="">Select</option>
-                <?php foreach (Vehicle::FUEL_LEVELS as $f): ?><option <?= ($src['fuel_level'] ?? '') === $f ? 'selected' : '' ?>><?= $f ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_level') ?></div>
+                <?php foreach (Vehicle::FUEL_LEVELS as $f): ?><option value="<?= h($f) ?>" <?= ($src['fuel_level'] ?? '') === $f ? 'selected' : '' ?>><?= h($f) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'fuel_level') ?></div>
         <fieldset class="col-span-2"><legend class="mb-1 text-sm font-medium">Vehicle condition</legend>
             <label class="me-5 inline-flex items-center gap-2"><input type="radio" class="radio radio-sm" name="vehicle_condition" value="Good" <?= ($src['vehicle_condition'] ?? '') === 'Good' ? 'checked' : '' ?>>Good</label>
             <label class="inline-flex items-center gap-2"><input type="radio" class="radio radio-sm radio-error" name="vehicle_condition" value="Problem" <?= ($src['vehicle_condition'] ?? '') === 'Problem' ? 'checked' : '' ?>>Problem</label>
@@ -218,7 +218,7 @@ if (!empty($t['vehicle_id'])) {
         <div class="col-span-2 hidden grid-cols-2 gap-4 rounded-lg border border-error/30 bg-error/5 p-3" id="problemBox">
             <div class="col-span-2 sm:col-span-1"><label class="mb-1 block text-sm font-medium" for="problem_type">Problem type</label>
                 <select class="select w-full<?= errClass($errors, 'problem_type', 'select') ?>" id="problem_type" name="problem_type"><option value="">Select</option>
-                    <?php foreach (TaskReport::PROBLEM_TYPES as $pt): ?><option <?= ($src['problem_type'] ?? '') === $pt ? 'selected' : '' ?>><?= $pt ?></option><?php endforeach; ?></select><?= fieldError($errors, 'problem_type') ?></div>
+                    <?php foreach (TaskReport::PROBLEM_TYPES as $pt): ?><option value="<?= h($pt) ?>" <?= ($src['problem_type'] ?? '') === $pt ? 'selected' : '' ?>><?= h($pt) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'problem_type') ?></div>
             <div class="col-span-2 sm:col-span-1"><label class="mb-1 block text-sm font-medium" for="photo">Photo</label>
                 <input type="file" class="file-input w-full" id="photo" name="photo" accept="image/jpeg,image/png,image/webp"><?= fieldError($errors, 'photo') ?></div>
             <div class="col-span-2"><label class="mb-1 block text-sm font-medium" for="problem_desc">Description</label>

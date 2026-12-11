@@ -34,7 +34,7 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
         <?php if ($type !== ''): ?><input type="hidden" name="type" value="<?= h($type) ?>"><?php endif; ?>
         <select class="select select-sm rounded-full" id="status" name="status" aria-label="Status" onchange="this.form.submit()">
             <option value="">All statuses</option>
-            <?php foreach ([Vehicle::ACTIVE, Vehicle::MAINTENANCE, Vehicle::INACTIVE] as $s): ?><option <?= $status === $s ? 'selected' : '' ?>><?= h($s) ?></option><?php endforeach; ?>
+            <?php foreach ([Vehicle::ACTIVE, Vehicle::MAINTENANCE, Vehicle::INACTIVE] as $s): ?><option value="<?= h($s) ?>" <?= $status === $s ? 'selected' : '' ?>><?= h($s) ?></option><?php endforeach; ?>
         </select>
         <?php if ($type !== '' || $status !== ''): ?><a class="btn btn-sm btn-ghost" href="vehicles.php">Reset</a><?php endif; ?>
     </form>
