@@ -11,7 +11,7 @@
 $current_page = 'internal_tasks.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireRoles([User::AA]);
+requireAdmin();
 
 $me = currentUser();
 $isAA = true;
@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int)($_POST['task_id'] ?? 0);
     if ($act === 'delete') { redirectWithResult($tc->deleteInternalTask($id), 'internal_tasks.php'); }
     if ($act === 'assign') {
-        if (!$isAA) { requireRoles([User::AA]); }
+        if (!$isAA) { requireAdmin(); }
         $res = $ac->assignInternalTask($me, $id, (int)($_POST['driver_id'] ?? 0));
         redirectWithResult($res, $res['ok'] ? 'internal_tasks.php' : 'internal_tasks.php?assign=' . $id);
     }

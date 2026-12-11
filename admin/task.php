@@ -8,7 +8,7 @@ require_once '../config/database.php';
 require_once '../includes/ui.php';
 requireAdmin();
 
-$isAA = (currentUser()['role'] ?? '') === User::AA;
+$isAA = in_array(currentUser()['role'] ?? '', [User::AA, User::HOA], true);
 $tc = new TaskController();
 $ac = new AssignmentController();
 $t = $tc->getTask((int)($_GET['id'] ?? 0));
