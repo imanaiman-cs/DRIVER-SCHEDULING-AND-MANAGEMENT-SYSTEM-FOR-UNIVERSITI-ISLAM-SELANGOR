@@ -22,16 +22,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirectWithResult($res, $res['ok'] ? 'task.php?id=' . $id : 'replace_driver.php?task=' . $id);
 }
 $rec = (new RecommendationService())->recommendDrivers($t['licence_required'], $t['start_datetime'], $t['end_datetime'], ['except_task' => [$id], 'exclude_driver' => (int)$t['driver_id']]);
+$reasonHint = $ac->replacementReasonHint($t);
 adminPageStart('Replace Driver');
 pageHeader('Replace Driver', 'user-pen', taskTypeLabel($t) . ', ' . fmtPeriod($t['start_datetime'], $t['end_datetime']) . ', ' . $t['plate_no'], '<a class="btn btn-ghost" href="task.php?id=' . $id . '"><i class="fas fa-arrow-left"></i>Back</a>');
-cardStart('Current driver: ' . $t['driver_name'], 'user');
+cardStart(($t['status'] === Task::WAITING ? 'Previous driver (excused): ' : 'Current driver: ') . $t['driver_name'], 'user');
 ?>
 <form method="post" class="mb-4 grid grid-cols-12 items-end gap-3" data-outside-check novalidate>
     <input type="hidden" name="task" value="<?= $id ?>">
     <div class="col-span-12 md:col-span-5"><label class="mb-1 block text-sm font-medium" for="driver_id">New driver</label>
         <select class="select w-full" id="driver_id" name="driver_id" required><?= driverOptionsHtml($rec) ?></select></div>
     <div class="col-span-12 md:col-span-5"><label class="mb-1 block text-sm font-medium" for="reason">Reason</label>
-        <input class="input w-full" id="reason" name="reason" maxlength="255" required placeholder="e.g. The driver is on medical leave"></div>
+        <input class="input w-full" id="reason" name="reason" maxlength="255" required value="<?= h($reasonHint) ?>" placeholder="e.g. The driver is on medical leave"></div>
     <div class="col-span-12 md:col-span-2"><button class="btn btn-primary w-full" type="submit" <?= $rec['ranked'] ? '' : 'disabled' ?>><i class="fas fa-check"></i>Confirm</button></div>
 </form>
 <?= recommendationTableHtml($rec, true) ?>

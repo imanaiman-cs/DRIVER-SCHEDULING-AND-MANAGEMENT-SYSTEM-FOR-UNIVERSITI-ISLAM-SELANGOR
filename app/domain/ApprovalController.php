@@ -185,16 +185,22 @@ class ApprovalController
         $t = Task::findByID((int)$rp['task_id']);
         $uid = (int)$user['user_id'];
         if ($decision === 'Approve') {
-            if ($t['status'] !== Task::APPROVED || strtotime($t['start_datetime']) <= time()) { return wfFail('The task has started or is no longer approved.'); }
+            if (!in_array($t['status'], [Task::APPROVED, Task::WAITING], true) || strtotime($t['start_datetime']) <= time()) { return wfFail('The task has started or can no longer be replaced.'); }
             if ($why = $this->recommender->driverUnavailableReason((int)$rp['new_driver_id'], $t['licence_required'], $t['start_datetime'], $t['end_datetime'], [(int)$t['task_id']])) {
                 return wfFail($rp['new_driver_name'] . " is no longer available: $why.");
             }
             Database::beginTransaction();
             DriverReplacement::updateStatus($replacementID, DriverReplacement::APPROVED, $uid);
-            Task::update((int)$t['task_id'], ['driver_id' => (int)$rp['new_driver_id'], 'approved_by' => $uid, 'approved_date' => date('Y-m-d H:i:s')]);
+            Task::update((int)$t['task_id'], ['driver_id' => (int)$rp['new_driver_id'], 'status' => Task::APPROVED, 'approved_by' => $uid, 'approved_date' => date('Y-m-d H:i:s')]);
             if ($t['request_id']) {
-                $r = Request::findByID((int)$t['request_id']);
-                RequestStatusHistory::record((int)$t['request_id'], $r['status'], $r['status'], $uid, "Driver replacement approved: {$rp['old_driver_name']} -> {$rp['new_driver_name']}");
+                $rid = (int)$t['request_id'];
+                $r = Request::findByID($rid);
+                $left = array_filter(Task::findByRequest($rid), fn($x) => $x['status'] !== Task::APPROVED);
+                if ($r && $r['status'] === Request::DRIVER_ASSIGNED && !$left) {
+                    Request::updateStatus($rid, Request::APPROVED, $uid, "Driver replacement approved: {$rp['old_driver_name']} -> {$rp['new_driver_name']}", ['hoa_id' => $uid, 'hoa_approved_date' => date('Y-m-d H:i:s')]);
+                } elseif ($r) {
+                    RequestStatusHistory::record($rid, $r['status'], $r['status'], $uid, "Driver replacement approved: {$rp['old_driver_name']} -> {$rp['new_driver_name']}");
+                }
             }
             Database::commit();
             $when = fmtPeriod($t['start_datetime'], $t['end_datetime']);
@@ -229,12 +235,12 @@ class ApprovalController
     /** The tasks of the driver on the dates of a schedule change (and the task it names). */
     public function affectedTasks(array $sc): array
     {
-        $tasks = Task::findByDriver((int)$sc['driver_id'], $sc['start_date'] . ' 00:00:00', date('Y-m-d 00:00:00', strtotime($sc['end_date'] . ' +1 day')), [Task::DRIVER_ASSIGNED, Task::APPROVED]);
+        $tasks = Task::findByDriver((int)$sc['driver_id'], $sc['start_date'] . ' 00:00:00', date('Y-m-d 00:00:00', strtotime($sc['end_date'] . ' +1 day')), [Task::WAITING, Task::DRIVER_ASSIGNED, Task::APPROVED]);
         if ($sc['task_id'] && !in_array((int)$sc['task_id'], array_map('intval', array_column($tasks, 'task_id')), true) && ($t = Task::findByID((int)$sc['task_id']))) { $tasks[] = $t; }
         return $tasks;
     }
 
-    /** Approves or rejects a schedule change. */
+    /** Approves or rejects a schedule change. Affected upcoming tasks return to Waiting for Driver for replacement. */
     public function decideScheduleChange(array $user, int $changeID, string $decision, string $comment = ''): array
     {
         $comment = trim($comment);
@@ -242,14 +248,32 @@ class ApprovalController
         if (!$sc || $sc['status'] !== ScheduleChange::PENDING) { return wfFail('This schedule change is not pending.'); }
         $dates = fmtD($sc['start_date']) . ($sc['end_date'] !== $sc['start_date'] ? ' - ' . fmtD($sc['end_date']) : '');
         if ($decision === 'Approve') {
-            ScheduleChange::updateStatus($changeID, ScheduleChange::APPROVED, (int)$user['user_id']);
+            $uid = (int)$user['user_id'];
+            Database::beginTransaction();
+            ScheduleChange::updateStatus($changeID, ScheduleChange::APPROVED, $uid);
             $affected = $this->affectedTasks($sc);
-            $this->notifier->notify([(int)$sc['driver_id']], "Your schedule change for $dates was approved. You will not be given tasks on those dates.", 'driver/schedule_change.php');
-            if ($affected) {
-                $list = implode('; ', array_map(fn($t) => fmtPeriod($t['start_datetime'], $t['end_datetime']) . ' ' . $t['plate_no'], $affected));
-                $this->notifier->notifyRole(User::AA, "{$sc['driver_name']} has an approved schedule change for $dates. Please replace the driver of: $list.", 'admin/schedule.php?view=replace');
+            $moved = [];
+            foreach ($affected as $t) {
+                if (strtotime($t['start_datetime']) <= time() || !in_array($t['status'], [Task::APPROVED, Task::DRIVER_ASSIGNED], true)) { continue; }
+                // Return the task to Waiting for Driver so the excused driver is freed from active duty
+                // while keeping driver_id as the old_driver reference until a replacement driver is approved.
+                Task::updateStatus((int)$t['task_id'], Task::WAITING);
+                $moved[] = $t;
+                if ($t['request_id']) {
+                    $r = Request::findByID((int)$t['request_id']);
+                    if ($r) {
+                        RequestStatusHistory::record((int)$t['request_id'], $r['status'], $r['status'], $uid,
+                            "Driver {$sc['driver_name']} excused (" . strtolower((string)$t['trip_type']) . " trip, schedule change approved: {$sc['reason']}). Waiting for replacement driver.");
+                    }
+                }
             }
-            return wfOk('The schedule change was approved.' . ($affected ? ' ' . count($affected) . ' task(s) were sent to the Administrative Assistant to replace the driver.' : ''));
+            Database::commit();
+            $this->notifier->notify([(int)$sc['driver_id']], "Your schedule change for $dates was approved. You will not be given tasks on those dates.", 'driver/schedule_change.php');
+            if ($moved) {
+                $list = implode('; ', array_map(fn($t) => fmtPeriod($t['start_datetime'], $t['end_datetime']) . ' ' . $t['plate_no'], $moved));
+                $this->notifier->notifyRole(User::AA, "{$sc['driver_name']} has an approved schedule change for $dates. Please replace the driver of: $list.", 'admin/assign_driver.php?tab=replace');
+            }
+            return wfOk('The schedule change was approved.' . ($moved ? ' ' . count($moved) . ' task(s) returned to Waiting for Driver for replacement.' : ''));
         }
         if ($comment === '') { return wfFail('The reason is required.'); }
         ScheduleChange::updateStatus($changeID, ScheduleChange::REJECTED, (int)$user['user_id'], $comment);
