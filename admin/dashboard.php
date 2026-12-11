@@ -14,8 +14,8 @@ $isHoa = $me['role'] === User::HOA;
 $ac = new AssignmentController();
 $ap = new ApprovalController();
 $rc = new RequestController();
-$assignQ = $isHoa ? [] : $ac->listWaiting('Request');
-$replace = $isHoa ? [] : $ac->listWaiting('Replacement');
+$assignQ = $ac->listWaiting('Request');
+$replace = $ac->listWaiting('Replacement');
 $pending = $ap->countPending($me);
 $hoaN = $isHoa ? $pending['head'] + $pending['request'] + $pending['internal'] + $pending['welfare'] + $pending['replacement'] : 0;
 $hodN = $rc->listRequests($me, 'all', ['status' => Request::PENDING])['total'];
@@ -23,8 +23,8 @@ $today = (new ReportController())->getSchedule(date('Y-m-d'), date('Y-m-d', strt
 $vc = new VehicleController();
 $fleet = array_count_values(array_column($vc->listVehicles(), 'status'));
 $problems = $vc->recentProblems();
-$expiring = $isHoa ? [] : (new AccountController())->expiringLicences();
-$pendingRoles = $isHoa ? 0 : (new AccountController())->listAccounts(['pending' => true])['total'];
+$expiring = (new AccountController())->expiringLicences();
+$pendingRoles = (new AccountController())->listAccounts(['pending' => true])['total'];
 $monthReq = $rc->listRequests($me, 'all', ['from' => date('Y-m-01')])['total'];
 
 adminPageStart('Dashboard');
@@ -73,7 +73,7 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
         <h2><span><i class="fas fa-bell"></i>Attention</span></h2>
         <?php $any = false; ?>
         <?php if ($isHoa && $pending['schedule']): $any = true; ?><a class="dash-row" href="schedule_changes.php"><span><i class="fas fa-calendar-xmark me-1 text-warning"></i><?= (int)$pending['schedule'] ?> schedule change(s) waiting</span><span class="text-xs">Open</span></a><?php endif; ?>
-        <?php if (!$isHoa && $pendingRoles): $any = true; ?><a class="dash-row" href="users.php?tab=pending"><span><i class="fas fa-user-tie me-1 text-info"></i><?= $pendingRoles ?> Head of Department role(s) to confirm</span><span class="text-xs">Open</span></a><?php endif; ?>
+        <?php if ($pendingRoles): $any = true; ?><a class="dash-row" href="users.php?tab=pending"><span><i class="fas fa-user-tie me-1 text-info"></i><?= $pendingRoles ?> Head of Department role(s) to confirm</span><span class="text-xs">Open</span></a><?php endif; ?>
         <?php foreach ($problems as $p): $any = true; ?><a class="dash-row" href="task.php?id=<?= (int)$p['task_id'] ?>"><span><i class="fas fa-car-burst me-1 text-error"></i><?= h($p['plate_no']) ?>: <?= h($p['problem_type']) ?><span class="block text-xs text-base-content/65"><?= h($p['problem_desc']) ?> (<?= h($p['driver_name']) ?>)</span></span><span class="text-xs"><?= $p['can_be_used'] ? 'usable' : 'not usable' ?></span></a><?php endforeach; ?>
         <?php foreach ($expiring as $e): $any = true; ?><a class="dash-row" href="view_user.php?id=<?= (int)$e['driver_id'] ?>"><span><i class="fas fa-id-card me-1 text-warning"></i><?= h($e['name']) ?>: <?= h($e['licence_class']) ?> licence <?= $e['licence_expiry'] < date('Y-m-d') ? 'expired' : 'expires' ?> <?= h(fmtD($e['licence_expiry'])) ?></span></a><?php endforeach; ?>
         <?php if (!$any): ?><?= dashEmpty('Nothing needs attention.', 'circle-check') ?><?php endif; ?>
@@ -87,7 +87,7 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
         <?php endforeach; ?>
     </section>
     <section class="dash-card col-span-12 xl:col-span-4">
-        <h2><span><i class="fas fa-bus"></i>Fleet</span><?php if (!$isHoa): ?><a href="vehicles.php">Vehicle</a><?php endif; ?></h2>
+        <h2><span><i class="fas fa-bus"></i>Fleet</span><a href="vehicles.php">Vehicle</a></h2>
         <div class="dash-row"><span>Active</span><strong><?= (int)($fleet['Active'] ?? 0) ?></strong></div>
         <div class="dash-row"><span>Under Maintenance</span><strong><?= (int)($fleet['Under Maintenance'] ?? 0) ?></strong></div>
         <div class="dash-row"><span>Inactive</span><strong><?= (int)($fleet['Inactive'] ?? 0) ?></strong></div>

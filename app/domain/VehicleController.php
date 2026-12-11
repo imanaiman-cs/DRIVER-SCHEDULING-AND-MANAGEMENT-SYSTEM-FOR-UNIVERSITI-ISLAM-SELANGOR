@@ -237,7 +237,7 @@ class VehicleController
     /** UC034A: adds an Active pickup location. */
     public function addLocation(array $user, string $name): array
     {
-        if (($user['role'] ?? '') !== User::AA) { return wfFail('Only the Administrative Assistant can manage pickup locations.'); }
+        if (!in_array($user['role'] ?? '', [User::AA, User::HOA], true)) { return wfFail('Only admin staff can manage pickup locations.'); }
         [$name, $err] = $this->checkLocationName($name);
         if ($err) { return wfFail($err, ['errors' => ['name' => $err]]); }
         PickupLocation::create($name);
@@ -247,7 +247,7 @@ class VehicleController
     /** UC034C: updates a pickup location name. */
     public function updateLocation(array $user, int $id, string $name): array
     {
-        if (($user['role'] ?? '') !== User::AA) { return wfFail('Only the Administrative Assistant can manage pickup locations.'); }
+        if (!in_array($user['role'] ?? '', [User::AA, User::HOA], true)) { return wfFail('Only admin staff can manage pickup locations.'); }
         if (!PickupLocation::findByID($id)) { return wfFail('The pickup location was not found.'); }
         [$name, $err] = $this->checkLocationName($name, $id);
         if ($err) { return wfFail($err, ['errors' => ['name' => $err]]); }
@@ -258,7 +258,7 @@ class VehicleController
     /** UC034D: sets a pickup location to Inactive (default; kept for old requests) or back to Active. */
     public function deactivateLocation(array $user, int $id, bool $active = false): array
     {
-        if (($user['role'] ?? '') !== User::AA) { return wfFail('Only the Administrative Assistant can manage pickup locations.'); }
+        if (!in_array($user['role'] ?? '', [User::AA, User::HOA], true)) { return wfFail('Only admin staff can manage pickup locations.'); }
         if (!PickupLocation::findByID($id)) { return wfFail('The pickup location was not found.'); }
         PickupLocation::setStatus($id, $active ? PickupLocation::ACTIVE : PickupLocation::INACTIVE);
         return wfOk($active ? 'The pickup location is active again.' : 'The pickup location was deactivated. It is no longer offered in new requests.');

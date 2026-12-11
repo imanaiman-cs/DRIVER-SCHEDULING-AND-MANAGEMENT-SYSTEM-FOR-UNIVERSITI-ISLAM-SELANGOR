@@ -6,7 +6,7 @@
 $current_page = 'pickup_locations.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireRoles([User::AA]);
+requireAdmin();
 
 $me = currentUser();
 $vc = new VehicleController();

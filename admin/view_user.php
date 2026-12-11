@@ -6,7 +6,7 @@
 $current_page = 'view_user.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireRoles([User::AA]);
+requireAdmin();
 
 $ac = new AccountController();
 $u = $ac->getProfile((int)($_GET['id'] ?? 0));
