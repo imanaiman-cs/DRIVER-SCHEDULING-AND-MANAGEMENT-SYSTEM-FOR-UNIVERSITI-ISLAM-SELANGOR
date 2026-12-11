@@ -211,12 +211,26 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
         $hasAssignedCard = $show && !empty($uisVehicles);
         $h .= '<section class="card flex-1 border border-base-300 bg-base-100"><div class="card-body"><h2 class="mb-2 text-base font-bold">Vehicles and drivers</h2>';
         if ($hasAssignedCard) {
-            $cell = function (?array $t) use ($show) {
+            $ac = !$staffView ? new AssignmentController() : null;
+            $cell = function (?array $t) use ($show, $staffView, $ac) {
                 if (!$t) { return '<span class="text-base-content/50">-</span>'; }
                 if (!$show) { return '<span class="text-base-content/60">Shown after approval</span>'; }
                 if (!empty($t['vendor_name'])) { return '<span>' . h($t['vendor_name']) . ' (vendor driver)</span>'; }
-                return '<div class="font-medium text-base-content">' . h($t['driver_name']) . '</div>'
-                     . '<div class="text-[11px] text-base-content/65">' . h($t['driver_phone']) . ' &middot; ' . h(date('d M, g:i a', strtotime($t['start_datetime']))) . '</div>';
+                $pendingRep = !$staffView && !empty($t['task_id']) ? DriverReplacement::findPendingByTask((int)$t['task_id']) : null;
+                $canRep = !$staffView && $ac && $ac->canReplace($t);
+                if ($t['status'] === Task::WAITING) {
+                    $out = '<div class="flex flex-wrap items-center gap-1.5">' . taskStatusBadge(Task::WAITING) . '</div>'
+                         . '<div class="mt-0.5 text-[11px] text-base-content/65">' . (!empty($t['driver_name']) ? 'Previous: ' . h($t['driver_name']) . ' &middot; ' : '') . h(date('d M, g:i a', strtotime($t['start_datetime']))) . '</div>';
+                } else {
+                    $out = '<div class="font-medium text-base-content">' . h($t['driver_name']) . '</div>'
+                         . '<div class="text-[11px] text-base-content/65">' . h($t['driver_phone']) . ' &middot; ' . h(date('d M, g:i a', strtotime($t['start_datetime']))) . '</div>';
+                }
+                if ($pendingRep) {
+                    $out .= '<div class="mt-1"><span class="badge badge-info badge-soft badge-xs">Replacement pending</span></div>';
+                } elseif ($canRep) {
+                    $out .= '<div class="mt-1.5"><a class="btn btn-xs ' . ($t['status'] === Task::WAITING ? 'btn-primary' : 'btn-outline') . '" href="' . h(SITE_URL . '/admin/replace_driver.php?task=' . (int)$t['task_id']) . '"><i class="fas fa-user-pen"></i>Replace Driver</a></div>';
+                }
+                return $out;
             };
             $h .= '<div class="space-y-2.5">';
             foreach ($uisVehicles as $vid => $entry) {
