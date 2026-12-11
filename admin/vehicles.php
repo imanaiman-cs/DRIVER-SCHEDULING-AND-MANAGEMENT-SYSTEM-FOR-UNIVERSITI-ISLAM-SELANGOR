@@ -6,7 +6,7 @@
 $current_page = 'vehicles.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-requireRoles([User::AA]);
+requireAdmin();
 
 $vc = new VehicleController();
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'deactivate') {
