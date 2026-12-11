@@ -335,7 +335,7 @@ function requestFilterForm(array $vals, array $keep = [], bool $search = false):
     foreach ($keep as $k => $v) { $h .= '<input type="hidden" name="' . h($k) . '" value="' . h($v) . '">'; }
     if ($search) { $h .= '<div><label class="mb-1 block text-xs font-medium" for="f_q">Search</label><input type="search" class="input input-sm w-48" id="f_q" name="q" value="' . h($vals['q']) . '" placeholder="ID, destination, name"></div>'; }
     $h .= '<div><label class="mb-1 block text-xs font-medium" for="f_status">Status</label><select class="select select-sm w-52" id="f_status" name="status"><option value="">All statuses</option>';
-    foreach (Request::STATUSES as $s) { $h .= '<option' . ($vals['status'] === $s ? ' selected' : '') . '>' . h($s) . '</option>'; }
+    foreach (Request::STATUSES as $s) { $h .= '<option value="' . h($s) . '"' . ($vals['status'] === $s ? ' selected' : '') . '>' . h($s) . '</option>'; }
     $h .= '</select></div><div><label class="mb-1 block text-xs font-medium" for="f_from">Departure from</label><input type="date" class="input input-sm" id="f_from" name="from" value="' . h($vals['from']) . '"></div>'
         . '<div><label class="mb-1 block text-xs font-medium" for="f_to">to</label><input type="date" class="input input-sm" id="f_to" name="to" value="' . h($vals['to']) . '"></div>'
         . '<button class="btn btn-sm btn-primary" type="submit"><i class="fas fa-filter"></i>Filter</button><a class="btn btn-sm btn-ghost" href="?' . h(http_build_query($keep)) . '">Reset</a></form>';

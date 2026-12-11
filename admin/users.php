@@ -44,7 +44,7 @@ echo tabsNav(['all' => 'All users', 'pending' => 'Pending Role'], $tab, fn($k) =
     <input type="hidden" name="tab" value="<?= h($tab) ?>">
     <div><label class="mb-1 block text-xs font-medium" for="q">Search</label><input type="search" class="input input-sm w-56" id="q" name="q" value="<?= h($q) ?>" placeholder="Staff ID or name"></div>
     <div><label class="mb-1 block text-xs font-medium" for="role">Role</label><select class="select select-sm" id="role" name="role"><option value="">All roles</option>
-        <?php foreach (User::ROLES as $r): ?><option <?= $role === $r ? 'selected' : '' ?>><?= h($r) ?></option><?php endforeach; ?></select></div>
+        <?php foreach (User::ROLES as $r): ?><option value="<?= h($r) ?>" <?= $role === $r ? 'selected' : '' ?>><?= h($r) ?></option><?php endforeach; ?></select></div>
     <button class="btn btn-sm btn-primary" type="submit"><i class="fas fa-magnifying-glass"></i>Search</button><a class="btn btn-sm btn-ghost" href="?tab=<?= h($tab) ?>">Reset</a>
 </form>
 <div class="card border border-base-300 bg-base-100"><div class="overflow-x-auto"><table class="table [&_tbody_tr:hover]:bg-base-200/60">

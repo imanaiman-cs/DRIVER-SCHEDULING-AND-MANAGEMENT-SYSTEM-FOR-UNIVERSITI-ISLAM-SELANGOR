@@ -255,7 +255,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             <label class="mb-1 block text-sm font-medium" for="document_type">Document type</label>
             <select class="select mb-3 w-full<?= errClass($errors, 'document_type', 'select') ?>" id="document_type" name="document_type">
                 <option value="">Select the document type</option>
-                <?php foreach (Request::DOCUMENT_TYPES as $dt): ?><option <?= $docType === $dt ? 'selected' : '' ?>><?= h($dt) ?></option><?php endforeach; ?>
+                <?php foreach (Request::DOCUMENT_TYPES as $dt): ?><option value="<?= h($dt) ?>" <?= $docType === $dt ? 'selected' : '' ?>><?= h($dt) ?></option><?php endforeach; ?>
             </select>
             <?= fieldError($errors, 'document_type') ?>
             <label class="mb-1 block text-sm font-medium" for="document">Supporting letter</label>

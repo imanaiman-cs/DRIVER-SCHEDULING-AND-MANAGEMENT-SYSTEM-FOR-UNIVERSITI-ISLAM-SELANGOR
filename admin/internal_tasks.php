@@ -197,8 +197,8 @@ endif;
 
 <form method="get" class="mb-4 flex flex-wrap items-end gap-2">
     <div><label class="mb-1 block text-xs font-medium" for="f_date">Date</label><input type="date" class="input input-sm" id="f_date" name="date" value="<?= h($fDate) ?>"></div>
-    <div><label class="mb-1 block text-xs font-medium" for="f_type">Task type</label><select class="select select-sm" id="f_type" name="type"><option value="">All types</option><?php foreach (Task::INTERNAL_TYPES as $k): ?><option <?= $fType === $k ? 'selected' : '' ?>><?= $k ?></option><?php endforeach; ?></select></div>
-    <div><label class="mb-1 block text-xs font-medium" for="f_status">Status</label><select class="select select-sm" id="f_status" name="status"><option value="">All statuses</option><?php foreach ($statuses as $s): ?><option <?= $fStatus === $s ? 'selected' : '' ?>><?= h($s) ?></option><?php endforeach; ?></select></div>
+    <div><label class="mb-1 block text-xs font-medium" for="f_type">Task type</label><select class="select select-sm" id="f_type" name="type"><option value="">All types</option><?php foreach (Task::INTERNAL_TYPES as $k): ?><option value="<?= h($k) ?>" <?= $fType === $k ? 'selected' : '' ?>><?= h($k) ?></option><?php endforeach; ?></select></div>
+    <div><label class="mb-1 block text-xs font-medium" for="f_status">Status</label><select class="select select-sm" id="f_status" name="status"><option value="">All statuses</option><?php foreach ($statuses as $s): ?><option value="<?= h($s) ?>" <?= $fStatus === $s ? 'selected' : '' ?>><?= h($s) ?></option><?php endforeach; ?></select></div>
     <button class="btn btn-sm btn-primary" type="submit"><i class="fas fa-filter"></i>Filter</button><a class="btn btn-sm btn-ghost" href="internal_tasks.php">Reset</a>
 </form>
 <div class="card border border-base-300 bg-base-100"><div class="overflow-x-auto"><table class="table [&_tbody_tr:hover]:bg-base-200/60">
@@ -234,7 +234,7 @@ endif;
             <div class="col-span-12"><div class="alert alert-soft alert-error text-sm"><i class="fas fa-circle-exclamation"></i><span><?= h($formError) ?></span></div></div>
             <?php endif; ?>
             <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="task_type">Task type</label>
-                <select class="select w-full<?= errClass($errors, 'task_type', 'select') ?>" id="task_type" name="task_type"><?php foreach (Task::INTERNAL_TYPES as $k): ?><option <?= $form['task_type'] === $k ? 'selected' : '' ?>><?= $k ?></option><?php endforeach; ?></select><?= fieldError($errors, 'task_type') ?></div>
+                <select class="select w-full<?= errClass($errors, 'task_type', 'select') ?>" id="task_type" name="task_type"><?php foreach (Task::INTERNAL_TYPES as $k): ?><option value="<?= h($k) ?>" <?= $form['task_type'] === $k ? 'selected' : '' ?>><?= h($k) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'task_type') ?></div>
             <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="task_date">Date</label>
                 <input type="date" class="input w-full<?= errClass($errors, 'task_date') ?>" id="task_date" name="task_date" min="<?= date('Y-m-d') ?>" value="<?= h($form['task_date']) ?>" required><?= fieldError($errors, 'task_date') ?></div>
             <div class="col-span-6"><label class="mb-1 block text-sm font-medium" for="start_time">Start time</label>

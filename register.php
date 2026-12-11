@@ -97,8 +97,8 @@ echo authAlert($error, $info);
         <div class="col-span-2 sm:col-span-1">
             <label class="mb-1 block text-sm font-medium" for="role">Role</label>
             <select class="select w-full<?= errClass($errors, 'role', 'select') ?>" id="role" name="role">
-                <option>Staff</option>
-                <option <?= ($_POST['role'] ?? '') === 'Head of Department' ? 'selected' : '' ?>>Head of Department</option>
+                <option value="Staff">Staff</option>
+                <option value="Head of Department" <?= ($_POST['role'] ?? '') === 'Head of Department' ? 'selected' : '' ?>>Head of Department</option>
             </select>
             <?= fieldError($errors, 'role') ?>
         </div>

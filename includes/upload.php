@@ -68,8 +68,8 @@ function saveUploadedImage(array $file, string $subdir, int $maxBytes = 2097152)
     }
 
     // Real MIME type from file contents, never from the client.
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime  = $finfo->file($tmp);
+    $info = @getimagesize($tmp);
+    $mime = class_exists('finfo') ? (new finfo(FILEINFO_MIME_TYPE))->file($tmp) : ($info['mime'] ?? false);
     $extensions = [
         'image/jpeg' => 'jpg',
         'image/png'  => 'png',
@@ -79,7 +79,6 @@ function saveUploadedImage(array $file, string $subdir, int $maxBytes = 2097152)
         return $fail('Only JPG, PNG or WebP images are allowed.');
     }
 
-    $info = @getimagesize($tmp);
     if ($info === false || !isset($info[0], $info[1]) || ($info['mime'] ?? '') !== $mime) {
         return $fail('The file is not a valid image.');
     }
@@ -331,8 +330,23 @@ function validateDocumentFile(string $tmpPath, int $size, int $maxBytes = 524288
         return $fail('The file is too large. Maximum size is ' . $maxLabel . '.');
     }
 
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime  = $finfo->file($tmpPath);
+    $fh   = @fopen($tmpPath, 'rb');
+    $head = $fh ? fread($fh, 1024) : false;
+    if ($fh) {
+        fclose($fh);
+    }
+    $hasPdfHeader = is_string($head) && strpos($head, '%PDF-') !== false;
+
+    if (class_exists('finfo')) {
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime  = $finfo->file($tmpPath);
+    } else {
+        $imgInfo = @getimagesize($tmpPath);
+        $mime    = $hasPdfHeader ? 'application/pdf' : ($imgInfo['mime'] ?? false);
+    }
+    if ($mime === 'application/x-pdf' || ($hasPdfHeader && $mime === 'application/octet-stream')) {
+        $mime = 'application/pdf';
+    }
     $extensions = [
         'application/pdf' => 'pdf',
         'image/jpeg'      => 'jpg',
@@ -343,12 +357,7 @@ function validateDocumentFile(string $tmpPath, int $size, int $maxBytes = 524288
     }
 
     if ($mime === 'application/pdf') {
-        $fh   = @fopen($tmpPath, 'rb');
-        $head = $fh ? fread($fh, 5) : false;
-        if ($fh) {
-            fclose($fh);
-        }
-        if ($head !== '%PDF-') {
+        if (!$hasPdfHeader) {
             return $fail('The file is not a valid PDF.');
         }
     } else {
