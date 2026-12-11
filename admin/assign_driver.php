@@ -40,8 +40,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id) {
 
 if (!$id) {
     $rows = $ac->listWaiting('Request');
+    $replace = $ac->listWaiting('Replacement');
+    $tab = ($_GET['tab'] ?? '') === 'replace' ? 'replace' : 'request';
     adminPageStart('Assign Request Task');
-    pageHeader('Assign Request Task', 'user-plus', 'Requests approved by the head of the department (and Personal lorry requests) waiting for driver assignment. Urgent requests are at the top.');
+    pageHeader('Assign Request Task', 'user-plus', 'Requests approved by the head of the department (and Personal lorry requests) waiting for driver assignment, plus tasks needing a replacement driver.');
+    echo tabsNav(['request' => 'New assignments', 'replace' => 'Needs replacement'], $tab, fn($k) => $k === 'request' ? 'assign_driver.php' : 'assign_driver.php?tab=replace', ['request' => count($rows), 'replace' => count($replace)]);
+    if ($tab === 'replace') {
+        echo '<p class="mb-3 text-sm text-base-content/65">The assigned driver has an approved schedule change or is no longer active. Choose a replacement driver; the Head of Admin approves the replacement.</p>';
+        echo '<div class="card border border-base-300 bg-base-100"><div class="overflow-x-auto"><table class="table"><thead><tr><th>Date and time</th><th>Task</th><th>Vehicle</th><th>Previous driver</th><th>Why</th><th></th></tr></thead><tbody>';
+        foreach ($replace as $t) {
+            echo '<tr>' . taskRowCells($t)
+               . '<td>' . h($t['driver_name']) . '<div class="mt-0.5">' . taskStatusBadge($t['status']) . '</div></td>'
+               . '<td class="text-sm">' . ($t['driver_status'] !== 'Active' ? 'The driver account is inactive.' : 'Schedule change: ' . h($t['change_reason'])) . '</td>'
+               . '<td class="text-end"><a class="btn btn-sm btn-primary" href="replace_driver.php?task=' . (int)$t['task_id'] . '"><i class="fas fa-user-pen"></i>Replace Driver</a></td></tr>';
+        }
+        if (!$replace) { echo emptyRow(6, 'No task needs a new driver.'); }
+        echo '</tbody></table></div></div>';
+        adminPageEnd();
+        exit();
+    }
+    if ($replace) {
+        echo '<div class="alert alert-soft alert-warning mb-4"><i class="fas fa-user-pen"></i><span><strong>' . count($replace) . ' task(s)</strong> need a replacement driver after an approved schedule change or driver deactivation.</span>'
+           . '<a class="btn btn-sm btn-warning" href="assign_driver.php?tab=replace">View Needs replacement</a></div>';
+    }
     echo '<div class="card border border-base-300 bg-base-100"><div class="overflow-x-auto"><table class="table"><thead><tr><th>Request</th><th>Requester</th><th>Vehicle</th><th>Departure</th><th>Destination</th><th></th></tr></thead><tbody>';
     foreach ($rows as $r) {
         echo '<tr><td class="font-semibold">#' . (int)$r['request_id'] . urgentBadge($r) . '</td>'

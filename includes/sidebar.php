@@ -40,8 +40,8 @@ if (isLoggedIn()) {
         $_badge['head'] = $_pending['head'];
         if ($_is_admin_role) {
             $_ac = new AssignmentController();
-            $_badge['assign'] = count($_ac->listWaiting('Request'));
             $_badge['replace'] = count($_ac->listWaiting('Replacement'));
+            $_badge['assign'] = count($_ac->listWaiting('Request')) + $_badge['replace'];
             $_badge['internal'] = count($_ac->listWaiting('Internal'));
             $_badge['pending_role'] = (new AccountController())->listAccounts(['pending' => true])['total'];
         }

@@ -223,7 +223,7 @@ class AssignmentController
     public function assignInternalTask(array $user, int $taskID, int $driverID): array
     {
         $t = Task::findByID($taskID);
-        if (!$t || $t['task_source'] !== Task::INTERNAL || !in_array($t['status'], [Task::WAITING, Task::REJECTED], true)) { return wfFail('This task is not waiting for a driver.'); }
+        if (!$t || $t['task_source'] !== Task::INTERNAL || !(($t['status'] === Task::WAITING && empty($t['driver_id'])) || $t['status'] === Task::REJECTED)) { return wfFail('This task is not waiting for a driver.'); }
         if ($driverID <= 0) { return wfFail('Select a driver.'); }
         if ($why = $this->recommender->driverUnavailableReason($driverID, $t['licence_required'], $t['start_datetime'], $t['end_datetime'], [$taskID])) {
             return wfFail(Driver::findByID($driverID)['name'] . " cannot take this task: $why.");
@@ -238,7 +238,7 @@ class AssignmentController
     {
         $week = WelfareDuty::findByID($dutyID);
         if (!$week) { return wfFail('No schedule exists for the selected week.'); }
-        $days = array_filter(Task::findByDuty($dutyID), fn($t) => in_array($t['status'], [Task::WAITING, Task::REJECTED], true) && strtotime($t['start_datetime']) > time());
+        $days = array_filter(Task::findByDuty($dutyID), fn($t) => (($t['status'] === Task::WAITING && empty($t['driver_id'])) || $t['status'] === Task::REJECTED) && strtotime($t['start_datetime']) > time());
         if (!$days) { return wfFail('No day of this week is waiting for a driver.'); }
         foreach ($days as $t) { if ((int)($driverIDs[(int)$t['task_id']] ?? 0) <= 0) { return wfFail('Every day needs a driver.'); } }
         Database::beginTransaction();
@@ -256,10 +256,19 @@ class AssignmentController
         return wfOk('The drivers were assigned and the schedule was sent to the Head of Admin for approval.');
     }
 
-    /** Can the driver of this task be replaced now (approved, not started, no replacement waiting)? */
+    /** Can the driver of this task be replaced now (approved or waiting for replacement driver, not started, no replacement waiting)? */
     public function canReplace(array $t): bool
     {
-        return $t['status'] === Task::APPROVED && $t['driver_id'] && strtotime($t['start_datetime']) > time() && !DriverReplacement::findPendingByTask((int)$t['task_id']);
+        return in_array($t['status'], [Task::APPROVED, Task::WAITING], true) && !empty($t['driver_id']) && strtotime($t['start_datetime']) > time() && !DriverReplacement::findPendingByTask((int)$t['task_id']);
+    }
+
+    /** Suggested replacement reason from an approved schedule change (or inactive driver), or empty string. */
+    public function replacementReasonHint(array $t): string
+    {
+        if (empty($t['driver_id'])) { return ''; }
+        if (($t['driver_status'] ?? 'Active') !== User::ACTIVE) { return 'Driver account is inactive'; }
+        $scReason = ScheduleChange::approvedReasonForTask((int)$t['driver_id'], (int)$t['task_id'], (string)$t['start_datetime'], (string)$t['end_datetime']);
+        return $scReason !== null ? 'Schedule change: ' . $scReason : '';
     }
 
     /** UC008: records the replacement with the reason and sends it to the Head of Admin (SDD 5.16.2.2). */

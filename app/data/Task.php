@@ -53,10 +53,10 @@ class Task
         return Database::queryOne(self::SELECT . ' WHERE t.task_id = ?' . ($forUpdate ? ' FOR UPDATE' : ''), [$taskID]);
     }
 
-    /** Tasks waiting for a driver (Waiting for Driver, or returned by the Head of Admin) of one source. */
+    /** Tasks waiting for initial driver assignment (Waiting for Driver without a prior driver, or returned by the Head of Admin) of one source. */
     public static function findWaiting(string $source): array
     {
-        return Database::query(self::SELECT . " WHERE t.task_source = ? AND t.status IN ('Waiting for Driver', 'Rejected') AND t.start_datetime > NOW() ORDER BY t.start_datetime", [$source]);
+        return Database::query(self::SELECT . " WHERE t.task_source = ? AND ((t.status = 'Waiting for Driver' AND t.driver_id IS NULL) OR t.status = 'Rejected') AND t.start_datetime > NOW() ORDER BY t.start_datetime", [$source]);
     }
 
     /** Tasks of one source with the Driver Assigned status (waiting for the Head of Admin). */
@@ -177,15 +177,16 @@ class Task
     }
 
     /**
-     * Approved tasks that need a new driver: the driver has an approved schedule change on that date or asked to be
-     * removed from the task, or the driver is no longer active. Tasks with a replacement waiting are left out.
+     * Upcoming tasks that need a new driver: the driver has an approved schedule change on that date or asked to be
+     * removed from the task, or the driver is no longer active. Includes both tasks already moved to Waiting for Driver
+     * on schedule change approval and active Approved tasks whose driver became inactive. Tasks with a replacement waiting are left out.
      */
     public static function findNeedingReplacement(): array
     {
         $sc = "FROM schedule_change sc WHERE sc.driver_id = t.driver_id AND sc.status = 'Approved'
                  AND (sc.task_id = t.task_id OR (sc.start_date <= DATE(DATE_SUB(t.end_datetime, INTERVAL 1 SECOND)) AND sc.end_date >= DATE(t.start_datetime)))";
         return Database::query('SELECT ' . self::COLS . ", (SELECT sc.reason $sc ORDER BY sc.change_id DESC LIMIT 1) AS change_reason " . self::JOINS . "
-                                 WHERE t.status = 'Approved' AND t.start_datetime > NOW() AND t.driver_id IS NOT NULL
+                                 WHERE t.status IN ('Approved', 'Waiting for Driver') AND t.start_datetime > NOW() AND t.driver_id IS NOT NULL
                                    AND (EXISTS (SELECT 1 $sc) OR du.status <> 'Active')
                                    AND NOT EXISTS (SELECT 1 FROM driver_replacement rp WHERE rp.task_id = t.task_id AND rp.status = 'Pending') ORDER BY t.start_datetime");
     }

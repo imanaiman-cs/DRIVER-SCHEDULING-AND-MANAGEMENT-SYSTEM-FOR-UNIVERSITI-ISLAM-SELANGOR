@@ -56,4 +56,17 @@ class ScheduleChange
         return (bool)Database::value("SELECT 1 FROM schedule_change WHERE driver_id = ? AND status = 'Approved' AND start_date <= ? AND end_date >= ? LIMIT 1",
             [$driverID, $endDate ?? $date, $date]);
     }
+
+    /** Latest approved schedule change reason matching a specific task (by task_id or overlapping date range), or null. */
+    public static function approvedReasonForTask(int $driverID, int $taskID, string $startDatetime, string $endDatetime): ?string
+    {
+        $val = Database::value(
+            "SELECT reason FROM schedule_change
+              WHERE driver_id = ? AND status = 'Approved'
+                AND (task_id = ? OR (start_date <= DATE(DATE_SUB(?, INTERVAL 1 SECOND)) AND end_date >= DATE(?)))
+              ORDER BY change_id DESC LIMIT 1",
+            [$driverID, $taskID, $endDatetime, $startDatetime]
+        );
+        return is_string($val) && trim($val) !== '' ? trim($val) : null;
+    }
 }

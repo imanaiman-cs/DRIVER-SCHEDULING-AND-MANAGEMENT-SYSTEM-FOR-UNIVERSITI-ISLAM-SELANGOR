@@ -20,11 +20,12 @@ $pending = array_values(array_filter($repls, fn($x) => $x['status'] === 'Pending
 $actions = '<a class="btn btn-ghost" href="schedule.php?date=' . substr($t['start_datetime'], 0, 10) . '"><i class="fas fa-arrow-left"></i>Schedule</a>';
 if ($t['request_id']) { $actions .= '<a class="btn btn-outline" href="../staff/request.php?id=' . (int)$t['request_id'] . '">Request #' . (int)$t['request_id'] . '</a>'; }
 if ($isAA && $t['task_source'] === Task::WELFARE) { $actions .= '<a class="btn btn-outline" href="welfare.php?week=' . h($t['week_start_date']) . '">Welfare week</a>'; }
-if ($isAA && $t['task_source'] === Task::INTERNAL && in_array($t['status'], [Task::WAITING, Task::REJECTED], true)) { $actions .= '<a class="btn btn-primary" href="internal_tasks.php?assign=' . $id . '">Assign Driver</a>'; }
+if ($isAA && $t['task_source'] === Task::INTERNAL && !$ac->canReplace($t) && in_array($t['status'], [Task::WAITING, Task::REJECTED], true)) { $actions .= '<a class="btn btn-primary" href="internal_tasks.php?assign=' . $id . '">Assign Driver</a>'; }
 if ($isAA && $ac->canReplace($t)) { $actions .= '<a class="btn btn-primary" href="replace_driver.php?task=' . $id . '"><i class="fas fa-user-pen"></i>Replace Driver</a>'; }
 adminPageStart('Task');
 pageHeader(taskTypeLabel($t), 'route', fmtPeriod($t['start_datetime'], $t['end_datetime']), $actions);
 if ($pending) { echo '<div class="alert alert-soft alert-info mb-5"><i class="fas fa-hourglass-half"></i><span>Replacement by ' . h($pending[0]['new_driver_name']) . ' is waiting for the Head of Admin.</span></div>'; }
+elseif ($t['status'] === Task::WAITING && !empty($t['driver_id'])) { echo '<div class="alert alert-soft alert-warning mb-5"><i class="fas fa-user-pen"></i><span>The previous driver (' . h($t['driver_name']) . ') was excused or deactivated. Please assign a replacement driver.</span></div>'; }
 ?>
 <div class="grid grid-cols-12 gap-5">
 <div class="col-span-12 flex flex-col lg:col-span-6">
@@ -62,7 +63,7 @@ if ($t['vendor_name']) {
     <?= dlRow('Status', taskStatusBadge($t['status'])) ?>
     <?= dlRow('Date and time', h(fmtPeriod($t['start_datetime'], $t['end_datetime']))) ?>
     <?= dlRow('Vehicle', $vehHtml) ?>
-    <?= dlRow('Driver', h($t['driver_name'] ?? '-') . ($t['driver_phone'] ? ' &middot; ' . h($t['driver_phone']) : '')) ?>
+    <?= dlRow('Driver', $t['status'] === Task::WAITING && !empty($t['driver_id']) ? '<span class="text-warning font-medium">Waiting for replacement</span> <span class="text-xs text-base-content/65">(previous: ' . h($t['driver_name']) . ')</span>' : h($t['driver_name'] ?? '-') . ($t['driver_phone'] ? ' &middot; ' . h($t['driver_phone']) : '')) ?>
     <?php if ($t['task_source'] === Task::REQUEST): ?>
         <?= dlRow('Destination', h($t['destination']) . '<div class="text-xs">' . h($t['address']) . '</div>') ?>
         <?= dlRow('Pickup location', h($t['pickup_location_name'] ?? '')) ?>
