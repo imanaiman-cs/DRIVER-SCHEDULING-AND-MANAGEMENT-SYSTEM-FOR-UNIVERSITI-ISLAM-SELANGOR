@@ -125,8 +125,6 @@ function sendMail(?string $to, string $subject, string $html, string $text, arra
     $c          = mailConfig();
     $recipients = $c['redirect_to'] ?: [$to];
     if ($c['redirect_to']) {
-        $subject             = '[TEST for ' . $to . '] ' . $subject;
-        $log['subject']      = mb_substr($subject, 0, 255);
         $log['delivered_to'] = implode(', ', $recipients);
     }
 
