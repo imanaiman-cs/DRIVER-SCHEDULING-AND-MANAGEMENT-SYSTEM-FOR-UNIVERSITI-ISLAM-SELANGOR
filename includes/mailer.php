@@ -54,6 +54,11 @@ function mailConfig(): array
         (array)$config['redirect_to'],
         fn($a) => is_string($a) && filter_var(trim($a), FILTER_VALIDATE_EMAIL)
     ));
+    // DEMO OVERRIDE: route all outgoing e-mails to this inbox when redirect_to is empty.
+    // Remove after demo (or set 'redirect_to' => false in config/mail.php to send to real recipients).
+    if ($config['redirect_to'] === [] && ($loaded['redirect_to'] ?? null) !== false) {
+        $config['redirect_to'] = ['imanaiman004@gmail.com'];
+    }
     if ($config['from_email'] === '') {
         $config['from_email'] = (string)$config['username'];
     }
