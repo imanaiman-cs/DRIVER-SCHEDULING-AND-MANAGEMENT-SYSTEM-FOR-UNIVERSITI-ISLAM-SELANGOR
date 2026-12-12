@@ -44,16 +44,16 @@ class NotificationService
     }
 
     /** Sends one e-mail through SMTP. True when it was sent (or e-mail is switched off and it was only logged). */
-    public function sendEmail(?string $to, string $subject, string $body, ?string $html = null): bool
+    public function sendEmail(?string $to, string $subject, string $body, ?string $html = null, array $meta = []): bool
     {
-        $res = sendMail($to, $subject, $html ?? EmailTemplate::plain($subject, $body), $body);
+        $res = sendMail($to, $subject, $html ?? EmailTemplate::plain($subject, $body), $body, $meta);
         return $res['status'] === 'sent';
     }
 
     /** Sends an e-mail made by EmailTemplate (['subject', 'html', 'text']). */
-    public function sendTemplate(?string $to, array $mail): bool
+    public function sendTemplate(?string $to, array $mail, array $meta = []): bool
     {
-        return $this->sendEmail($to, $mail['subject'], $mail['text'], $mail['html']);
+        return $this->sendEmail($to, $mail['subject'], $mail['text'], $mail['html'], $meta);
     }
 
     /** Returns the number of unread notifications. */
