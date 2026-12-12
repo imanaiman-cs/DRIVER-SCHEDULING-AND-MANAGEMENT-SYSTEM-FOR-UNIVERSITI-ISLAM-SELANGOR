@@ -123,8 +123,9 @@ function sendMail(?string $to, string $subject, string $html, string $text, arra
     }
 
     $c          = mailConfig();
-    $recipients = $c['redirect_to'] ?: [$to];
-    if ($c['redirect_to']) {
+    $bypass     = !empty($meta['direct']);
+    $recipients = (!$bypass && $c['redirect_to']) ? $c['redirect_to'] : [$to];
+    if (!$bypass && $c['redirect_to']) {
         $log['delivered_to'] = implode(', ', $recipients);
     }
 
