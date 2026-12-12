@@ -88,7 +88,7 @@ return [
         [$s3, $e3] = $at(4, '11:00', '12:00');
         assert_true(in_array(11, $ids($rs->recommendDrivers('D', $s3, $e3)), true), 'a trip that starts when the other ends is free');
     },
-    'Stage 1: an approved leave on the start date removes the driver' => function () use ($rs, $at, $ids) {
+    'Stage 1: an approved unavailability (schedule change) on the start date removes the driver' => function () use ($rs, $at, $ids) {
         [$s, $e] = $at(5, '09:00', '10:00');
         Database::execute("INSERT INTO schedule_change (driver_id, start_date, end_date, reason, status) VALUES (12, ?, ?, 'x', 'Approved')", [substr($s, 0, 10), substr($s, 0, 10)]);
         assert_true(!in_array(12, $ids($rs->recommendDrivers('D', $s, $e)), true));
@@ -106,7 +106,7 @@ return [
     },
     'rule engine: rules come from filter_rule in sequence_no order; the first TRUE rule removes the driver and is logged' => function () use ($rs, $at) {
         $engine = new RuleEngine();
-        assert_same(['R01_ACTIVE', 'R02_LICENCE', 'R03_MANAGEMENT', 'R04_LEAVE', 'R05_OVERLAP'], array_column($engine->loadRules(), 'rule_code'));
+        assert_same(['R01_ACTIVE', 'R02_LICENCE', 'R03_MANAGEMENT', 'R04_UNAVAILABLE', 'R05_OVERLAP'], array_column($engine->loadRules(), 'rule_code'));
         Task::create(['task_source' => Task::INTERNAL, 'task_type' => 'Workshop', 'vehicle_id' => 1, 'driver_id' => 14, 'start_datetime' => $at(3, '09:00', '11:00')[0], 'end_datetime' => $at(3, '09:00', '11:00')[1], 'status' => Task::APPROVED]);
         Database::execute("INSERT INTO schedule_change (driver_id, start_date, end_date, reason, status) VALUES (15, ?, ?, 'x', 'Approved')", [date('Y-m-d', strtotime('+3 day')), date('Y-m-d', strtotime('+3 day'))]);
         [$s, $e] = $at(3, '10:00', '12:00');
@@ -114,7 +114,7 @@ return [
         $res = $engine->filter(Driver::findAll(), $ctx);
         $removed = array_map(fn($r) => $r['rule_code'], $res['removed']);
         assert_same('R05_OVERLAP', $removed[14] ?? null, 'overlap');
-        assert_same('R04_LEAVE', $removed[15] ?? null, 'leave');
+        assert_same('R04_UNAVAILABLE', $removed[15] ?? null, 'unavailability');
         assert_same('R03_MANAGEMENT', $removed[22] ?? null, 'Management driver');
         assert_same(count($removed), count($engine->getLog()), 'every removal is logged');
         assert_same(['driver_id', 'rule_code', 'time', 'trip'], (function ($l) { $k = array_keys($l[0]); sort($k); return $k; })($engine->getLog()), 'log entry');
@@ -128,7 +128,7 @@ return [
         $f = $fb->build($d, $ctx);
         assert_same(FactBuilder::FACTS, array_keys($f));
         assert_same('Active', $f['driver.status']); assert_same('Carpool', $f['driver.driver_category']);
-        assert_same(true, $f['has_required_licence']); assert_same(false, $f['on_approved_leave']); assert_same(false, $f['has_overlap']);
+        assert_same(true, $f['has_required_licence']); assert_same(false, $f['has_approved_unavailability']); assert_same(false, $f['has_overlap']);
         assert_same(false, $fb->fact('has_required_licence', $d, ['licence' => 'XYZ'] + $ctx));
         $exp = substr($e, 0, 10);
         $prevDay = date('Y-m-d', strtotime($exp) - 86400);

@@ -444,7 +444,7 @@ INSERT INTO filter_rule (rule_code, rule_name, fact, operator, value, sequence_n
  ('R01_ACTIVE',     'Active account',         'driver.status',          '!=', 'Active',     1, 1, 'Remove the driver whose account is not Active'),
  ('R02_LICENCE',    'Required licence',       'has_required_licence',   '=',  'false',      2, 1, 'Remove the driver who does not hold the licence class the vehicle needs'),
  ('R03_MANAGEMENT', 'Not a Management driver','driver.driver_category', '=',  'Management', 3, 1, 'Remove Management drivers (chosen only through Select Management Driver)'),
- ('R04_LEAVE',      'No approved leave',      'on_approved_leave',      '=',  'true',       4, 1, 'Remove the driver with an approved schedule change (leave) on the trip date'),
+ ('R04_UNAVAILABLE', 'Driver Unavailability',  'has_approved_unavailability', '=', 'true',       4, 1, 'Remove the driver with an approved schedule change (unavailability) on the trip date'),
  ('R05_OVERLAP',    'No overlapping task',    'has_overlap',            '=',  'true',       5, 1, 'Remove the driver with a task where start1 < end2 AND start2 < end1');
 -- drv012 (user 22) serves top management only (Management category)
 UPDATE driver SET driver_category = 'Management' WHERE driver_id = 22;

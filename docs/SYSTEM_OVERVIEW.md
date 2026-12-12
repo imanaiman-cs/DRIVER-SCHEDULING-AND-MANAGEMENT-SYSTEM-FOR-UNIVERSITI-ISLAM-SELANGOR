@@ -75,7 +75,7 @@ DSMS manages official, unofficial, and personal vehicle requests, fleet availabi
   1. `driver.status != 'Active'`
   2. `has_required_licence = false` — TRUE only when the driver holds the required class (`D`, `GDL`, or `PSV`) **and** that specific class's `driver_licence.licence_expiry >= trip end date`.
   3. `driver.driver_category = 'Management'` (skipped when the AA uses **Select Management Driver**, available on any request).
-  4. `on_approved_leave = true` (approved `schedule_change` covering the trip date).
+  4. `has_approved_unavailability = true` (approved `schedule_change` covering the trip date).
   5. `has_overlap = true` (overlapping non-rejected/non-cancelled request or internal task).
 - **Stage 2 — Weighted Scoring (`RecommendationService::calculateScore`)**:
   - Monthly task count (50%, lower is better)
