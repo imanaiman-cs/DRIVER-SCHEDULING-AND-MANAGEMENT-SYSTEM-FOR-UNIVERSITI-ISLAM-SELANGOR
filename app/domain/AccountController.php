@@ -79,7 +79,7 @@ class AccountController
         $_SESSION['verify'] = ['code_hash' => password_hash($code, PASSWORD_DEFAULT), 'staff_id' => $staffID, 'email' => $email, 'purpose' => $purpose,
                                'expires' => time() + $mins * 60, 'attempts' => 0, 'verified' => false];
         $what = $purpose === 'Register' ? 'register your account' : 'reset your password';
-        $sent = $this->notifier->sendTemplate($email, EmailTemplate::code($code, $what, $mins));
+        $sent = $this->notifier->sendTemplate($email, EmailTemplate::code($code, $what, $mins), ['kind' => 'verification', 'direct' => true]);
         if (!$sent && mailEnabled()) { unset($_SESSION['verify']); return wfFail('The email cannot be sent. Please try again later.'); }
         $out = wfOk("A verification code was sent to $email. It expires in $mins minutes.");
         if (!mailEnabled()) { $out['dev_code'] = $code; }
