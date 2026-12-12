@@ -4,7 +4,7 @@
 // UC009 Recommend Driver, two stages.
 //   Stage 1 rule-based filtering by the RuleEngine: the rules (fact, operator, value) are stored in MySQL (table filter_rule); a driver for whom a rule is TRUE is removed:
 //     active account, licence class the vehicle needs, not a Management driver,
-//     no approved leave, no task overlapping the trip (start1 < end2 AND start2 < end1)
+//     no approved unavailability (schedule change), no task overlapping the trip (start1 < end2 AND start2 < end1)
 //   Stage 2 weighted scoring (SAW 50/30/20), highest score first:
 //     score = 0.5 x (1 - tasks / maxTasks) + 0.3 x (1 - weekend tasks / maxWeekend) + 0.2 x (years / maxYears)
 //   The result also flags drivers on welfare duty and drivers who recently returned (they stay in the list).
@@ -103,7 +103,7 @@ class RecommendationService
             'driver.status' => 'the account is not active',
             'has_required_licence' => 'no ' . $ctx['licence'] . ' licence',
             'driver.driver_category' => 'a Management driver (use Select Management Driver)',
-            'on_approved_leave' => 'approved schedule change on that date',
+            'has_approved_unavailability' => 'approved schedule change on that date',
             'has_overlap' => $this->overlapReason((int)$driver['driver_id'], $ctx['start'], $ctx['end'], $ctx['except_task'], $ctx['except_request']),
             default => (string)($rule['description'] ?: $rule['rule_name']),
         };
