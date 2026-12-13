@@ -79,13 +79,14 @@ From My Profile the user clicks Change Password. A dialog asks for the current p
 
 **Actor:** Every role
 
-Any signed-in user can ask for a vehicle. First the user enters the trip period and number of passengers and clicks Check Availability; the system shows the vehicle types that still have units free for that period. The user then chooses the vehicle type, driver option and quantity, and fills in the trip details (purpose, destination, pickup location, officer, supporting letter). After Submit, the request is created with the status Pending and the approver is notified.
+Any signed-in user can ask for a vehicle. When the page opens, an Important Instructions dialog explains the rules (submit at least 2 days before the trip, an unapproved request lapses 2 days before the trip, one request is for one trip, a student activity must be requested by a staff member or lecturer). Then the user enters the trip period and number of passengers and clicks Check Availability; the system shows the vehicle types that still have units free for that period. The user then chooses the vehicle type, driver option and quantity, and fills in the trip details (purpose, destination, pickup location, officer, supporting letter). After Submit, the request is created with the status Pending and the approver is notified.
 
 **Screens:**
 
-- SCR-018-A: New Vehicle Request - Trip period + Vehicle
-- SCR-018-B: New Vehicle Request - Trip details
-- SCR-018-C: Request submitted
+- SCR-018-A: Important Instructions
+- SCR-018-B: New Vehicle Request - Trip period + Vehicle
+- SCR-018-C: New Vehicle Request - Trip details
+- SCR-018-D: Request submitted
 
 ### Figure 8: UC017 View Request
 

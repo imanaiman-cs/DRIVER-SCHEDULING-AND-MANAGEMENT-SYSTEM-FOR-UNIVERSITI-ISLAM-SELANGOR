@@ -67,9 +67,10 @@ UC017-UC021. Every role can request a vehicle; the approver depends on the reque
 
 | Kod | Skrin | URL | Peranan | Aliran |
 |---|---|---|---|---|
-| SCR-018-A | 1. New Vehicle Request - Trip period + Vehicle | `staff/request_vehicle.php` | staff | Check Availability → |
-| SCR-018-B | 2. New Vehicle Request - Trip details | `staff/request_vehicle.php` | staff | Submit → |
-| SCR-018-C | 3. Request submitted | `staff/request.php` | staff |  |
+| SCR-018-A | 1. Important Instructions | `staff/request_vehicle.php` | staff | I understand → |
+| SCR-018-B | 2. New Vehicle Request - Trip period + Vehicle | `staff/request_vehicle.php` | staff | Check Availability → |
+| SCR-018-C | 3. New Vehicle Request - Trip details | `staff/request_vehicle.php` | staff | Submit → |
+| SCR-018-D | 4. Request submitted | `staff/request.php` | staff |  |
 
 ### UC017 View Request (All roles)
 
@@ -337,5 +338,5 @@ UC029-UC030. In-system notifications for every role.
 
 | Kod | Skrin | URL | Peranan | Aliran |
 |---|---|---|---|---|
-| SCR-030-A | 1. Select and delete | `notifications.php` | staff | Delete all → |
+| SCR-030-A | 1. Select and delete | `notifications.php` | staff | Delete > Delete all → |
 | SCR-030-B | 2. Delete all - confirmation | `notifications.php` | staff |  |
