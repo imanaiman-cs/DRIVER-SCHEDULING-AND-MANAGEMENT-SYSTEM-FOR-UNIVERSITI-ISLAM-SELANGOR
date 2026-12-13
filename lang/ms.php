@@ -1497,6 +1497,8 @@ $exact = [
     'The uploaded file is too large and was not received. Please choose a smaller file (max 5 MB for documents, 2 MB for photos) and try again.' => 'Fail yang dimuat naik terlalu besar dan tidak diterima. Sila pilih fail yang lebih kecil (maks 5 MB untuk dokumen, 2 MB untuk gambar) dan cuba lagi.',
     'Not approved within two days' => 'Tidak diluluskan dalam tempoh dua hari',
     'Not approved before the departure time' => 'Tidak diluluskan sebelum waktu bertolak',
+    'Head of Department (already assigned)' => 'Ketua Jabatan (sudah dilantik)',
+    'This department already has a Head of Department, so new accounts register as Staff.' => 'Jabatan ini sudah mempunyai Ketua Jabatan, maka akaun baharu didaftarkan sebagai Staf.',
 ] + $departments;
 
 // role and department names inside longer texts ("Requests this month · Head of Admin", "Ali (Faculty of Education)")
