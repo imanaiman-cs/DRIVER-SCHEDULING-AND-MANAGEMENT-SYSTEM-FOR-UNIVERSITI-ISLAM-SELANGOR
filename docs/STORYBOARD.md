@@ -1,6 +1,6 @@
-# Storyboard DSMS (UC001-UC034)
+# Storyboard DSMS (UC001-UC038)
 
-Setiap skrin ialah wireframe tetingkap pelayar yang diselaraskan dengan paparan sebenar sistem (disahkan dengan tangkapan skrin dalam `docs/shots2/` dan kod PHP). Fail lukisan: `docs/storyboard.drawio` (halaman S1-S8); pratonton: `docs/storyboard-preview/`.
+Setiap skrin ialah wireframe tetingkap pelayar (sidebar mengikut peranan, kandungan sebenar). Fail lukisan: `docs/storyboard.drawio` (halaman S1-S8); pratonton: `docs/storyboard-preview/`. Kod `SCR-xxx-y` ada pada bar kapsyen setiap skrin.
 
 
 ## S1 Account: ACCOUNT & ACCESS: REGISTER, VERIFY, RESET, PROFILE, SIGN IN
@@ -30,13 +30,25 @@ UC013-UC016 and sign in. Guest pages use the centred card layout; signed-in page
 | SCR-015-A | 1. Forgot password | `forgot_password.php` | guest/emel | Code correct → |
 | SCR-015-B | 2. New password | `forgot_password.php` | guest/emel |  |
 
-### UC016 Manage Profile (All roles)
+### UC016 View Profile (All roles)
 
 | Kod | Skrin | URL | Peranan | Aliran |
 |---|---|---|---|---|
-| SCR-016-A | 1. My Profile | `profile.php` | staff | Edit Profile → |
-| SCR-016-B | 2. Edit Profile | `profile.php` | staff | Change Password → |
-| SCR-016-C | 3. Change Password | `profile.php` | staff |  |
+| SCR-016-A | 1. My Profile | `profile.php` | staff |  |
+
+### UC035 Update Profile (All roles)
+
+| Kod | Skrin | URL | Peranan | Aliran |
+|---|---|---|---|---|
+| SCR-035-A | 1. My Profile | `profile.php` | staff | Edit Profile → |
+| SCR-035-B | 2. Edit Profile | `profile.php` | staff |  |
+
+### UC036 Change Password (All roles)
+
+| Kod | Skrin | URL | Peranan | Aliran |
+|---|---|---|---|---|
+| SCR-036-A | 1. My Profile | `profile.php` | staff | Change Password → |
+| SCR-036-B | 2. Change Password | `profile.php` | staff |  |
 
 ### Sign in / out (All roles)
 
@@ -205,13 +217,27 @@ UC022-UC024. Drivers are notified by WhatsApp (Malay) and report each trip.
 | SCR-023-B | 2. Task details | `driver/task.php?id=10` | driver | Request Change → |
 | SCR-023-C | 3. Request Change - reason dialog | `driver/task.php?id=10` | driver |  |
 
-### UC024 Task Report (Driver)
+### UC024 Create Task Report (Driver)
 
 | Kod | Skrin | URL | Peranan | Aliran |
 |---|---|---|---|---|
 | SCR-024-A | 1. Task after the trip - Create Report | `driver/task.php?id=9` | driver | Create Report → |
 | SCR-024-B | 2. Create Report | `driver/task.php?id=9&report=1#report` | driver | Submit → |
 | SCR-024-C | 3. Report sent - Edit | `driver/task.php?id=1` | driver |  |
+
+### UC037 View Task Report (Driver / Administrative Assistant / Head of Admin)
+
+| Kod | Skrin | URL | Peranan | Aliran |
+|---|---|---|---|---|
+| SCR-037-A | 1. Report on the task page | `driver/task.php?id=1` | driver | AA / HoA open the task → |
+| SCR-037-B | 2. Task page with the report | `admin/task.php?id=1` | aa |  |
+
+### UC038 Update Task Report (Driver)
+
+| Kod | Skrin | URL | Peranan | Aliran |
+|---|---|---|---|---|
+| SCR-038-A | 1. Report sent - Edit | `driver/task.php?id=1` | driver | Edit → |
+| SCR-038-B | 2. Update Report | `driver/task.php?id=1&edit=1` | driver |  |
 
 ### UC022 Request Schedule Change (Driver)
 
@@ -226,20 +252,35 @@ UC022-UC024. Drivers are notified by WhatsApp (Malay) and report each trip.
 UC001, UC001A, UC002, UC031-UC034. Administrative Assistant (and Head of Admin). Accounts and vehicles are never deleted, only deactivated.
 
 
-### UC001 Manage Accounts (Administrative Assistant)
+### UC001 Manage Driver Account (Administrative Assistant)
 
 | Kod | Skrin | URL | Peranan | Aliran |
 |---|---|---|---|---|
-| SCR-001-A | 1. User Account - All users | `admin/users.php` | aa | Pending Role → |
-| SCR-001-B | 2. Pending Role | `admin/users.php?tab=pending` | aa | View → |
-| SCR-001-C | 3. View account | `admin/view_user.php` | aa |  |
+| SCR-001-A | 1. User Account - drivers | `admin/users.php` | aa | Create Driver → |
+| SCR-001-B | 2. Create Driver | `admin/add_driver.php` | aa | Save → |
+| SCR-001-C | 3. Login details email | `(UIS email)` | guest/emel | View → |
+| SCR-001-D | 4. View driver account | `admin/view_user.php?id=19` | aa |  |
 
-### UC001A Create Driver Account (Administrative Assistant)
+### UC031 View Staff Account (Administrative Assistant)
 
 | Kod | Skrin | URL | Peranan | Aliran |
 |---|---|---|---|---|
-| SCR-001A-A | 1. Create Driver | `admin/add_driver.php` | aa | Save → |
-| SCR-001A-B | 2. Login details email | `(UIS email)` | guest/emel |  |
+| SCR-031-A | 1. User Account - All users | `admin/users.php` | aa | View → |
+| SCR-031-B | 2. View account | `admin/view_user.php` | aa |  |
+
+### UC032 Update Staff Role (Administrative Assistant)
+
+| Kod | Skrin | URL | Peranan | Aliran |
+|---|---|---|---|---|
+| SCR-032-A | 1. View account | `admin/view_user.php` | aa | Edit → |
+| SCR-032-B | 2. Edit account | `admin/view_user.php?id=5` | aa |  |
+
+### UC033 Approve/Reject Staff Role (Head of Department role request - Administrative Assistant)
+
+| Kod | Skrin | URL | Peranan | Aliran |
+|---|---|---|---|---|
+| SCR-033-A | 1. Pending Role | `admin/users.php?tab=pending` | aa | Confirm / Reject → |
+| SCR-033-B | 2. Confirm the role | `admin/users.php?tab=pending` | aa |  |
 
 ### UC002 Manage Vehicle (Administrative Assistant)
 
