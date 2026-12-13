@@ -58,6 +58,12 @@ class AccountController
         return Department::findAll();
     }
 
+    /** IDs of departments that already have an active head (used on registration to disable duplicate HoD selection). */
+    public function departmentIdsWithHead(): array
+    {
+        return Department::findIdsWithHead();
+    }
+
     // ---------------------------------------------------------------- UC014 Send Verification Email
 
     /**
