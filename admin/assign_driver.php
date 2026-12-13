@@ -160,7 +160,7 @@ $vendors = Vendor::findAll();
 /** The vendor bus details and the three copies of one unit (UC003 Vendor Bus). */
 $vendorFields = function (int $rid) use ($savedBuses, $vendors): string {
     $in = fn(string $name, string $label, string $extra = '') => '<div><label class="mb-1 block text-sm font-medium" for="vb' . $name . $rid . '">' . $label . '</label><input class="input w-full" id="vb' . $name . $rid . '" name="plan[' . $rid . '][' . $name . ']" ' . $extra . '></div>';
-    $file = fn(string $name, string $label) => '<div><label class="mb-1 block text-sm font-medium" for="vf' . $name . $rid . '">' . $label . '</label><input type="file" class="file-input file-input-sm w-full" id="vf' . $name . $rid . '" name="' . $name . '[' . $rid . ']" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></div>';
+    $file = fn(string $name, string $label) => '<div><label class="mb-1 block text-sm font-medium" for="vf' . $name . $rid . '">' . $label . '</label><input type="file" class="file-input file-input-sm w-full" id="vf' . $name . $rid . '" name="' . $name . '[' . $rid . ']" data-max-mb="5" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></div>';
     $h = '<div data-vendor-box="' . $rid . '"><p class="mb-3 text-sm text-base-content/65">The vendor provides the bus and the driver. No UIS vehicle or driver is assigned. PDF, JPG or PNG, up to 5 MB each.</p>';
     if ($savedBuses) {
         $h .= '<div class="mb-3"><label class="mb-1 block text-sm font-medium" for="vbsaved' . $rid . '">Saved vendor bus (optional)</label><select class="select w-full" id="vbsaved' . $rid . '" name="plan[' . $rid . '][vendor_bus_id]" data-vb-saved="' . $rid . '"><option value="">New vendor bus (enter the details below)</option>';
