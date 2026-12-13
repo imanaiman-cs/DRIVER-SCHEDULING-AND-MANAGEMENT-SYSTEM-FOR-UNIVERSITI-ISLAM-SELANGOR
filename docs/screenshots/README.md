@@ -7,8 +7,10 @@ Compare with the wireframes in `../storyboard.drawio` (pages W1–W8).
 | File | Page | Role |
 |---|---|---|
 | 01–03 | login, register, forgot password | Guest |
-| 10–14 | new request, my requests, request detail, profile, notifications | Staff (stf001) |
+| 10–15 | new request, my requests (15 = step 2 after Check Availability), request detail, profile, notifications | Staff (stf001) |
 | 20 | Department Request | HoD (hos001) |
-| 30–42 | dashboard, vehicle requests, assign driver, internal task, welfare, users, add driver, vehicles, add vehicle, pickup location, schedule, reports, replace driver | AA (3304) |
+| 30–43 | dashboard, vehicle requests, assign driver, internal task, welfare, users, add driver, vehicles, add vehicle, pickup location, schedule, reports, replace driver, add internal task (modal) | AA (3304) |
 | 50–51 | approvals, schedule changes | HoA (1109) |
 | 60–63 | dashboard, my tasks, task detail, schedule change | Driver (drv001) |
+
+Not captured (no suitable demo data or needs a specific state): the Reject reason dialog, the Task Report form and edit history, notification email layouts, welfare/internal-task Assign modals.
