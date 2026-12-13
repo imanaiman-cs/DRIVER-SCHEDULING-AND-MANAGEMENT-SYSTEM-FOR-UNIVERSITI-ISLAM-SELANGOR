@@ -1,303 +1,381 @@
 # DSMS Storyboard — one per function (UC001–UC034)
 
 Driver Scheduling & Management System, Universiti Islam Selangor (UIS) Vehicle Section (BPI).
-Source: `README.md`, `docs/SYSTEM_OVERVIEW.md`, `docs/SRS_SDD_REFERENCE.md`, `docs/SRS_TRACEABILITY.md`.
 
-**How to read.** Each storyboard is a sequence of frames. A frame is one screen: *what the user sees → what the user does → what the system does.*
-Actors: **Staff**, **HoD** (Head of Department), **Driver**, **AA** (Administrative Assistant), **HoA** (Head of Admin), **System** (scheduled job).
-`⚠` marks an alternative or error frame.
+Format: UX storyboard. Each function is a row of numbered screens. For each screen: the **screen**, what the **user does**, the **transition** to the next screen (blue box in the diagram) and what the **system** does.
+Visual version: `storyboard.drawio` (pages S1–S8) and the PNG previews in `storyboard-preview/` (S1–S8). Real screenshots of the running system are in `screenshots/`.
 
-Contents
-1. Account: UC013, UC014, UC015, UC016, Sign in
-2. Requests: UC018, UC017, UC021, UC019, UC020
-3. Approval: UC025, UC028, UC026, UC027
-4. Assignment: UC003, UC009, UC004, UC005, UC006, UC007, UC008
-5. Driver: UC023, UC024, UC022
-6. Admin: UC001/UC031–033, UC002, UC034
-7. Schedule and reports: UC010, UC011, UC012
-8. Notifications: UC029, UC030
+Actors: Staff, HoD (Head of Department), Driver, AA (Administrative Assistant), HoA (Head of Admin), System (scheduled job).
 
----
+Sources: `README.md`, `docs/SYSTEM_OVERVIEW.md`, `docs/SRS_SDD_REFERENCE.md`, `docs/SRS_TRACEABILITY.md`, and the page labels in the PHP pages.
 
-## 1. Account
+## Account  (preview: `storyboard-preview/S1.png`)
 
-### UC013 Register Account (Staff / HoD) — `register.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Register, step 1: Staff ID + UIS email | Types staff ID and `@uis.edu.my` email, taps **Request Code** | Validates domain, runs UC014 |
-| 2 | Step 2: Code box | Enters the 6-digit code | Verifies code (15 min, 5 tries) |
-| 3 | Step 3: Details form (Department first, then Role) | Fills name, phone, department, role (Staff / HoD), password ×2 | Checks password (8+ chars, letters and numbers). HoD option is disabled if the department already has one |
-| 4 | Success banner, redirect to Login | Taps **Register** | Creates account as **Staff**. If HoD was chosen the role is *pending* and the AA is notified |
+### UC013 Register Account
 
-⚠ Staff ID or email already registered → refused, link to Forgot Password.
+Actor: **Staff / HoD**
 
-### UC014 Send Verification Email — `register.php`, `forgot_password.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Any form with **Request Code** | Taps Request Code | Generates 6-digit code, stores expiry |
-| 2 | "Code sent" notice | Opens mailbox | UIS HTML email, label VERIFICATION CODE, code shown large |
-| 3 | Code box | Types code | ⚠ 5 wrong tries or 15 min → code dies, user must request a new one |
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Verify email** | Register; Staff ID; UIS email; Request Code | User enters staff ID and a UIS email (name@uis.edu.my) and taps Request Code. | Code sent | Checks the domain, sends a 6-digit code (UC014). |
+| 2 | **Enter code** | Verification code; Submit; Resend Code | User types the 6-digit code from the email. | Code correct | Verifies the code (15 min, 5 tries). |
+| 3 | **Your details** | Full name; Department; Phone number; Role; Password; Register | User fills in the details. Head of Department is disabled when the department already has one. | Account created | Creates the account as Staff. A HoD role stays pending and the AA is notified. |
+| 4 | **Login** | Welcome Back; Staff ID or UIS email; Password; Log in | User signs in with the new account. | — | Goes to the dashboard of the role. |
 
-### UC015 Reset Password — `forgot_password.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Login → **Forgot password** | Enters staff ID + email | Accepts only an **active** account, sends code (UC014) |
-| 2 | Code box | Enters code | Verifies |
-| 3 | New password form | Enters new password ×2 | Saves bcrypt hash, shows "Password changed" |
-| 4 | Login | Signs in with new password | — |
+### UC014 Send Verification Email
 
-### UC016 Manage Profile — `profile.php`, `change_password.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Profile (details; drivers also see licence classes, expiry, start date) | Opens profile from sidebar | Loads account |
-| 2 | Edit panel | Changes phone, address, photo (validated for size and type) | Saves, shows new avatar |
-| 3 | Change password | Current + new + confirm | Verifies current, saves new |
+Actor: **Staff / HoD**
 
-### Sign in / out — `login.php`, `logout.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Login | Staff ID **or** UIS email + password | Checks credentials |
-| 2 | Role dashboard | — | Redirects by role (Staff, HoD → `staff/`, Driver → `driver/`, AA, HoA → `admin/`) |
-| 3 | ⚠ Wrong password ×5 | — | Locks account 15 min, auto-unlocks. Inactive accounts cannot sign in |
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Request code** | UIS email | User asks for a verification code on Register or Forgot Password. | Code generated | Creates a 6-digit code, expires in 15 minutes. |
+| 2 | **Email** | VERIFICATION CODE; Your verification code; 1 2 3 4 5 6; Expires in 15 minutes | The UIS HTML email shows the code in large type. | User copies code | Sent through the mailer, one email per request. |
+| 3 | **Enter code** | Verification code; Submit; Resend Code | User enters the code. | Wrong 5 times or expired | Verifies the code. |
+| 4 | **Code failed** | The code has expired or was wrong 5 times; Resend Code; Use another staff ID or email | The code stops working. | — | User must request a new code. |
 
----
+### UC015 Reset Password
 
-## 2. Requests
+Actor: **All roles**
 
-### UC018 Submit Vehicle Request (every role) — `staff/request_vehicle.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | **Trip period**: departure and return date/time, passengers | Fills, taps **Check Availability** | Computes units left per type (`Vehicle::unitsLeft`, 1 h return buffer). Marks **Urgent** if departure is less than 2 days from today; **Outstation** if return date is after departure date |
-| 2 | **Vehicle**: cards Car / MPV / Van / Bus / Lorry with units free | Picks a type, driver option (With Driver, Pay and Claim for car, Self Drive for lorry with GDL), quantity | Types outside the passenger range are greyed with the reason; quantity auto-fills (100 passengers → 3 buses). AA / HoA see **Use anyway** with a reason |
-| 3 | **Trip details**: purpose type, purpose, destination, address, **map pin**, pickup location, waiting place, officer name/phone | Official / Unofficial: uploads supporting letter (PDF/JPG/PNG, 5 MB). Personal (lorry): enters round-trip km, sees RM3/km charge | Inline upload validation; destination suggestions (`api/destination_suggestions.php`); pin saved as `dest_lat`/`dest_lng` |
-| 4 | Review → **Submit** | Taps Submit | Locks the vehicle type (`FOR UPDATE`), rechecks units, saves request (FCFS). Buses above units left become **Vendor Bus Needed**. Routes to approver, emails them (UC019) |
-| 5 | Request detail page, status **Pending** | — | Shown in My Requests |
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Forgot password** | Staff ID; UIS email; Request Code | User gives staff ID and UIS email of an active account. | Code sent | Only active accounts get a code. |
+| 2 | **Enter code** | Verification code; Submit; Start again | User enters the emailed code. | Code correct | Verifies the code (UC014). |
+| 3 | **New password** | Confirm password; Save | User chooses a new password (8+ characters, letters and numbers). | Password saved | Saves the bcrypt hash. |
+| 4 | **Login** | Welcome Back; Staff ID; Password; Log in | User signs in with the new password. | — | — |
 
-⚠ Not enough units → "no longer available", choose another type or quantity. ⚠ Department has no head → cannot submit.
-Routing: HoD of the requester's department; BPI (AA, drivers) → HoA; HoA → parent department head; **Personal** → AA → HoA.
+### UC016 Manage Profile
 
-### UC017 View Request — `staff/my_requests.php`, `staff/request.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | **My Requests** list (Urgent on top; filter by status, date) | Opens menu | Lists own requests. HoD sees Department Requests, AA / HoA see All Requests |
-| 2 | Request detail: trip, vehicles, drivers, supporting letter | Taps a row | Access-checked (`isVisibleTo`) |
-| 3 | Status history timeline (who, when, reason) | Scrolls | Reads `request_status_history` |
-| 4 | **Approval letter** button (Pay and Claim / Personal, approved) | Taps | Printable page, save as PDF |
+Actor: **All roles**
 
-### UC021 Cancel Vehicle Request — `staff/request.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Request detail, active status, before departure | Taps **Cancel request** | Opens reason dialog |
-| 2 | Reason dialog | Enters reason, confirms | Status → **Cancelled**; tasks cancelled (completed kept); pending replacements rejected; units released |
-| 3 | Banner "Cancelled" | — | Notifies requester, approver, AA, drivers involved |
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **My Profile** | Name, role, department; Account details; Edit Profile; Change Password | User opens My Profile from the top-right menu. | Edit Profile | Drivers also see licence classes and start date. |
+| 2 | **Edit Profile** | Phone number; Address; Profile picture; Save; Cancel | User changes phone, address or photo. | Save | Checks photo size and type before saving. |
+| 3 | **Change Password** | Current password; New password; Confirm password; Save | User changes the password. | Save | Verifies the current password. |
+| 4 | **Profile updated** | Changes saved; Account details | The profile shows the new details. | — | — |
 
-Who: requester, HoD, AA, HoA.
+### Sign in / out
 
-### UC019 Send Approval Email — System, on submit
-| # | Screen | Actor | System response |
-|---|---|---|---|
-| 1 | — | Requester submits | In-app notification + email to approver (label ACTION NEEDED, button to the request) |
-| 2 | Approver's inbox | Approver opens email | Link lands on the request page |
-| 3 | ⚠ Email failed | — | Hourly job retries failed emails |
+Actor: **All roles**
 
-### UC020 Send Approval Reminder Email — System, `cron/run_jobs.php`
-| # | Trigger | System response |
-|---|---|---|
-| 1 | Request pending 24 h | One reminder email to approver |
-| 2 | Non-Personal request not approved 48 h after submission, or at departure time (Urgent) | Status → **Lapsed**, units released, requester notified. Personal requests never lapse |
-| 3 | Return time passes | Request → **Completed** (Pay and Claim / Self Drive / Personal, or when all reports are in) |
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Login** | Universiti Islam Selangor; Welcome Back; Staff ID or UIS email; Password; Log in | User enters Staff ID or UIS email and password. | Credentials correct | Checks the password hash. |
+| 2 | **Dashboard** | Today / Pending / Tasks | User lands on the dashboard of the role. | Log Out | Redirects by role: Staff, HoD, Driver, AA, HoA. |
+| 3 | **Locked** | Too many failed attempts; Try again in 15 minutes; Forgot password | After 5 wrong passwords the account is locked. | — | Unlocks by itself after 15 minutes. |
 
----
+## Requests  (preview: `storyboard-preview/S2.png`)
 
-## 3. Approval
+### UC018 Submit Vehicle Request
 
-### UC025 Approve / Reject Vehicle Request (HoD, HoA for BPI) — `supervisor/approvals.php`, `admin/approvals.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Bell shows new item, **Approvals** queue (Urgent first, then FCFS) | Opens a request | Shows trip, letter, vehicles |
-| 2 | Request with **Approve** / **Reject** | Taps Approve | With Driver → **Approved by HoD**, AA notified. Pay and Claim / Self Drive → goes to HoA, then **Approved** |
-| 3 | ⚠ Reject → reason dialog (UC028) | Types reason | **Rejected**, units released, requester notified |
+Actor: **Every role**
 
-### UC028 Add Comment — reason dialog (`assets/js/ui.js`)
-| # | Screen | Action | Result |
-|---|---|---|---|
-| 1 | Any Reject or Cancel | Tap button | Modal "Reason (required)" |
-| 2 | Modal | Types, confirms | Saved in `request_status_history.remark` and reject / cancel reason columns; empty reason is blocked |
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Trip period** | Departure date / time; Return date / time; Passengers; Check Availability | User enters the trip dates, times and passengers. | Check Availability | Computes units left per type (Vehicle::unitsLeft). Urgent if less than 2 days. |
+| 2 | **Vehicle** | Car / MPV / Van / Bus / Lorry; Driver; Quantity | Types that do not suit the passengers are greyed out. User picks a type and driver option. | Vehicle chosen | Fills the quantity that suits the passengers. |
+| 3 | **Trip details** | Purpose type; Purpose; Destination; Pickup location; Supporting letter; Submit | User fills purpose, destination, map pin, pickup location and attaches the letter. | Submit | Locks the vehicle type, rechecks units, saves the request (first come, first served). |
+| 4 | **Request saved** | Pending; Request #101; Waiting for approval | The request page shows status Pending. | — | Notifies and emails the approver (UC019). |
 
-### UC026 Approve / Reject Driver Assignment (HoA) — `admin/approvals.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Pending Approval: assignments, internal tasks, welfare weeks, replacements | Opens an item | Shows vehicle, drivers, trips |
-| 2 | **Approve** | Taps | Rechecks driver availability. Tasks → **Approved**; when all tasks done, request → **Approved**. Requester, drivers, AA notified; each driver gets one WhatsApp (Malay) |
-| 3 | ⚠ **Reject** + reason | Types reason | Tasks → **Rejected**, AA assigns again, reservation kept |
+### UC017 View Request
 
-### UC027 Approve / Reject Schedule Change (HoA) — `admin/schedule_changes.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Schedule Changes list, Pending | Opens request | Shows dates, reason, affected tasks |
-| 2 | **Approve** | Taps | Driver excluded from recommendations on those dates; affected tasks listed under *Needs replacement*; AA notified |
-| 3 | ⚠ **Reject** + reason | Types | Driver notified |
+Actor: **All roles**
 
----
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **My Request** | New Request; Filter; Urgent / Lapsed | User sees own requests. HoD sees Department Request, AA and HoA see All Request. | Open a request | Urgent requests are shown first. |
+| 2 | **Request detail** | Driver Assigned; Request details; Cancel Request | Trip, purpose, destination, approver and supporting letter. | Scroll | Access is checked per role. |
+| 3 | **Status history** | Who, when, reason | Every status change with who, when and the reason. | Approved | History is insert-only. |
+| 4 | **Approval letter** | Print Approval Letter | Approved Pay and Claim and Personal requests can be printed or saved as PDF. | — | — |
 
-## 4. Assignment
+### UC021 Cancel Vehicle Request
 
-### UC003 Assign Request Task (AA) — `admin/assign_driver.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Vehicle Requests waiting queue (Urgent first) | Opens a request in *Approved by HoD* | Shows units reserved |
-| 2 | Per vehicle: vehicle picker (free for the period) | Chooses the actual vehicle | Lists `freeForRequest` only |
-| 3 | Driver picker with Recommended badges (UC009) | Picks outbound and return driver | Warning if not in top 3 |
-| 4 | Task times (default 1 h each) | Adjusts for long trips | Creates outbound task at departure and return task at return |
-| 5 | Vendor bus (if needed): vendor, plate, driver, grant / permit / licence copies | Uploads documents | Saved in `vendor`, `vendor_bus` |
-| 6 | **Assign** | Taps | Request → **Driver Assigned**, HoA notified |
+Actor: **Requester / HoD / AA / HoA**
 
-Personal lorry: AA picks a driver or confirms the Self Drive charge.
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Request detail** | Driver Assigned; Cancel Request | User opens an active request before departure and taps Cancel Request. | Cancel Request | Only active requests before the departure can be cancelled. |
+| 2 | **Reason** | Cancel request; Reason (required); Cancel Request; Back | A reason is required (UC028). | Confirm | Cancels tasks, rejects pending replacements, releases units. |
+| 3 | **Cancelled** | History updated | The request shows Cancelled with the reason in the history. | — | Notifies requester, approver, AA and drivers. |
 
-### UC009 Recommend Driver (inside UC003 / 005 / 007 / 008)
-| # | Frame | System response |
-|---|---|---|
-| 1 | Driver list opens | **Stage 1** `RuleEngine` removes: inactive; wrong or expired licence class (D car/MPV/van, GDL lorry, PSV bus); Management drivers (unless AA uses **Select Management Driver**); approved schedule change; overlapping tasks |
-| 2 | Scoring | **Stage 2** score: tasks this month 50%, weekend tasks 30%, years of service 20%. Top 3 flagged **Recommended**; welfare duty / returned under 24 h flagged but selectable |
-| 3 | ⚠ AA picks non-recommended driver | Warning with that driver's task count, confirmation required |
+### UC019 Send Approval Email
 
-### UC004 Manage Internal Task (AA) — `admin/internal_tasks.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Internal Tasks list | Taps **Add** | Opens form |
-| 2 | Form: type (Workshop, Refuelling, Test Drive, Operations, Other), date, times, vehicle, purpose, locations (one per line), waiting point, officer | Fills; suggestions and "Often used" buttons help | Checks `Vehicle::unitsLeft`, saves as **Waiting for Driver** |
-| 3 | Edit / delete | Taps | Allowed until completed; past or completed ones cannot be deleted |
+Actor: **System**
 
-### UC005 Assign Internal Task (AA) — `admin/internal_tasks.php?assign=`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Task row **Assign** | Taps | Driver list from UC009 |
-| 2 | Picks driver, confirms | — | **Driver Assigned**, HoA notified (UC026) |
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Submit** |  | The requester submits a request. | Request saved | Finds the approver by department. |
+| 2 | **Bell** | 3; Request #101 needs your approval | The approver gets an in-system notification. | Email sent | Notification is stored. |
+| 3 | **Email** | ACTION NEEDED; Request #101 needs your approval; View request #101 | The UIS HTML email has a button to the request. | Opens the link | A failed email is retried every hour. |
+| 4 | **Request page** | Request #101; Pending; Approve; Reject | The approver lands on the request page. | — | — |
 
-### UC006 Manage Welfare Duty (AA) — `admin/welfare.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Welfare list | **New week** | Form |
-| 2 | Week grid: 7 days, 24 h from 12:00 am, car or van per day | Fills days | Checks units, saves week as **Waiting for Driver** |
-| 3 | Edit / delete day or week | — | Allowed per rules |
+### UC020 Send Approval Reminder Email
 
-### UC007 Assign Welfare Duty Task (AA) — `admin/welfare.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Week grid | Picks driver per day (UC009; drivers with a request or internal task that day are not recommended) | Welfare duty does not block request tasks |
-| 2 | **Assign** | Taps | **Driver Assigned**, HoA approves the whole week |
+Actor: **System**
 
-### UC008 Replace Driver (AA) — `admin/replace_driver.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Task (approved, not started) or *Driver Schedule → Needs replacement* | Taps **Replace driver** | Opens form |
-| 2 | New driver (UC009) + reason | Selects, types reason | Creates replacement **Pending**; previous driver keeps the task |
-| 3 | HoA approves | — | Previous driver, new driver and requester notified (WhatsApp *PEMBATALAN* / *GANTIAN*) |
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Reminder** | Request #101 is waiting for your approval; Review request #101 | One reminder email after 24 hours without a decision. | Still no decision | Sent by the hourly job (cron/run_jobs.php). |
+| 2 | **Lapsed** | Not approved within two days | After 48 hours (or at departure for Urgent) the request lapses. | — | Releases the units and notifies the requester. Personal requests never lapse. |
+| 3 | **Completed** | Return time has passed | After the return time the request is completed. | — | Completes Pay and Claim, Self Drive and Personal requests. |
 
----
+## Approval  (preview: `storyboard-preview/S3.png`)
 
-## 5. Driver
+### UC025 Approve / Reject Vehicle Request
 
-### UC023 View Assigned Task — `driver/tasks.php`, `driver/task.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | WhatsApp message (Malay, with link) or **My Tasks** | Opens link | Lists upcoming and past tasks |
-| 2 | Task detail: status, date/time, vehicle, destination, address, waiting place, purpose, passengers, officer with **Call** | — | Loads `getTaskDetails` |
-| 3 | **Destination map** with pin | Taps **Google Maps** or **Waze** | Opens navigation. Older requests without a pin search by destination and address. Internal tasks: buttons per location |
+Actor: **HoD / HoA**
 
-### UC024 Task Report — `driver/task.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Task detail after departure time shows **Report** form | Opens | — |
-| 2 | Form: actual depart and return, end mileage, fuel level, condition | Fills | Mileage cannot be lower than the vehicle's last |
-| 3 | Problem section: type (Plate, Tyre, Lights, Body Damage, Engine, Others), description, photo, *still usable?* | Fills if any | "No" sets vehicle **Under Maintenance** |
-| 4 | **Submit** | Taps | Task → **Completed**; vehicle mileage and fuel updated; AA notified (problems first) |
-| 5 | ⚠ Same-day edit | Corrects fields | Saved; every change (field, old → new, who, when) in **Edit history** |
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Department Request** | Waiting / All; Full details | The approver sees requests waiting for approval (Urgent first). | Open a request | Requests lapse after 48 hours. |
+| 2 | **Request detail** | Request #101; Supporting letter; Approve; Reject | The approver reviews the trip and the letter. | Approve | With Driver goes to the AA. Pay and Claim and Self Drive go to the HoA. |
+| 3 | **Approved by HoD** | Request #101 | The request is approved. | — | Notifies the AA to assign vehicle and driver. |
+| 4 | **Rejected** | Reason: ... | If rejected, the reason is shown to the requester. | — | Releases the units and notifies the requester. |
 
-### UC022 Request Schedule Change — `driver/schedule_change.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Schedule Change page (history of requests) | **New request** | Form |
-| 2 | Dates from–to + reason, or **Request Change** on one task | Submits | **Pending**, HoA notified |
-| 3 | ⚠ Pending item | **Cancel** | Request withdrawn |
+### UC028 Add Comment
 
----
+Actor: **HoD / HoA**
 
-## 6. Admin
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Request detail** | Approve; Reject | The approver taps Reject (or Cancel). | Reject | Opens the reason dialog. |
+| 2 | **Reason** | Reject request #101; Reason (required); Confirm reject | A reason is required; an empty reason is blocked. | Confirm | Stores the reason with the status change. |
+| 3 | **History** | Status history; Reason is shown | The reason is shown in the status history. | — | Saved in request_status_history.remark. |
 
-### UC001 Manage Staff and Driver Account, UC031 View, UC032 Update Role, UC033 Approve / Reject Role (AA) — `admin/users.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Users list with search, filters and **Pending** tab | Opens Users | Lists accounts |
-| 2 | Pending tab: HoD role requests | **Confirm** or **Reject** (UC033) | User notified; only one HoD per department |
-| 3 | `admin/view_user.php` → `edit_user.php` | Changes department, role, licence, start date (UC032) | Saved |
-| 4 | **Deactivate / Activate** | Taps | Accounts are never deleted. ⚠ Blocked, with list, if a driver has upcoming tasks or a HoD has pending requests |
+### UC026 Approve / Reject Driver Assignment
 
-### UC001A Create Driver Account (AA) — `admin/add_driver.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Add Driver form | Name, staff ID, UIS email, phone, licence classes (D, GDL, PSV) with expiry, start date | Validates per-class licence |
-| 2 | **Create** | Taps | Account created; login details emailed (UIS layout) |
+Actor: **HoA**
 
-### UC002 Manage Vehicle (AA) — `admin/vehicles.php`, `add_vehicle.php`, `view_vehicle.php`, `edit_vehicle.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Fleet grid with photos, status filter | **Add vehicle** | Form: plate, type, brand, model, fuel, capacity, licence needed, mileage, fuel level, photo, vendor |
-| 2 | Vehicle page | **Edit** | Update details |
-| 3 | Set **Under Maintenance** or **Inactive** | Taps | ⚠ If upcoming bookings exist, each must be moved to another vehicle first (`moveBooking`) |
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Pending Approval** | Requests / Internal / Welfare; Request #7 | The HoA sees assignments waiting for approval. | Review | Also lists internal tasks, welfare duty and replacements. |
+| 2 | **Check drivers** | Vehicle, trip, time, driver; Approve; Reject | The HoA checks the drivers are free and approves. | Approve | Rechecks driver availability on approve. |
+| 3 | **Approved** | Drivers notified | Tasks and the request become Approved. | — | Each driver gets one WhatsApp message. Requester and AA are notified. |
+| 4 | **Rejected** | Reason: ...; Assign again | If rejected, the AA assigns again. | — | Tasks become Rejected, the reservation is kept. |
 
-### UC034 Manage Pickup Location (AA) — `admin/pickup_locations.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Pickup Locations list | **Add** | Name saved as active |
-| 2 | Row | **Edit** or **Deactivate** | Used in the request form dropdown (plus *Other*), emails and WhatsApp |
+### UC027 Approve / Reject Schedule Change
 
----
+Actor: **HoA**
 
-## 7. Schedule and reports
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Schedule Change** | Pending / Decided | The HoA sees driver unavailability requests. | Open request | Pending tab first. |
+| 2 | **Detail** | Driver, dates, reason; Tasks on those dates; Approve; Reject | The HoA sees the dates and affected tasks. | Approve | Reject needs a reason. |
+| 3 | **Approved** | Driver not recommended on those dates | The driver is skipped in recommendations on those dates. | — | Affected tasks appear under Needs replacement. AA notified. |
 
-### UC010 View Driver Schedule (AA, HoA) — `admin/schedule.php`, `admin/task.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Calendar (week / month), OT hours (17:00–08:00) and weekends shaded | Filters by driver or vehicle | Draws tasks |
-| 2 | **Needs replacement** view | Opens | Tasks of drivers with approved schedule change (links to UC008) |
-| 3 | Task page | Taps a task | Details, report, replacements |
+## Assignment  (preview: `storyboard-preview/S4.png`)
 
-### UC011 View Report — `admin/reports.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Reports: Driver Workload, Driver Replacement, Vehicle Usage | Picks report and month | Table on screen |
+### UC003 Assign Request Task
 
-### UC012 Export Report — `admin/reports.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Report view | Taps **Print**, **PDF** or **Excel** | Downloads via `includes/report_export.php` |
+Actor: **AA**
 
----
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Waiting queue** | Assign Request Task; Urgent; Assign | The AA sees Approved by HoD requests, Urgent first. | Open request | First come, first served. |
+| 2 | **Assign request** | Assign request #8; Vehicle; Outbound driver; Return driver; Same driver for return; Task duration (hours) | The AA picks the actual vehicle and the task duration (default 1 hour). | Pick drivers | Shows only vehicles free for the period. |
+| 3 | **Driver cards** | Outbound / Return; #1 89% / #2 88% / #3 86%; Show all drivers (6 more) | The AA clicks a recommended driver card (UC009). | Driver selected | Selecting fills outbound and return. |
+| 4 | **Summary** | Assignment summary; Submit; Cancel | The AA checks the summary and submits. | Submit | Request becomes Driver Assigned. HoA is notified. |
 
-## 8. Notifications
+### UC009 Recommend Driver
 
-### UC029 View Notification — `notifications.php`, bell, `ajax/notifications.php`
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Bell with unread count | Taps bell | Dropdown of latest |
-| 2 | **Notifications** page | Taps a notification | Marks read, goes to its page |
-| 3 | **Mark all read** | Taps | All read |
+Actor: **System**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Stage 1: filter** | Rule-based filter; Active, licence, not Management, no leave, no overlap | Drivers who cannot do the task are removed. | Eligible drivers | RuleEngine + FactBuilder + filter_rule. |
+| 2 | **Stage 2: score** | Weighted score; Tasks 50% / Weekend 30% / Service 20% | The remaining drivers are scored. | Ranked | Fewer tasks and more service score higher. |
+| 3 | **Recommended** | #1 89% / #2 88% / #3 86%; Show all drivers | The best 3 are marked Recommended. | Pick another driver | Welfare duty and recently returned drivers are flagged. |
+| 4 | **Warning** | Not recommended; 4 tasks this month; Confirm; Back | Choosing a non-recommended driver needs confirmation. | — | Shows the driver's task count. |
+
+### UC004 Manage Internal Task
+
+Actor: **AA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Internal Task** | Add Task; Task type; Status | The AA sees all internal tasks. | Add Task | Workshop, Refuelling, Test Drive, Operations, Other. |
+| 2 | **Add Task** | Task type; Date; Start / End time; Vehicle; Locations; Waiting point; Save | The AA fills the task and picks the vehicle. | Save | Checks Vehicle::unitsLeft. |
+| 3 | **Saved** | Waiting for Driver; View | The task is saved as Waiting for Driver. | — | Past or completed tasks cannot be deleted. |
+
+### UC005 Assign Internal Task
+
+Actor: **AA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Internal Task** | Waiting for Driver; Assign Driver | The AA taps Assign Driver on a waiting task. | Assign Driver | Opens the driver list. |
+| 2 | **Assign Driver** | #1 / #2 / #3 | The AA picks a driver from the recommendation (UC009). | Select | Same filters as request tasks. |
+| 3 | **Driver Assigned** | Waiting for the Head of Admin | The task is waiting for approval. | HoA approves | HoA approves in Pending Approval (UC026). |
+
+### UC006 Manage Welfare Duty
+
+Actor: **AA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Welfare Duty** | Previous / Next week; Week of 07 Dec | The AA opens a week of 24-hour duty days. | Pick a day | Days Monday to Sunday. |
+| 2 | **Add day** | Monday; Vehicle (car or van); Save; Clear | The AA picks a vehicle for the day. | Save | Checks Vehicle::unitsLeft. |
+| 3 | **Week saved** | Waiting for Driver | The days show their vehicle. | — | Edit or delete a day or the whole week. |
+
+### UC007 Assign Welfare Duty
+
+Actor: **AA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Week** | Week of 07 Dec; Waiting for Driver | Each day needs a driver. | Pick a driver | Drivers with a request that day are not recommended. |
+| 2 | **Pick driver** | #1 / #2 / #3; Friday - Van BMV 952 | The AA picks a driver per day (UC009). | All days assigned | Welfare duty does not block request tasks. |
+| 3 | **Submit week** | Submit to the Head of Admin | The AA submits the whole week. | HoA approves | Week becomes Driver Assigned. |
+
+### UC008 Replace Driver
+
+Actor: **AA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Needs replacement** | Week / Month / Needs replacement | Tasks of drivers with approved unavailability are listed. | Replace Driver | Also opened from an approved task not yet started. |
+| 2 | **Replace** | New driver; Reason; Submit | The AA picks a new driver (UC009) and gives the reason. | Submit | The previous driver keeps the task until approval. |
+| 3 | **Pending** | Waiting for the Head of Admin | The replacement waits for approval. | HoA approves | UC026. |
+| 4 | **Notified** | New driver assigned; Previous driver notified; Requester notified | Everyone involved is told. | — | Drivers receive a WhatsApp message (Malay). |
+
+## Driver  (preview: `storyboard-preview/S5.png`)
+
+### UC023 View Assigned Task
+
+Actor: **Driver**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **WhatsApp** | TUGASAN PEMANDU; Tarikh, Masa, Kenderaan; Lokasi + Peta; Butiran Lanjut | The driver receives the task by WhatsApp with a link. | Open link | One message per request, in Malay. |
+| 2 | **My Task** | Upcoming / Past; Approved | The driver sees upcoming and past tasks. | Open a task | Shows tasks in date order. |
+| 3 | **Task detail** | Request task (return); Request Change | Status, vehicle, destination, officer and the destination map. | Navigate | Uses the requester's map pin. |
+| 4 | **Navigate** | Google Maps; Waze | The driver taps Google Maps or Waze. | — | Opens navigation to the destination. |
+
+### UC024 Task Report
+
+Actor: **Driver**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Task detail** | Request task; Approved; You can create the report after the departure time; Create Report | After the departure time the driver can create the report. | Create Report | Shown only after departure. |
+| 2 | **Report** | Actual departure time; Actual return time; End mileage (km); Fuel level; Vehicle condition | The driver enters times, mileage and fuel. | Next | Mileage cannot be lower than before. |
+| 3 | **Problem** | Problem type; Description; Photo; Can still be used; Submit | If the vehicle has a problem the driver describes it. | Submit | Cannot be used sets the vehicle Under Maintenance. |
+| 4 | **Completed** | Edit history | The task is Completed. The driver can correct the report the same day. | — | Every correction is kept as Edit history. AA is notified. |
+
+### UC022 Request Schedule Change
+
+Actor: **Driver**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Schedule Change** | New request | The driver sees past requests and their status. | New request | Pending requests can be cancelled. |
+| 2 | **Request** | From date; To date; Reason; Submit | The driver gives dates they cannot work. | Submit | Can also start from Request Change on one task. |
+| 3 | **Pending** | Cancel | The request waits for the Head of Admin. | HoA decides | UC027. |
+| 4 | **Decided** | Approved; Decided by HoA | The driver sees the decision. | — | If approved the driver is skipped in recommendations on those dates. |
+
+## Admin  (preview: `storyboard-preview/S6.png`)
+
+### UC001 Manage Accounts (UC031-033)
+
+Actor: **AA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **User Account** | All users / Pending Role; Search; Create Driver | The AA sees all accounts. | Pending Role | Accounts are never deleted. |
+| 2 | **Pending Role** | Asks: Head of Department; Confirm; Reject | The AA confirms or rejects a Head of Department role. | Confirm | The user is notified. One HoD per department. |
+| 3 | **Edit** | Name / phone; Department; Role; Save | The AA updates the department or role. | Deactivate | UC032. |
+| 4 | **Deactivate** | Cannot deactivate; Driver has upcoming tasks | A driver with upcoming tasks or a HoD with pending requests is blocked. | — | The blocking items are listed. |
+
+### UC001A Create Driver Account
+
+Actor: **AA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **User Account** | Create Driver | The AA taps Create Driver. | Create Driver | AA only. |
+| 2 | **Create Driver** | Staff ID / Name; UIS email / Phone; Class D / GDL / PSV; Expiry dates; Join date; Driver category; Save | The AA enters the driver details and licence classes. | Save | Licence expiry is checked per class. |
+| 3 | **Email** | LOGIN DETAILS; Staff ID and password; Log in | The driver gets the login details by email. | — | — |
+| 4 | **User list** | Active | The new driver is in the list. | — | — |
+
+### UC002 Manage Vehicle
+
+Actor: **AA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Vehicle** | All / Car / MPV / Van / Bus; Saga / Serena / Hiace; Add Vehicle | The AA sees the fleet with photos and status. | Add Vehicle | Vehicles are never deleted. |
+| 2 | **Add Vehicle** | Plate number; Vehicle type; Required licence class; Brand / Model; Mileage; Vehicle photo; Save | The AA adds a vehicle. | Save | Licence class filters drivers in UC009. |
+| 3 | **Vehicle page** | Edit; Deactivate | The AA views, edits or deactivates a vehicle. | Deactivate | Upcoming bookings must be moved first. |
+| 4 | **Move booking** | Upcoming bookings; Move to another vehicle | Each booking is moved to another vehicle. | — | Then maintenance or deactivation is allowed. |
+
+### UC034 Manage Pickup Location
+
+Actor: **AA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Pickup Location** | Add Pickup Location; All / Active / Inactive | The AA sees the pickup places. | Add | Locations are never deleted. |
+| 2 | **Add / Update** | Name; Save; Cancel | The AA adds or renames a place. | Save | Offered in the New Request form. |
+| 3 | **Deactivate** | Inactive | A place can be deactivated or activated again. | — | Old requests keep the name. |
+
+## Schedule and Reports  (preview: `storyboard-preview/S7.png`)
+
+### UC010 View Driver Schedule
+
+Actor: **AA / HoA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Week** | Week / Day / Month / Needs replacement; Request / Internal / Welfare | The calendar shows all tasks. OT hours and weekends are shaded. | Filter | Dashed = waiting for approval. |
+| 2 | **Filter** | Date; All drivers; All vehicles | Filter by driver or vehicle. | Open a task | UC010. |
+| 3 | **Needs replacement** | Week / Day / Month / Needs replacement; Replace Driver | Tasks of drivers who cannot work (AA only). | Replace | Links to UC008. |
+| 4 | **Task page** | Task details; Report; Replacements | Details, report and replacements. | — | — |
+
+### UC011 View Report
+
+Actor: **AA / HoA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Report** | Choose a report and a month; Month; Show | The user picks Driver Workload, Driver Replacement or Vehicle Usage. | Show | Monthly. |
+| 2 | **Driver Workload** | Driver Workload - December 2026; Total | The report is shown on screen. | — | Request, internal and welfare tasks, weekend tasks. |
+
+### UC012 Export Report
+
+Actor: **AA / HoA**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Report** | Driver Workload; Print; PDF; Excel | The user taps Print, PDF or Excel. | Export | includes/report_export.php. |
+| 2 | **File** | driver-workload.xlsx | The file is downloaded. | — | — |
+
+## Notifications  (preview: `storyboard-preview/S8.png`)
+
+### UC029 View Notification
+
+Actor: **All roles**
+
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Bell** | 6 new; Mark all read | The bell shows the unread count and latest items. | Open a notification | Poll via ajax/notifications.php. |
+| 2 | **Notifications** | Mark all as read | The full list. | Open | Pagination. |
+| 3 | **Target page** | Request #101; Pending | The notification opens its page and is marked read. | — | — |
 
 ### UC030 Delete Notification
-| # | Screen | User action | System response |
-|---|---|---|---|
-| 1 | Notification row | Taps × | Deleted |
-| 2 | Toolbar | **Delete read** (keeps unread) | Read ones removed |
-| 3 | Toolbar | **Select all / Delete selected** | Selected removed |
-| 4 | Toolbar | **Delete all** → confirmation | All removed |
 
----
+Actor: **All roles**
 
-## End-to-end overview (the main story)
+| # | Screen | Shows | User does | Transition | System |
+|---|---|---|---|---|---|
+| 1 | **Notifications** | Select all; Delete selected | The user selects notifications. | Delete | Delete one (x), Delete read, Delete selected or Delete all. |
+| 2 | **Confirm** | Delete all notifications?; Delete all; Cancel | Delete all asks for confirmation. | Confirm | Unread items are kept by Delete read. |
+| 3 | **Empty** | Notifications; No notification | The list is empty. | — | — |
+
+## End-to-end overview
 
 ```
-Staff submits (UC018) ─► HoD approves (UC025) ─► AA assigns vehicle + driver (UC003 + UC009)
-   ─► HoA approves (UC026) ─► Driver gets WhatsApp (UC023) ─► Driver reports (UC024) ─► Completed
-Side paths: Reject / Cancel (UC021, UC028) · Lapse (UC020) · Replace driver (UC008) · Schedule change (UC022, UC027)
+Staff submits (UC018) -> HoD approves (UC025) -> AA assigns vehicle + driver (UC003 + UC009)
+   -> HoA approves (UC026) -> Driver gets WhatsApp (UC023) -> Driver reports (UC024) -> Completed
+Side paths: Reject / Cancel (UC021, UC028) | Lapse (UC020) | Replace driver (UC008) | Schedule change (UC022, UC027)
 ```
