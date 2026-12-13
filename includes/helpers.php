@@ -88,3 +88,46 @@ function appLog(string $name, string $line): void
     if (!is_dir($dir)) { @mkdir($dir, 0755, true); }
     @file_put_contents($dir . '/' . preg_replace('/[^a-z_]/', '', $name) . '.log', date('Y-m-d H:i:s') . ' ' . str_replace(["\r", "\n"], ' ', $line) . "\n", FILE_APPEND | LOCK_EX);
 }
+
+/**
+ * Renders <optgroup>-grouped <option> tags for the UIS organisation directory.
+ * Top management / executive offices appear first, followed by each office's child faculties, divisions and centres.
+ */
+function departmentOptionsHtml(array $departments, int $selectedID = 0, ?string $placeholder = null): string
+{
+    $byId = [];
+    $children = [];
+    foreach ($departments as $d) {
+        $id = (int)$d['department_id'];
+        $pid = (int)($d['parent_department_id'] ?? 0);
+        $byId[$id] = $d;
+        if ($pid > 0) { $children[$pid][] = $d; }
+    }
+    $top = [];
+    $groups = [];
+    foreach ($departments as $d) {
+        $id = (int)$d['department_id'];
+        $pid = (int)($d['parent_department_id'] ?? 0);
+        if ($pid === 0 || !empty($children[$id])) {
+            $top[] = $d;
+        } else {
+            $label = $byId[$pid]['department_name'] ?? 'Other Divisions';
+            $groups[$pid]['label'] = $label;
+            $groups[$pid]['items'][] = $d;
+        }
+    }
+    // Keep top management in natural institutional order (VC -> DVCs -> Registrar -> Bursary -> CIO -> others)
+    $order = [1 => 1, 8 => 2, 9 => 3, 10 => 4, 2 => 5, 7 => 6, 11 => 7];
+    usort($top, fn($a, $b) => ($order[(int)$a['department_id']] ?? 99) <=> ($order[(int)$b['department_id']] ?? 99) ?: strcmp($a['department_name'], $b['department_name']));
+    uksort($groups, fn($a, $b) => ($order[$a] ?? 99) <=> ($order[$b] ?? 99) ?: strcmp($groups[$a]['label'], $groups[$b]['label']));
+
+    $opt = fn(array $d) => '<option value="' . (int)$d['department_id'] . '"' . ($selectedID === (int)$d['department_id'] ? ' selected' : '') . '>' . h($d['department_name']) . '</option>';
+    $html = $placeholder !== null ? '<option value="">' . h($placeholder) . '</option>' : '';
+    if ($top) {
+        $html .= '<optgroup label="Top Management &amp; Main Offices">' . implode('', array_map($opt, $top)) . '</optgroup>';
+    }
+    foreach ($groups as $g) {
+        $html .= '<optgroup label="' . h($g['label']) . '">' . implode('', array_map($opt, $g['items'])) . '</optgroup>';
+    }
+    return $html;
+}
