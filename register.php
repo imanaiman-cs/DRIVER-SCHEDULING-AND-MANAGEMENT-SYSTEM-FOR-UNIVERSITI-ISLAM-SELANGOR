@@ -105,8 +105,7 @@ echo authAlert($error, $info);
         <div class="col-span-2">
             <label class="mb-1 block text-sm font-medium" for="department_id">Department</label>
             <select class="select w-full<?= errClass($errors, 'department_id', 'select') ?>" id="department_id" name="department_id" required>
-                <option value="">Select your department</option>
-                <?php foreach ($departments as $d): ?><option value="<?= (int)$d['department_id'] ?>" <?= (int)($_POST['department_id'] ?? 0) === (int)$d['department_id'] ? 'selected' : '' ?>><?= h($d['department_name']) ?></option><?php endforeach; ?>
+                <?= departmentOptionsHtml($departments, (int)($_POST['department_id'] ?? 0), 'Select your department') ?>
             </select>
             <?= fieldError($errors, 'department_id') ?>
             <div class="mt-1 text-xs text-base-content/60">A Head of Department role is confirmed by the Administrative Assistant. Until then you use the system as Staff.</div>

@@ -48,7 +48,7 @@ $renderFields = function () use ($u, $src, $departments, $errors, $formError): v
     <input type="hidden" name="user_id" value="<?= (int)$u['user_id'] ?>">
     <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="department_id">Department</label>
         <select class="select w-full<?= errClass($errors, 'department_id', 'select') ?>" id="department_id" name="department_id" required>
-            <?php foreach ($departments as $d): ?><option value="<?= (int)$d['department_id'] ?>" <?= (int)$src['department_id'] === (int)$d['department_id'] ? 'selected' : '' ?>><?= h($d['department_name']) ?></option><?php endforeach; ?>
+            <?= departmentOptionsHtml($departments, (int)$src['department_id']) ?>
         </select><?= fieldError($errors, 'department_id') ?></div>
     <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="role">Role</label>
         <?php if (in_array($u['role'], [User::STAFF, User::HOD], true)): ?>

@@ -66,8 +66,8 @@ DSMS manages official, unofficial, and personal vehicle requests, fleet availabi
 - **Personal (Lorry)**: `Pending` → (AA assigns driver or confirms Self Drive charge) `Driver Assigned` / `Pending` → (HoA) `Approved` → `Completed`.
 - **Lapsing (`ScheduledJob::lapseRequests`)**:
   - **Personal requests**: skipped — they **never lapse**.
-  - **Non-urgent, non-Personal requests**: lapse when still unapproved (`Pending`, `Approved by HoD`, `Driver Assigned`) within 48 hours (`LAPSE_HOURS`) of departure.
-  - **Urgent, non-Personal requests**: lapse at departure time (`depart_datetime <= NOW()`) if still unapproved.
+  - **Pending, non-Personal requests**: lapse once `date_submitted` is older than 48 hours (`LAPSE_HOURS`) without a decision (`Not approved within two days`).
+  - **Any unapproved, non-Personal request** (`Pending`, `Approved by HoD`, `Driver Assigned`, including Urgent): lapses once its departure time passes (`depart_datetime <= NOW()`, `Not approved before the departure time`).
 
 ### 3.3 Driver Recommendation Engine (UC009)
 - **Stage 1 — Rule-Based Filtering (`RuleEngine` + `FactBuilder` + `filter_rule`)**:

@@ -213,9 +213,9 @@ def main():
     ok(one(f"SELECT reminder_sent FROM request WHERE request_id={r4}") == '1', 'reminder email after one day (UC020)')
     subprocess.run(['php', ROOT + '/cron/run_jobs.php'], check=True, capture_output=True)
     ok(status(r4) == 'Pending', 'still pending: the departure is more than two days away')
-    sql(f"UPDATE request SET depart_datetime = DATE_ADD(NOW(), INTERVAL 40 HOUR), return_datetime = DATE_ADD(NOW(), INTERVAL 44 HOUR) WHERE request_id={r4}")
+    sql(f"UPDATE request SET date_submitted = DATE_SUB(NOW(), INTERVAL 50 HOUR) WHERE request_id={r4}")
     subprocess.run(['php', ROOT + '/cron/run_jobs.php'], check=True, capture_output=True)
-    ok(status(r4) == 'Lapsed', 'lapsed: not approved 2 days before the departure')
+    ok(status(r4) == 'Lapsed', 'lapsed: not approved within two days')
 
     print('\nUC018 by the Administrative Assistant and the Head of Admin')
     adm.get(f'staff/request_vehicle.php?depart_date={day(12)}&depart_time=09:00&return_date={day(12)}&return_time=12:00&no_of_passengers=1')
