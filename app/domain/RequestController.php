@@ -72,15 +72,20 @@ class RequestController
     {
         if ($r['purpose_type'] === Request::PERSONAL) { return null; }
         $requesterIsHead = in_array($r['requester_role'], [User::HOD, User::HOA], true);
-        $dept = $requesterIsHead ? (int)($r['parent_department_id'] ?? 0) : (int)$r['department_id'];
-        return Department::getHead($dept, (int)$r['requester_id']);
+        if ($requesterIsHead) {
+            return Department::findAncestorHead((int)($r['parent_department_id'] ?? 0), (int)$r['requester_id']);
+        }
+        return Department::getHead((int)$r['department_id'], (int)$r['requester_id']);
     }
 
-    /** Who approves requests of this user: the head of the department, or of the parent department for a head. */
+    /** Who approves requests of this user: the head of the department, or the nearest parent head for a head. */
     public function approverForUser(array $user): ?array
     {
         $isHead = in_array($user['role'], [User::HOD, User::HOA], true);
-        return Department::getHead($isHead ? (int)($user['parent_department_id'] ?? 0) : (int)$user['department_id'], (int)$user['user_id']);
+        if ($isHead) {
+            return Department::findAncestorHead((int)($user['parent_department_id'] ?? 0), (int)$user['user_id']);
+        }
+        return Department::getHead((int)$user['department_id'], (int)$user['user_id']);
     }
 
     /** Is the request waiting for this user's approval as head (UC025 main flow)? */

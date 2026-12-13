@@ -2,8 +2,8 @@
 // ============================================================
 // SDD_CLASS_211 - ScheduledJob (Domain Layer, SDD_PKG_200)
 // Runs every hour (cron/run_jobs.php; also lightly on page loads): approval reminders after one day (UC020),
-// lapsing requests that are still not approved 2 days before the departure, completing requests after the return
-// date, and re-sending e-mails that failed (UC019).
+// lapsing requests that remain Pending more than 48 hours after submission or unapproved at departure time,
+// completing requests after the return date, and re-sending e-mails that failed (UC019).
 // ============================================================
 
 class ScheduledJob
@@ -52,14 +52,14 @@ class ScheduledJob
     }
 
     /**
-     * Marks requests (not Personal) that are still not approved 2 days before the departure as Lapsed (SDD 5.22.2.1).
-     * Personal requests never lapse. An Urgent request lapses when its departure time comes.
+     * Marks requests (not Personal) that remain Pending more than 48 hours after submission, or are still not approved
+     * when their departure time comes, as Lapsed (SDD 5.22.2.1). Personal requests never lapse.
      */
     public function lapseRequests(): int
     {
         $n = 0;
         $list = [];
-        foreach (Request::findNotApprovedBeforeDeparture($this->lapseHours) as $r) { $list[(int)$r['request_id']] = [$r, 'Not approved 2 days before the departure']; }
+        foreach (Request::findPendingOlderThan($this->lapseHours) as $r) { $list[(int)$r['request_id']] = [$r, 'Not approved within two days']; }
         foreach (Request::findUnapprovedDeparted() as $r) { $list[(int)$r['request_id']] ??= [$r, 'Not approved before the departure time']; }
         foreach ($list as $id => [$r, $why]) {
             Database::beginTransaction();
