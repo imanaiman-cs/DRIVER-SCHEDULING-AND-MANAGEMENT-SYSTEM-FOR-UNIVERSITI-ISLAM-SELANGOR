@@ -1,6 +1,6 @@
 # Storyboard descriptions (one per use case)
 
-Each description goes with the figure of the same use case in `docs/png-by-uc/`. The screen codes (SCR-xxx-y) are printed on the caption bar of each screen.
+Each description goes with the figure of the same use case in `docs/png-by-uc/`. Use cases follow the 38-use-case list; "Sign in / out" and "UC026 other tabs" are two extra figures. The screen codes (SCR-xxx-y) are printed on the caption bar of each screen.
 
 
 ## Account: Account & Access: Register, Verify, Reset, Profile, Sign In
@@ -10,7 +10,7 @@ Each description goes with the figure of the same use case in `docs/png-by-uc/`.
 
 **Actor:** Staff / HoD
 
-A new staff member or Head of Department creates an account in three steps. In step 1 the user enters the staff ID and a UIS email address and requests a verification code. In step 2 the user types the 6-digit code that was sent to that email. In step 3 the user fills in the full name, department, phone number, role and password. Drivers do not register; their accounts are created by the Administrative Assistant (UC001A).
+A new staff member or Head of Department creates an account in three steps. In step 1 the user enters the staff ID and a UIS email address and requests a verification code. In step 2 the user types the 6-digit code that was sent to that email. In step 3 the user fills in the full name, department, phone number, role and password. Drivers do not register; their accounts are created by the Administrative Assistant (UC001).
 
 **Screens:**
 
@@ -40,19 +40,39 @@ A user who forgot the password enters the staff ID and UIS email to receive a ve
 - SCR-015-A: Forgot password
 - SCR-015-B: New password
 
-### Figure 4: UC016 Manage Profile
+### Figure 4: UC016 View Profile
 
 **Actor:** All roles
 
-Every signed-in user can open My Profile to see the account details. From there the user can edit the profile (for example the phone number) and change the password. The pages are the same for all roles.
+Every signed-in user can open My Profile to see the account details: staff ID, UIS email, phone number, address, department and role, plus the licence and start date for a driver. The summary shows the number of requests made. The page is the same for all roles.
 
 **Screens:**
 
 - SCR-016-A: My Profile
-- SCR-016-B: Edit Profile
-- SCR-016-C: Change Password
 
-### Figure 5: Sign in / out
+### Figure 5: UC035 Update Profile
+
+**Actor:** All roles
+
+From My Profile the user clicks Edit Profile. A dialog lets the user change the profile picture, name, phone number and address. The staff ID, UIS email, department and role cannot be changed here; the Administrative Assistant manages them (UC032).
+
+**Screens:**
+
+- SCR-035-A: My Profile
+- SCR-035-B: Edit Profile
+
+### Figure 6: UC036 Change Password
+
+**Actor:** All roles
+
+From My Profile the user clicks Change Password. A dialog asks for the current password, the new password and the confirmation. The new password must have at least 8 characters with letters and numbers.
+
+**Screens:**
+
+- SCR-036-A: My Profile
+- SCR-036-B: Change Password
+
+### Figure 7: Sign in / out
 
 **Actor:** All roles
 
@@ -67,7 +87,7 @@ The entry point of the system. A registered user signs in with the staff ID (or 
 ## Requests: Vehicle Requests: Submit, View, Cancel, Email And Reminder
 
 
-### Figure 6: UC018 Submit Vehicle Request
+### Figure 8: UC018 Submit Vehicle Request
 
 **Actor:** Every role
 
@@ -79,7 +99,7 @@ Any signed-in user can ask for a vehicle. First the user enters the trip period 
 - SCR-018-B: New Vehicle Request - Trip details
 - SCR-018-C: Request submitted
 
-### Figure 7: UC017 View Request
+### Figure 9: UC017 View Request
 
 **Actor:** All roles
 
@@ -91,7 +111,7 @@ A user follows the requests they have made in My Request, which can be filtered.
 - SCR-017-B: All Request (Assistant / Head of Admin)
 - SCR-017-C: Request #7 detail
 
-### Figure 8: UC021 Cancel Vehicle Request
+### Figure 10: UC021 Cancel Vehicle Request
 
 **Actor:** Requester / HoD / AA / HoA
 
@@ -103,7 +123,7 @@ A request can be cancelled from its detail page. The system asks for a reason in
 - SCR-021-B: Cancel reason
 - SCR-021-C: Request cancelled
 
-### Figure 9: UC019 Send Approval Email
+### Figure 11: UC019 Send Approval Email
 
 **Actor:** System
 
@@ -114,7 +134,7 @@ When a request needs a decision, the system tells the approver in two ways: a be
 - SCR-019-A: Bell notification (approver)
 - SCR-019-B: Approval email (UIS HTML layout)
 
-### Figure 10: UC020 Send Approval Reminder Email
+### Figure 12: UC020 Send Approval Reminder Email
 
 **Actor:** System
 
@@ -128,7 +148,7 @@ If the approver has not decided after 24 hours, the system sends a reminder emai
 ## Approval: Approvals: Requests, Assignments And Schedule Changes
 
 
-### Figure 11: UC025 Approve / Reject Vehicle Request
+### Figure 13: UC025 Approve / Reject Vehicle Request
 
 **Actor:** Head of Department
 
@@ -140,7 +160,7 @@ The Head of Department sees the requests of the department in Department Request
 - SCR-025-B: Review Request #9
 - SCR-025-C: Request details - Full details
 
-### Figure 12: UC028 Add Comment (reason when rejecting)
+### Figure 14: UC028 Add Comment (reason when rejecting)
 
 **Actor:** Head of Department / Head of Admin
 
@@ -151,7 +171,7 @@ When a request is rejected, or when the Head of Admin rejects an assignment, the
 - SCR-028-A: Reject - reason dialog
 - SCR-028-B: Requester sees the reason
 
-### Figure 13: UC026 Approve / Reject Driver Assignment
+### Figure 15: UC026 Approve / Reject Driver Assignment
 
 **Actor:** Head of Admin
 
@@ -163,7 +183,7 @@ After the Administrative Assistant assigns vehicles and drivers, the Head of Adm
 - SCR-026-B: Request #7 - Your action
 - SCR-026-C: Reject - goes back to the Assistant
 
-### Figure 14: UC025 A2 / UC026 BPI requests, Internal tasks, Welfare duty, Replacements
+### Figure 16: UC025 A2 / UC026 BPI requests, Internal tasks, Welfare duty, Replacements
 
 **Actor:** Head of Admin
 
@@ -176,7 +196,7 @@ Pending Approval has more tabs for the Head of Admin: BPI requests (requests fro
 - SCR-026-F: Welfare duty
 - SCR-026-G: Driver replacements
 
-### Figure 15: UC027 Approve / Reject Schedule Change
+### Figure 17: UC027 Approve / Reject Schedule Change
 
 **Actor:** Head of Admin
 
@@ -190,7 +210,7 @@ A driver's request for dates when he or she cannot work reaches the Head of Admi
 ## Assignment: Assignment: Request Tasks, Internal Tasks, Welfare Duty, Replacement
 
 
-### Figure 16: UC003 Assign Request Task
+### Figure 18: UC003 Assign Request Task
 
 **Actor:** Administrative Assistant
 
@@ -203,7 +223,7 @@ The Administrative Assistant opens Assign Request Task and chooses a request tha
 - SCR-003-C: Driver card picked - summary
 - SCR-003-D: Waiting for the Head of Admin
 
-### Figure 17: UC009 Recommend Driver
+### Figure 19: UC009 Recommend Driver
 
 **Actor:** System (inside UC003 / UC005 / UC007 / UC008)
 
@@ -214,7 +234,7 @@ The system recommends drivers inside the assignment screens. It first removes dr
 - SCR-009-A: Show all drivers / not available
 - SCR-009-B: Driver outside the recommendation
 
-### Figure 18: UC004 Manage Internal Task
+### Figure 20: UC004 Manage Internal Task
 
 **Actor:** Administrative Assistant
 
@@ -225,7 +245,7 @@ Internal tasks are work with no passenger request: workshop, refuelling and test
 - SCR-004-A: Internal Task
 - SCR-004-B: Add Task
 
-### Figure 19: UC005 Assign Internal Task
+### Figure 21: UC005 Assign Internal Task
 
 **Actor:** Administrative Assistant
 
@@ -237,7 +257,7 @@ For an internal task that is waiting for a driver, the Administrative Assistant 
 - SCR-005-B: Assign Driver
 - SCR-005-C: Head of Admin approves
 
-### Figure 20: UC006 Manage Welfare Duty
+### Figure 22: UC006 Manage Welfare Duty
 
 **Actor:** Administrative Assistant
 
@@ -248,7 +268,7 @@ Welfare duty is a 24-hour standby duty with a car or van. The Administrative Ass
 - SCR-006-A: Welfare Duty - next week
 - SCR-006-B: Update Duty Vehicle
 
-### Figure 21: UC007 Assign Welfare Duty
+### Figure 23: UC007 Assign Welfare Duty
 
 **Actor:** Administrative Assistant
 
@@ -260,7 +280,7 @@ For each day of a welfare week the assistant clicks Choose driver. A dialog list
 - SCR-007-B: Submit to the Head of Admin
 - SCR-007-C: Head of Admin approves the week
 
-### Figure 22: UC008 Replace Driver
+### Figure 24: UC008 Replace Driver
 
 **Actor:** Administrative Assistant
 
@@ -275,7 +295,7 @@ When a driver has an approved schedule change or is no longer active, the affect
 ## Driver: Driver: My Task, Task Report, Schedule Change
 
 
-### Figure 23: UC023 View Assigned Task
+### Figure 25: UC023 View Assigned Task
 
 **Actor:** Driver
 
@@ -287,11 +307,11 @@ The driver sees the approved tasks in My Task, in three tabs: Upcoming, Waiting 
 - SCR-023-B: Task details
 - SCR-023-C: Request Change - reason dialog
 
-### Figure 24: UC024 Task Report
+### Figure 26: UC024 Create Task Report
 
 **Actor:** Driver
 
-After the departure time the driver can click Create Report. The form asks for the actual departure and return time, the end mileage, the fuel level and the vehicle condition (Good or Problem). When Problem is chosen, the problem is described, and a photo can be added. The saved report is shown on the task page and can be edited with Edit. The vehicle's mileage and fuel level are updated.
+After the departure time the driver opens the task and clicks Create Report. The form asks for the actual departure and return time, the end mileage, the fuel level and the vehicle condition (Good or Problem). When Problem is chosen, the problem type and description are asked, a photo can be added, and the driver says whether the vehicle can still be used. After Submit the report is saved and the vehicle's mileage and fuel level are updated.
 
 **Screens:**
 
@@ -299,7 +319,29 @@ After the departure time the driver can click Create Report. The form asks for t
 - SCR-024-B: Create Report
 - SCR-024-C: Report sent - Edit
 
-### Figure 25: UC022 Request Schedule Change
+### Figure 27: UC037 View Task Report
+
+**Actor:** Driver / Administrative Assistant / Head of Admin
+
+A saved task report is shown on the task page. The driver sees it on his or her own task; the Administrative Assistant and the Head of Admin open the task from Driver Schedule and see the same report beside the task details: actual times, end mileage, fuel level and vehicle condition.
+
+**Screens:**
+
+- SCR-037-A: Report on the task page
+- SCR-037-B: Task page with the report
+
+### Figure 28: UC038 Update Task Report
+
+**Actor:** Driver
+
+A driver can correct a report on the day it was submitted. Edit opens the Update Report form with the saved values, and Save updates the report and the vehicle. The change is kept in the report history. After that day the page only shows the report.
+
+**Screens:**
+
+- SCR-038-A: Report sent - Edit
+- SCR-038-B: Update Report
+
+### Figure 29: UC022 Request Schedule Change
 
 **Actor:** Driver
 
@@ -314,30 +356,53 @@ The driver tells the Vehicle Section the dates when he or she cannot work by ent
 ## Admin: Manage: Accounts, Drivers, Vehicles, Pickup Locations
 
 
-### Figure 26: UC001 Manage Accounts
+### Figure 30: UC001 Manage Driver Account
 
 **Actor:** Administrative Assistant
 
-The Administrative Assistant manages the user accounts in User Account. All users can be searched by staff ID, name and role. Pending Role lists staff who asked to be Head of Department; Confirm or Reject decides it. View shows the account details and the number of requests. Accounts are never deleted, only deactivated.
+The Administrative Assistant manages driver accounts in User Account, which can be filtered by role. Drivers do not register, so Create Driver asks for the staff ID, name, UIS email, phone number, the expiry date of each licence class (D, GDL, PSV), the join date and the driver category. The system emails the login details to the driver. The account page shows the details, with Edit to update them and Deactivate. An account is never deleted. A driver with upcoming tasks cannot be deactivated until the tasks are replaced.
 
 **Screens:**
 
-- SCR-001-A: User Account - All users
-- SCR-001-B: Pending Role
-- SCR-001-C: View account
+- SCR-001-A: User Account - drivers
+- SCR-001-B: Create Driver
+- SCR-001-C: Login details email
+- SCR-001-D: View driver account
 
-### Figure 27: UC001A Create Driver Account
+### Figure 31: UC031 View Staff Account
 
 **Actor:** Administrative Assistant
 
-Drivers cannot register, so the Administrative Assistant creates the account with Create Driver. The form asks for the staff ID, name, UIS email, phone number, the expiry date of each licence class (D, GDL, PSV), the join date and the driver category. The system emails the login details to the driver.
+The Administrative Assistant sees all staff and Head of Department accounts in User Account, with search by staff ID or name and a filter by role. View opens the account page with the details, the number of requests and the request list.
 
 **Screens:**
 
-- SCR-001A-A: Create Driver
-- SCR-001A-B: Login details email
+- SCR-031-A: User Account - All users
+- SCR-031-B: View account
 
-### Figure 28: UC002 Manage Vehicle
+### Figure 32: UC032 Update Staff Role
+
+**Actor:** Administrative Assistant
+
+On the account page the Administrative Assistant clicks Edit. A dialog changes the department and the role (Staff or Head of Department). Only one Head of Department is allowed in each department.
+
+**Screens:**
+
+- SCR-032-A: View account
+- SCR-032-B: Edit account
+
+### Figure 33: UC033 Approve/Reject Staff Role
+
+**Actor:** Head of Department role request - Administrative Assistant
+
+A staff member who registered as Head of Department waits in the Pending Role tab. The Administrative Assistant clicks Confirm, and after a confirmation the user becomes the Head of Department of the department and can approve its requests. Reject keeps the user as Staff.
+
+**Screens:**
+
+- SCR-033-A: Pending Role
+- SCR-033-B: Confirm the role
+
+### Figure 34: UC002 Manage Vehicle
 
 **Actor:** Administrative Assistant
 
@@ -349,7 +414,7 @@ The Administrative Assistant manages the vehicles in Vehicle, filtered by type. 
 - SCR-002-B: Add Vehicle
 - SCR-002-C: View vehicle - upcoming bookings
 
-### Figure 29: UC034 Manage Pickup Location
+### Figure 35: UC034 Manage Pickup Location
 
 **Actor:** Administrative Assistant
 
@@ -363,7 +428,7 @@ The Administrative Assistant manages the pickup locations that appear in the veh
 ## Schedule and Reports: Schedule & Reports: Driver Schedule, Report, Export
 
 
-### Figure 30: UC010 View Driver Schedule
+### Figure 36: UC010 View Driver Schedule
 
 **Actor:** Administrative Assistant / Head of Admin
 
@@ -374,7 +439,7 @@ Driver Schedule shows request tasks, internal tasks and welfare duty by date and
 - SCR-010-A: Driver Schedule - Week
 - SCR-010-B: Task page
 
-### Figure 31: UC011 View Report
+### Figure 37: UC011 View Report
 
 **Actor:** Administrative Assistant / Head of Admin
 
@@ -384,7 +449,7 @@ In Report the user chooses a report (Driver Workload) and a month. The table lis
 
 - SCR-011-A: Report - Driver Workload
 
-### Figure 32: UC012 Export Report
+### Figure 38: UC012 Export Report
 
 **Actor:** Administrative Assistant / Head of Admin
 
@@ -397,7 +462,7 @@ The report can be printed or exported as PDF or Excel with the Print, PDF and Ex
 ## Notifications: Notifications: View And Delete
 
 
-### Figure 33: UC029 View Notification
+### Figure 39: UC029 View Notification
 
 **Actor:** All roles
 
@@ -408,7 +473,7 @@ The bell and the Notifications page list the messages of the system, such as an 
 - SCR-029-A: Notifications
 - SCR-029-B: Opens the page
 
-### Figure 34: UC030 Delete Notification
+### Figure 40: UC030 Delete Notification
 
 **Actor:** All roles
 
