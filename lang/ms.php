@@ -1449,6 +1449,11 @@ $exact = [
     'The assigned driver has an approved schedule change or is no longer active. Choose a replacement driver; the Head of Admin approves the replacement.' => 'Pemandu yang ditugaskan mempunyai perubahan jadual yang diluluskan atau tidak lagi aktif. Pilih pemandu gantian; Ketua Pentadbiran meluluskan penggantian tersebut.',
     'The task has started or can no longer be replaced.' => 'Tugasan telah bermula atau tidak lagi boleh diganti.',
     'Driver account is inactive' => 'Akaun pemandu tidak aktif',
+    // ---- inline file upload validation ----
+    'The file is empty.' => 'Fail kosong.',
+    'Only PDF, JPG or PNG files are allowed.' => 'Hanya fail PDF, JPG atau PNG dibenarkan.',
+    'Only JPG, PNG or WebP images are allowed.' => 'Hanya gambar JPG, PNG atau WebP dibenarkan.',
+    'The uploaded file is too large and was not received. Please choose a smaller file (max 5 MB for documents, 2 MB for photos) and try again.' => 'Fail yang dimuat naik terlalu besar dan tidak diterima. Sila pilih fail yang lebih kecil (maks 5 MB untuk dokumen, 2 MB untuk gambar) dan cuba lagi.',
 ] + $departments;
 
 // role and department names inside longer texts ("Requests this month · Head of Admin", "Ali (Faculty of Education)")
@@ -1776,6 +1781,7 @@ $patterns = array_merge($patterns, [
     ['^The schedule change was approved\. (\d+) task\(s\) returned to Waiting for Driver for replacement\.$', 'Perubahan jadual diluluskan. $1 tugasan dikembalikan kepada Menunggu Pemandu untuk penggantian.'],
     ['^Previous driver \(excused\): (.+)$', 'Pemandu terdahulu (dikecualikan): $1'],
     ['^The previous driver \((.+)\) was excused or deactivated\. Please assign a replacement driver\.$', 'Pemandu terdahulu ($1) telah dikecualikan atau dinyahaktifkan. Sila lantik pemandu gantian.'],
+    ['^The file is too large \(([\d.]+) MB\)\. Maximum size is ([\d.]+) MB\.$', 'Fail terlalu besar ($1 MB). Saiz maksimum ialah $2 MB.'],
 ]);
 
 return ['exact' => $exact, 'patterns' => $patterns];

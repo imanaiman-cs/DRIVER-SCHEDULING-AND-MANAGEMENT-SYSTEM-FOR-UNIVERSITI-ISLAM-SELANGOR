@@ -5,3 +5,9 @@
     </IfModule>
 </FilesMatch>
 Options -Indexes
+
+# Allow 5 MB documents (and up to 3 vendor bus copies in one POST) without PHP dropping $_POST
+<IfModule mod_php.c>
+    php_value upload_max_filesize 10M
+    php_value post_max_size 25M
+</IfModule>

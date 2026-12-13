@@ -220,7 +220,7 @@ if (!empty($t['vehicle_id'])) {
                 <select class="select w-full<?= errClass($errors, 'problem_type', 'select') ?>" id="problem_type" name="problem_type"><option value="">Select</option>
                     <?php foreach (TaskReport::PROBLEM_TYPES as $pt): ?><option value="<?= h($pt) ?>" <?= ($src['problem_type'] ?? '') === $pt ? 'selected' : '' ?>><?= h($pt) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'problem_type') ?></div>
             <div class="col-span-2 sm:col-span-1"><label class="mb-1 block text-sm font-medium" for="photo">Photo</label>
-                <input type="file" class="file-input w-full" id="photo" name="photo" accept="image/jpeg,image/png,image/webp"><?= fieldError($errors, 'photo') ?></div>
+                <input type="file" class="file-input w-full<?= errClass($errors, 'photo', 'file-input') ?>" id="photo" name="photo" data-max-mb="5" accept="image/jpeg,image/png,image/webp"><?= fieldError($errors, 'photo') ?></div>
             <div class="col-span-2"><label class="mb-1 block text-sm font-medium" for="problem_desc">Description</label>
                 <textarea class="textarea w-full<?= errClass($errors, 'problem_desc', 'textarea') ?>" id="problem_desc" name="problem_desc" rows="2" maxlength="500"><?= $v('problem_desc') ?></textarea><?= fieldError($errors, 'problem_desc') ?></div>
             <fieldset class="col-span-2"><legend class="mb-1 text-sm font-medium">Can the vehicle still be used?</legend>
