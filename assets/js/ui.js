@@ -441,6 +441,11 @@
     document.addEventListener('submit', function (event) {
         var form = event.target;
         if (!form.matches || !form.matches('form[data-outside-check]') || form.getAttribute('data-outside-ok') === '1') { return; }
+        if (window.UIS && typeof window.UIS.validateFormFiles === 'function' && !window.UIS.validateFormFiles(form)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
         var outside = [];
         Array.prototype.filter.call(form.elements, function (e) { return e.tagName === 'SELECT' && !e.disabled; }).forEach(function (s) {
             var o = s.options[s.selectedIndex];
@@ -555,6 +560,11 @@
                     form.dirty = false;
                     close();
                     window.location.href = out.json.redirect || window.location.href;
+                    return;
+                }
+                if (out.json && out.json.message) {
+                    if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = origHtml; }
+                    window.UIS.alert(out.json.message, { title: tr('Error'), tone: 'danger' });
                     return;
                 }
                 if (out.html) {
@@ -698,4 +708,149 @@
     window.UIS = window.UIS || {};
     window.UIS.openImagePreview = open;
     window.UIS.closeImagePreview = close;
+})();
+
+
+/* ============================================================
+   Global Client-Side File Upload Validator:
+   Checks file size (data-max-mb, default 5 MB) and allowed file types
+   (from the input's accept attribute) on change and before submit,
+   showing the error right under the file box so the user never loses
+   the rest of the form or hits a 413 post_max_size dead-end page.
+   ============================================================ */
+(function () {
+    'use strict';
+
+    function tr(s) {
+        return (typeof window.uisT === 'function' && typeof s === 'string' && s) ? window.uisT(s) : s;
+    }
+
+    function isActiveInput(input) {
+        return !!(input && !input.disabled && input.offsetParent !== null);
+    }
+
+    function clearError(input) {
+        input.classList.remove('file-input-error');
+        input.removeAttribute('aria-invalid');
+        var next = input.nextElementSibling;
+        if (next && next.hasAttribute('data-file-error')) {
+            next.remove();
+        }
+    }
+
+    function showError(input, message) {
+        clearError(input);
+        input.classList.add('file-input-error');
+        input.setAttribute('aria-invalid', 'true');
+        var el = document.createElement('div');
+        el.className = 'mt-1 text-xs text-error';
+        el.setAttribute('data-file-error', '1');
+        el.setAttribute('role', 'alert');
+        el.textContent = message;
+        input.insertAdjacentElement('afterend', el);
+    }
+
+    function matchesAccept(file, acceptAttr) {
+        if (!acceptAttr || !acceptAttr.trim()) { return true; }
+        var tokens = acceptAttr.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+        if (!tokens.length) { return true; }
+        var name = (file.name || '').toLowerCase();
+        var dot = name.lastIndexOf('.');
+        var ext = dot >= 0 ? name.slice(dot) : '';
+        var mime = (file.type || '').toLowerCase();
+        var mimeToExts = {
+            'application/pdf': ['.pdf'],
+            'image/jpeg': ['.jpg', '.jpeg'],
+            'image/png': ['.png'],
+            'image/webp': ['.webp']
+        };
+        for (var i = 0; i < tokens.length; i++) {
+            var tok = tokens[i];
+            if (tok.charAt(0) === '.') {
+                if (ext && ext === tok) { return true; }
+            } else if (tok.slice(-2) === '/*') {
+                var prefix = tok.slice(0, -1);
+                if (mime && mime.indexOf(prefix) === 0) { return true; }
+            } else {
+                if (mime && mime === tok) { return true; }
+                if (ext && mimeToExts[tok] && mimeToExts[tok].indexOf(ext) !== -1) { return true; }
+            }
+        }
+        return false;
+    }
+
+    function validateInput(input) {
+        if (!isActiveInput(input)) {
+            clearError(input);
+            return true;
+        }
+        if (!input.files || !input.files.length) {
+            clearError(input);
+            return true;
+        }
+        var maxMb = parseFloat(input.getAttribute('data-max-mb') || '5');
+        if (!isFinite(maxMb) || maxMb <= 0) { maxMb = 5; }
+        var maxBytes = maxMb * 1048576;
+        var accept = input.getAttribute('accept') || '';
+
+        for (var i = 0; i < input.files.length; i++) {
+            var file = input.files[i];
+            if (file.size === 0) {
+                showError(input, tr('The file is empty.'));
+                return false;
+            }
+            if (file.size > maxBytes) {
+                var mb = (file.size / 1048576).toFixed(1);
+                var maxStr = String(maxMb).replace(/\.0$/, '');
+                showError(input, tr('The file is too large (' + mb + ' MB). Maximum size is ' + maxStr + ' MB.'));
+                return false;
+            }
+            if (!matchesAccept(file, accept)) {
+                var allowPdf = accept.toLowerCase().indexOf('pdf') !== -1;
+                showError(input, tr(allowPdf ? 'Only PDF, JPG or PNG files are allowed.' : 'Only JPG, PNG or WebP images are allowed.'));
+                return false;
+            }
+        }
+        clearError(input);
+        return true;
+    }
+
+    document.addEventListener('change', function (event) {
+        var input = event.target;
+        if (!input || input.tagName !== 'INPUT' || input.type !== 'file') { return; }
+        // Remove any stale server-rendered error message right below this input when the user picks a new file
+        var next = input.nextElementSibling;
+        if (next && !next.hasAttribute('data-file-error') && next.classList.contains('text-error')) {
+            next.remove();
+        }
+        validateInput(input);
+    }, true);
+
+    function validateFormFiles(form) {
+        var inputs = form.querySelectorAll('input[type="file"]');
+        var firstInvalid = null;
+        for (var i = 0; i < inputs.length; i++) {
+            if (!validateInput(inputs[i]) && !firstInvalid) {
+                firstInvalid = inputs[i];
+            }
+        }
+        if (firstInvalid) {
+            try { firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+            try { firstInvalid.focus(); } catch (e) {}
+            return false;
+        }
+        return true;
+    }
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form || form.tagName !== 'FORM') { return; }
+        if (!validateFormFiles(form)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+
+    window.UIS = window.UIS || {};
+    window.UIS.validateFormFiles = validateFormFiles;
 })();

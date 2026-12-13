@@ -136,7 +136,15 @@ function runSecurityChecks(): void
         });
     }
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-        securityStop(413, 'The form was too large and was not received. Each document must be 5 MB or smaller. Please go back and try again.');
+        $msg = 'The uploaded file is too large and was not received. Please choose a smaller file (max 5 MB for documents, 2 MB for photos) and try again.';
+        if (isAjaxRequest()) {
+            securityStop(413, $msg);
+        }
+        setFlash('danger', $msg);
+        $target = (string)($_SERVER['REQUEST_URI'] ?? '');
+        if ($target === '' || $target[0] !== '/') { $target = SITE_URL . '/login.php'; }
+        header('Location: ' . $target);
+        exit();
     }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $sent = (string)($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
