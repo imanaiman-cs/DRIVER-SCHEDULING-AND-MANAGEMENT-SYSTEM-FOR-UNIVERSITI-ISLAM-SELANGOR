@@ -1,6 +1,6 @@
 # Storyboard descriptions (one per use case)
 
-Each description goes with the figure of the same use case in `docs/png-by-uc/`. Use cases follow the 38-use-case list; "Sign in / out" and "UC026 other tabs" are two extra figures. The screen codes (SCR-xxx-y) are printed on the caption bar of each screen.
+Each description goes with the figure of the same use case in `docs/png-by-uc/`. The screen codes (SCR-xxx-y) are printed on the caption bar of each screen.
 
 
 ## Account: Account & Access: Register, Verify, Reset, Profile, Sign In
@@ -72,22 +72,10 @@ From My Profile the user clicks Change Password. A dialog asks for the current p
 - SCR-036-A: My Profile
 - SCR-036-B: Change Password
 
-### Figure 7: Sign in / out
-
-**Actor:** All roles
-
-The entry point of the system. A registered user signs in with the staff ID (or UIS email) and password. The system then opens the dashboard that belongs to the user's role, so an Administrative Assistant or Head of Admin lands on the admin dashboard and a Driver lands on the driver dashboard. Signing out returns to the login page.
-
-**Screens:**
-
-- SCR-000-A: Login
-- SCR-000-B: Administrative Assistant Dashboard
-- SCR-000-C: Driver Dashboard
-
 ## Requests: Vehicle Requests: Submit, View, Cancel, Email And Reminder
 
 
-### Figure 8: UC018 Submit Vehicle Request
+### Figure 7: UC018 Submit Vehicle Request
 
 **Actor:** Every role
 
@@ -99,7 +87,7 @@ Any signed-in user can ask for a vehicle. First the user enters the trip period 
 - SCR-018-B: New Vehicle Request - Trip details
 - SCR-018-C: Request submitted
 
-### Figure 9: UC017 View Request
+### Figure 8: UC017 View Request
 
 **Actor:** All roles
 
@@ -111,7 +99,7 @@ A user follows the requests they have made in My Request, which can be filtered.
 - SCR-017-B: All Request (Assistant / Head of Admin)
 - SCR-017-C: Request #7 detail
 
-### Figure 10: UC021 Cancel Vehicle Request
+### Figure 9: UC021 Cancel Vehicle Request
 
 **Actor:** Requester / HoD / AA / HoA
 
@@ -123,7 +111,7 @@ A request can be cancelled from its detail page. The system asks for a reason in
 - SCR-021-B: Cancel reason
 - SCR-021-C: Request cancelled
 
-### Figure 11: UC019 Send Approval Email
+### Figure 10: UC019 Send Approval Email
 
 **Actor:** System
 
@@ -134,7 +122,7 @@ When a request needs a decision, the system tells the approver in two ways: a be
 - SCR-019-A: Bell notification (approver)
 - SCR-019-B: Approval email (UIS HTML layout)
 
-### Figure 12: UC020 Send Approval Reminder Email
+### Figure 11: UC020 Send Approval Reminder Email
 
 **Actor:** System
 
@@ -148,7 +136,7 @@ If the approver has not decided after 24 hours, the system sends a reminder emai
 ## Approval: Approvals: Requests, Assignments And Schedule Changes
 
 
-### Figure 13: UC025 Approve / Reject Vehicle Request
+### Figure 12: UC025 Approve / Reject Vehicle Request
 
 **Actor:** Head of Department
 
@@ -160,7 +148,7 @@ The Head of Department sees the requests of the department in Department Request
 - SCR-025-B: Review Request #9
 - SCR-025-C: Request details - Full details
 
-### Figure 14: UC028 Add Comment (reason when rejecting)
+### Figure 13: UC028 Add Comment (reason when rejecting)
 
 **Actor:** Head of Department / Head of Admin
 
@@ -171,7 +159,7 @@ When a request is rejected, or when the Head of Admin rejects an assignment, the
 - SCR-028-A: Reject - reason dialog
 - SCR-028-B: Requester sees the reason
 
-### Figure 15: UC026 Approve / Reject Driver Assignment
+### Figure 14: UC026 Approve / Reject Driver Assignment
 
 **Actor:** Head of Admin
 
@@ -183,20 +171,7 @@ After the Administrative Assistant assigns vehicles and drivers, the Head of Adm
 - SCR-026-B: Request #7 - Your action
 - SCR-026-C: Reject - goes back to the Assistant
 
-### Figure 16: UC025 A2 / UC026 BPI requests, Internal tasks, Welfare duty, Replacements
-
-**Actor:** Head of Admin
-
-Pending Approval has more tabs for the Head of Admin: BPI requests (requests from the Administrative Assistant and the drivers, which the Head of Admin approves as head of BPI), Internal tasks (approve or reject a task with the driver and the number of tasks this month), Welfare duty (weekly schedules) and Driver replacements. Each tab shows a message when nothing is waiting.
-
-**Screens:**
-
-- SCR-026-D: BPI requests
-- SCR-026-E: Internal tasks
-- SCR-026-F: Welfare duty
-- SCR-026-G: Driver replacements
-
-### Figure 17: UC027 Approve / Reject Schedule Change
+### Figure 15: UC027 Approve / Reject Schedule Change
 
 **Actor:** Head of Admin
 
@@ -210,7 +185,7 @@ A driver's request for dates when he or she cannot work reaches the Head of Admi
 ## Assignment: Assignment: Request Tasks, Internal Tasks, Welfare Duty, Replacement
 
 
-### Figure 18: UC003 Assign Request Task
+### Figure 16: UC003 Assign Request Task
 
 **Actor:** Administrative Assistant
 
@@ -223,7 +198,7 @@ The Administrative Assistant opens Assign Request Task and chooses a request tha
 - SCR-003-C: Driver card picked - summary
 - SCR-003-D: Waiting for the Head of Admin
 
-### Figure 19: UC009 Recommend Driver
+### Figure 17: UC009 Recommend Driver
 
 **Actor:** System (inside UC003 / UC005 / UC007 / UC008)
 
@@ -234,7 +209,7 @@ The system recommends drivers inside the assignment screens. It first removes dr
 - SCR-009-A: Show all drivers / not available
 - SCR-009-B: Driver outside the recommendation
 
-### Figure 20: UC004 Manage Internal Task
+### Figure 18: UC004 Manage Internal Task
 
 **Actor:** Administrative Assistant
 
@@ -245,7 +220,7 @@ Internal tasks are work with no passenger request: workshop, refuelling and test
 - SCR-004-A: Internal Task
 - SCR-004-B: Add Task
 
-### Figure 21: UC005 Assign Internal Task
+### Figure 19: UC005 Assign Internal Task
 
 **Actor:** Administrative Assistant
 
@@ -257,7 +232,7 @@ For an internal task that is waiting for a driver, the Administrative Assistant 
 - SCR-005-B: Assign Driver
 - SCR-005-C: Head of Admin approves
 
-### Figure 22: UC006 Manage Welfare Duty
+### Figure 20: UC006 Manage Welfare Duty
 
 **Actor:** Administrative Assistant
 
@@ -268,7 +243,7 @@ Welfare duty is a 24-hour standby duty with a car or van. The Administrative Ass
 - SCR-006-A: Welfare Duty - next week
 - SCR-006-B: Update Duty Vehicle
 
-### Figure 23: UC007 Assign Welfare Duty
+### Figure 21: UC007 Assign Welfare Duty
 
 **Actor:** Administrative Assistant
 
@@ -280,7 +255,7 @@ For each day of a welfare week the assistant clicks Choose driver. A dialog list
 - SCR-007-B: Submit to the Head of Admin
 - SCR-007-C: Head of Admin approves the week
 
-### Figure 24: UC008 Replace Driver
+### Figure 22: UC008 Replace Driver
 
 **Actor:** Administrative Assistant
 
@@ -295,7 +270,7 @@ When a driver has an approved schedule change or is no longer active, the affect
 ## Driver: Driver: My Task, Task Report, Schedule Change
 
 
-### Figure 25: UC023 View Assigned Task
+### Figure 23: UC023 View Assigned Task
 
 **Actor:** Driver
 
@@ -307,7 +282,7 @@ The driver sees the approved tasks in My Task, in three tabs: Upcoming, Waiting 
 - SCR-023-B: Task details
 - SCR-023-C: Request Change - reason dialog
 
-### Figure 26: UC024 Create Task Report
+### Figure 24: UC024 Create Task Report
 
 **Actor:** Driver
 
@@ -319,7 +294,7 @@ After the departure time the driver opens the task and clicks Create Report. The
 - SCR-024-B: Create Report
 - SCR-024-C: Report sent - Edit
 
-### Figure 27: UC037 View Task Report
+### Figure 25: UC037 View Task Report
 
 **Actor:** Driver / Administrative Assistant / Head of Admin
 
@@ -330,7 +305,7 @@ A saved task report is shown on the task page. The driver sees it on his or her 
 - SCR-037-A: Report on the task page
 - SCR-037-B: Task page with the report
 
-### Figure 28: UC038 Update Task Report
+### Figure 26: UC038 Update Task Report
 
 **Actor:** Driver
 
@@ -341,7 +316,7 @@ A driver can correct a report on the day it was submitted. Edit opens the Update
 - SCR-038-A: Report sent - Edit
 - SCR-038-B: Update Report
 
-### Figure 29: UC022 Request Schedule Change
+### Figure 27: UC022 Request Schedule Change
 
 **Actor:** Driver
 
@@ -356,7 +331,7 @@ The driver tells the Vehicle Section the dates when he or she cannot work by ent
 ## Admin: Manage: Accounts, Drivers, Vehicles, Pickup Locations
 
 
-### Figure 30: UC001 Manage Driver Account
+### Figure 28: UC001 Manage Driver Account
 
 **Actor:** Administrative Assistant
 
@@ -369,7 +344,7 @@ The Administrative Assistant manages driver accounts in User Account, which can 
 - SCR-001-C: Login details email
 - SCR-001-D: View driver account
 
-### Figure 31: UC031 View Staff Account
+### Figure 29: UC031 View Staff Account
 
 **Actor:** Administrative Assistant
 
@@ -380,7 +355,7 @@ The Administrative Assistant sees all staff and Head of Department accounts in U
 - SCR-031-A: User Account - All users
 - SCR-031-B: View account
 
-### Figure 32: UC032 Update Staff Role
+### Figure 30: UC032 Update Staff Role
 
 **Actor:** Administrative Assistant
 
@@ -391,7 +366,7 @@ On the account page the Administrative Assistant clicks Edit. A dialog changes t
 - SCR-032-A: View account
 - SCR-032-B: Edit account
 
-### Figure 33: UC033 Approve/Reject Staff Role
+### Figure 31: UC033 Approve/Reject Staff Role
 
 **Actor:** Head of Department role request - Administrative Assistant
 
@@ -402,7 +377,7 @@ A staff member who registered as Head of Department waits in the Pending Role ta
 - SCR-033-A: Pending Role
 - SCR-033-B: Confirm the role
 
-### Figure 34: UC002 Manage Vehicle
+### Figure 32: UC002 Manage Vehicle
 
 **Actor:** Administrative Assistant
 
@@ -414,7 +389,7 @@ The Administrative Assistant manages the vehicles in Vehicle, filtered by type. 
 - SCR-002-B: Add Vehicle
 - SCR-002-C: View vehicle - upcoming bookings
 
-### Figure 35: UC034 Manage Pickup Location
+### Figure 33: UC034 Manage Pickup Location
 
 **Actor:** Administrative Assistant
 
@@ -428,7 +403,7 @@ The Administrative Assistant manages the pickup locations that appear in the veh
 ## Schedule and Reports: Schedule & Reports: Driver Schedule, Report, Export
 
 
-### Figure 36: UC010 View Driver Schedule
+### Figure 34: UC010 View Driver Schedule
 
 **Actor:** Administrative Assistant / Head of Admin
 
@@ -439,7 +414,7 @@ Driver Schedule shows request tasks, internal tasks and welfare duty by date and
 - SCR-010-A: Driver Schedule - Week
 - SCR-010-B: Task page
 
-### Figure 37: UC011 View Report
+### Figure 35: UC011 View Report
 
 **Actor:** Administrative Assistant / Head of Admin
 
@@ -449,7 +424,7 @@ In Report the user chooses a report (Driver Workload) and a month. The table lis
 
 - SCR-011-A: Report - Driver Workload
 
-### Figure 38: UC012 Export Report
+### Figure 36: UC012 Export Report
 
 **Actor:** Administrative Assistant / Head of Admin
 
@@ -462,7 +437,7 @@ The report can be printed or exported as PDF or Excel with the Print, PDF and Ex
 ## Notifications: Notifications: View And Delete
 
 
-### Figure 39: UC029 View Notification
+### Figure 37: UC029 View Notification
 
 **Actor:** All roles
 
@@ -473,7 +448,7 @@ The bell and the Notifications page list the messages of the system, such as an 
 - SCR-029-A: Notifications
 - SCR-029-B: Opens the page
 
-### Figure 40: UC030 Delete Notification
+### Figure 38: UC030 Delete Notification
 
 **Actor:** All roles
 
