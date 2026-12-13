@@ -45,6 +45,7 @@ $v = (($_SESSION['verify']['purpose'] ?? '') === 'Register') ? $_SESSION['verify
 $step = !$v ? 0 : (empty($v['verified']) ? 1 : 2);
 $reg = $v;
 $departments = $ac->listDepartments();
+$deptsWithHead = $ac->departmentIdsWithHead();
 $csrf = '<input type="hidden" name="csrf_token" value="' . h(csrfToken()) . '">';
 $val = fn($k, $d = '') => h($_POST[$k] ?? $d);
 
@@ -89,6 +90,13 @@ echo authAlert($error, $info);
             <input class="input w-full<?= errClass($errors, 'name') ?>" id="full_name" name="name" maxlength="150" required value="<?= $val('name') ?>" autocomplete="name">
             <?= fieldError($errors, 'name') ?>
         </div>
+        <div class="col-span-2">
+            <label class="mb-1 block text-sm font-medium" for="department_id">Department</label>
+            <select class="select w-full<?= errClass($errors, 'department_id', 'select') ?>" id="department_id" name="department_id" required>
+                <?= departmentOptionsHtml($departments, (int)($_POST['department_id'] ?? 0), 'Select your department') ?>
+            </select>
+            <?= fieldError($errors, 'department_id') ?>
+        </div>
         <div class="col-span-2 sm:col-span-1">
             <label class="mb-1 block text-sm font-medium" for="phone">Phone number</label>
             <input type="tel" class="input w-full<?= errClass($errors, 'phone_no') ?>" id="phone" name="phone_no" maxlength="20" required value="<?= $val('phone_no') ?>" placeholder="012-345 6789" autocomplete="tel">
@@ -98,18 +106,34 @@ echo authAlert($error, $info);
             <label class="mb-1 block text-sm font-medium" for="role">Role</label>
             <select class="select w-full<?= errClass($errors, 'role', 'select') ?>" id="role" name="role">
                 <option value="Staff">Staff</option>
-                <option value="Head of Department" <?= ($_POST['role'] ?? '') === 'Head of Department' ? 'selected' : '' ?>>Head of Department</option>
+                <option value="Head of Department" id="hodOption" <?= ($_POST['role'] ?? '') === 'Head of Department' ? 'selected' : '' ?>>Head of Department</option>
             </select>
             <?= fieldError($errors, 'role') ?>
         </div>
-        <div class="col-span-2">
-            <label class="mb-1 block text-sm font-medium" for="department_id">Department</label>
-            <select class="select w-full<?= errClass($errors, 'department_id', 'select') ?>" id="department_id" name="department_id" required>
-                <?= departmentOptionsHtml($departments, (int)($_POST['department_id'] ?? 0), 'Select your department') ?>
-            </select>
-            <?= fieldError($errors, 'department_id') ?>
-            <div class="mt-1 text-xs text-base-content/60">A Head of Department role is confirmed by the Administrative Assistant. Until then you use the system as Staff.</div>
-        </div>
+        <div class="col-span-2 text-xs text-base-content/60" id="roleHint">A Head of Department role is confirmed by the Administrative Assistant. Until then you use the system as Staff.</div>
+        <script>
+        (function () {
+            var taken = <?= json_encode(array_values($deptsWithHead)) ?>;
+            var dept = document.getElementById('department_id'), role = document.getElementById('role');
+            var hodOpt = document.getElementById('hodOption'), hint = document.getElementById('roleHint');
+            if (!dept || !role || !hodOpt) { return; }
+            var tr = function (s) { return typeof window.uisT === 'function' ? window.uisT(s) : s; };
+            function syncRole() {
+                var id = parseInt(dept.value, 10) || 0;
+                var hasHead = taken.indexOf(id) !== -1;
+                hodOpt.disabled = hasHead;
+                hodOpt.textContent = tr(hasHead ? 'Head of Department (already assigned)' : 'Head of Department');
+                if (hasHead && role.value === 'Head of Department') { role.value = 'Staff'; }
+                if (hint) {
+                    hint.textContent = tr(hasHead
+                        ? 'This department already has a Head of Department, so new accounts register as Staff.'
+                        : 'A Head of Department role is confirmed by the Administrative Assistant. Until then you use the system as Staff.');
+                }
+            }
+            dept.addEventListener('change', syncRole);
+            syncRole();
+        })();
+        </script>
         <div class="col-span-2 sm:col-span-1">
             <label class="mb-1 block text-sm font-medium" for="password">Password</label>
             <input type="password" class="input w-full<?= errClass($errors, 'password') ?>" id="password" name="password" required minlength="8" autocomplete="new-password">

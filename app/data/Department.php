@@ -124,6 +124,15 @@ class Department
         return array_map('intval', array_column(Database::query('SELECT department_id FROM department WHERE parent_department_id = ?', [$departmentID]), 'department_id'));
     }
 
+    /** IDs of departments that already have an active Head of Department (or Head of Admin for BPI). */
+    public static function findIdsWithHead(): array
+    {
+        return array_map('intval', array_column(
+            Database::query("SELECT DISTINCT department_id FROM `user` WHERE role IN ('Head of Department', 'Head of Admin') AND status = 'Active'"),
+            'department_id'
+        ));
+    }
+
     /**
      * IDs of child and descendant departments whose Head of Department requests route to $departmentID
      * (direct children plus descendants of any intermediate office that does not yet have an active head).
@@ -136,10 +145,7 @@ class Department
             $p = (int)($r['parent_department_id'] ?? 0);
             if ($p > 0) { $byParent[$p][] = (int)$r['department_id']; }
         }
-        $hasHead = array_flip(array_map('intval', array_column(
-            Database::query("SELECT DISTINCT department_id FROM `user` WHERE role IN ('Head of Department', 'Head of Admin') AND status = 'Active'"),
-            'department_id'
-        )));
+        $hasHead = array_flip(self::findIdsWithHead());
         $managed = [];
         $queue = $byParent[$departmentID] ?? [];
         $seen = [$departmentID => true];
