@@ -24,7 +24,7 @@ Contents
 ### UC013 Register Account (Staff / HoD) — `register.php`
 | # | Screen | User action | System response |
 |---|---|---|---|
-| 1 | Register, step 1: Staff ID + UIS email | Types staff ID and `@uis.edu.my` email, taps **Send code** | Validates domain, runs UC014 |
+| 1 | Register, step 1: Staff ID + UIS email | Types staff ID and `@uis.edu.my` email, taps **Request Code** | Validates domain, runs UC014 |
 | 2 | Step 2: Code box | Enters the 6-digit code | Verifies code (15 min, 5 tries) |
 | 3 | Step 3: Details form (Department first, then Role) | Fills name, phone, department, role (Staff / HoD), password ×2 | Checks password (8+ chars, letters and numbers). HoD option is disabled if the department already has one |
 | 4 | Success banner, redirect to Login | Taps **Register** | Creates account as **Staff**. If HoD was chosen the role is *pending* and the AA is notified |
@@ -34,7 +34,7 @@ Contents
 ### UC014 Send Verification Email — `register.php`, `forgot_password.php`
 | # | Screen | User action | System response |
 |---|---|---|---|
-| 1 | Any form with **Send code** | Taps Send code | Generates 6-digit code, stores expiry |
+| 1 | Any form with **Request Code** | Taps Request Code | Generates 6-digit code, stores expiry |
 | 2 | "Code sent" notice | Opens mailbox | UIS HTML email, label VERIFICATION CODE, code shown large |
 | 3 | Code box | Types code | ⚠ 5 wrong tries or 15 min → code dies, user must request a new one |
 
