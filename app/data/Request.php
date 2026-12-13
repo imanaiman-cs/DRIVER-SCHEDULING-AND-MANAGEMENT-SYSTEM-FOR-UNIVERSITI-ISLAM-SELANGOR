@@ -104,9 +104,13 @@ class Request
 
     public static function departmentScope(int $departmentID, int $headUserID): array
     {
-        return ["((r.department_id = ? AND r.requester_id <> ?)
-                  OR (r.department_id IN (SELECT department_id FROM department WHERE parent_department_id = ?) AND u.role IN ('Head of Department', 'Head of Admin')))",
-                [$departmentID, $headUserID, $departmentID]];
+        $sub = Department::findManagedSubDepartments($departmentID);
+        if (!$sub) {
+            return ['(r.department_id = ? AND r.requester_id <> ?)', [$departmentID, $headUserID]];
+        }
+        return ['((r.department_id = ? AND r.requester_id <> ?)
+                  OR (r.department_id IN (' . Database::placeholders($sub) . ") AND u.role IN ('Head of Department', 'Head of Admin')))",
+                array_merge([$departmentID, $headUserID], $sub)];
     }
 
     /** All Request. */
@@ -162,17 +166,6 @@ class Request
     public static function findPendingOlderThan(int $hours): array
     {
         return Database::query(self::SELECT . " WHERE r.status = 'Pending' AND r.purpose_type <> 'Personal' AND r.date_submitted <= DATE_SUB(NOW(), INTERVAL ? HOUR)", [$hours]);
-    }
-
-    /**
-     * Requests (not Personal) that are still not approved (Pending, Approved by HoD, Driver Assigned) within $hours of the departure.
-     * Personal requests never lapse. An Urgent request (departure date less than two days after submission date) is left out here:
-     * it lapses only when the departure time comes.
-     */
-    public static function findNotApprovedBeforeDeparture(int $hours): array
-    {
-        return Database::query(self::SELECT . " WHERE r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned') AND r.purpose_type <> 'Personal' AND r.is_urgent = 0
-                                 AND r.depart_datetime <= DATE_ADD(NOW(), INTERVAL ? HOUR) AND r.depart_datetime > NOW()", [$hours]);
     }
 
     /** Requests (not Personal) that are still not approved when their departure time comes (includes Urgent requests). */
