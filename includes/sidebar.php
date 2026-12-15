@@ -126,6 +126,7 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
 
     <!-- A full white sidebar with labelled sections (collapsible to icons on large screens); slides in on phones -->
     <nav id="appRail" class="ember-rail flex h-dvh w-64 flex-col pt-4 pb-4">
+        <button type="button" class="btn btn-ghost btn-square absolute right-2 top-4 z-10 lg:hidden" id="menuClose" aria-label="Close navigation menu"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         <a href="<?php echo SITE_URL . '/' . $_role_home; ?>" class="mx-3 mb-2 flex shrink-0 items-center gap-3 border-b border-base-200 px-1 pb-4" title="UIS Driver Management">
             <span class="grid size-10 shrink-0 place-items-center"><img src="<?php echo SITE_URL; ?>/assets/images/uis-favicon.png" alt="UIS" class="size-full object-contain"></span>
             <span class="rail-label leading-tight"><span class="block text-[0.95rem] font-bold">DSMS</span><span class="block text-xs text-base-content/65">UIS Vehicle Section</span></span>
@@ -169,9 +170,9 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
     <button type="button" class="btn btn-square btn-sm hidden lg:inline-flex" id="railToggle" aria-controls="appRail" aria-expanded="true" aria-label="Collapse sidebar" title="Expand / collapse sidebar">
         <i class="fas fa-angles-right transition-transform" aria-hidden="true"></i>
     </button>
-    <label for="app-drawer" class="btn btn-square btn-sm lg:hidden" aria-label="Open navigation menu">
+    <button type="button" id="menuOpen" aria-expanded="false" aria-controls="appRail" class="btn btn-square btn-sm lg:hidden" aria-label="Open navigation menu">
         <i class="fas fa-bars" aria-hidden="true"></i>
-    </label>
+    </button>
 
     <nav class="min-w-0 flex-1" aria-label="Breadcrumb">
         <ol class="uis-crumbs">
@@ -184,7 +185,7 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
         <div class="hidden text-xs text-base-content/65 sm:block"><?php echo date('l, j F Y'); ?></div>
     </nav>
 
-    <button type="button" id="cmdOpenBtn" class="uis-cmd-trigger hidden md:inline-flex" aria-label="Quick navigation search (Ctrl+K)" title="Quick jump (Ctrl+K / ⌘K)">
+    <button type="button" id="cmdOpenBtn" class="uis-cmd-trigger" aria-label="Quick navigation search (Ctrl+K)" title="Quick jump (Ctrl+K / ⌘K)">
         <i class="fas fa-magnifying-glass text-xs opacity-70" aria-hidden="true"></i>
         <span class="pe-3">Quick jump&hellip;</span>
         <kbd class="uis-cmd-kbd" id="cmdKbdHint">⌘K</kbd>
@@ -436,6 +437,31 @@ setInterval(function () {
     sync();
 })();
 
+/* Keep focus inside the mobile rail until dismissed. */
+(function () {
+    const drawer = document.getElementById('app-drawer');
+    const opener = document.getElementById('menuOpen');
+    const closer = document.getElementById('menuClose');
+    const content = document.querySelector('.drawer-content');
+    const desktop = matchMedia('(min-width: 1024px)');
+    function update() {
+        const visible = drawer.checked && !desktop.matches;
+        content.inert = visible;
+        opener.setAttribute('aria-expanded', String(visible));
+        if (visible) closer.focus({preventScroll: true});
+        else if (!desktop.matches) opener.focus({preventScroll: true});
+    }
+    opener.addEventListener('click', () => drawer.click());
+    closer.addEventListener('click', () => drawer.click());
+    drawer.addEventListener('change', update);
+    desktop.addEventListener('change', () => {
+        if (drawer.checked) { drawer.checked = false; update(); }
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && drawer.checked) drawer.click();
+    });
+})();
+
 /* Live clock in the top bar */
 (function () {
     var el = document.getElementById('dhClock');
@@ -534,6 +560,8 @@ setInterval(function () {
     }
     function openCmd() {
         ensureDialog();
+        const drawer = document.getElementById('app-drawer');
+        if (drawer.checked) drawer.click();
         idx = 0;
         input.value = '';
         render('');
