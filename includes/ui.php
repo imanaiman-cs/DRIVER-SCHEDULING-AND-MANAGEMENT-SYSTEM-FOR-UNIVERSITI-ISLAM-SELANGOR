@@ -54,7 +54,7 @@ function tabsNav(array $tabs, string $current, callable $url, array $counts = []
 function pagerHtml(array $pg, callable $url): string
 {
     if ($pg['total_pages'] <= 1) { return ''; }
-    $h = '<nav class="join page-links mt-4" aria-label="Pages">';
+    $h = '<nav class="join mt-4" aria-label="Pages">';
     for ($i = 1; $i <= $pg['total_pages']; $i++) {
         $on = $i === $pg['current_page'];
         $h .= '<a class="join-item btn btn-sm' . ($on ? ' btn-active' : '') . '" href="' . h($url($i)) . '"' . ($on ? ' aria-current="page"' : '') . '>' . $i . '</a>';
@@ -65,7 +65,7 @@ function pagerHtml(array $pg, callable $url): string
 /** "No record is found." row / box. */
 function emptyRow(int $cols, string $text = 'No record is found.'): string
 {
-    return '<tr><td colspan="' . $cols . '" class="empty-cell py-8 text-center text-base-content/60"><i class="fas fa-inbox me-1.5" aria-hidden="true"></i>' . h($text) . '</td></tr>';
+    return '<tr><td colspan="' . $cols . '" class="py-8 text-center text-base-content/60"><i class="fas fa-inbox me-1.5" aria-hidden="true"></i>' . h($text) . '</td></tr>';
 }
 
 /** A label/value row in a details list. */
