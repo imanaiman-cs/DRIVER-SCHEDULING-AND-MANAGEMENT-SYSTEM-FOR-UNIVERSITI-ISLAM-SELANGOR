@@ -16,7 +16,7 @@ function dashKpi(string $label, $value, string $icon, string $tone, ?string $hre
         $arrow = $flat ? 'minus' : ($up ? 'arrow-trend-up' : 'arrow-trend-down');
         $t = '<span class="dash-trend ' . $cls . '" title="Compared with last month"><i class="fas fa-' . $arrow . '"></i> ' . ($trend['pct'] === null ? 'new' : ($trend['pct'] > 0 ? '+' : '') . $trend['pct'] . '%') . '</span>';
     }
-    $inner = '<div class="dash-kpi dash-kpi-' . dh($tone) . '"><div class="dash-kpi-icon" aria-hidden="true"><i class="fas fa-' . dh($icon) . '"></i></div>'
+    $inner = '<div class="dash-kpi dash-kpi-' . dh($tone) . '"><div class="dash-kpi-icon"><i class="fas fa-' . dh($icon) . '"></i></div>'
            . '<div class="dash-kpi-body"><div class="dash-kpi-value">' . dh($value) . ' ' . $t . '</div><div class="dash-kpi-label">' . dh($label) . '</div>'
            . ($hint !== '' ? '<div class="dash-kpi-hint">' . dh($hint) . '</div>' : '') . '</div></div>';
     return $href ? '<a class="block h-full no-underline" href="' . dh($href) . '">' . $inner . '</a>' : $inner;
@@ -47,11 +47,11 @@ function dashShortName(string $full): string
     return explode(' bin ', explode(' binti ', trim($full))[0])[0];
 }
 
-/** The top of every dashboard: greeting on the left, quick actions on the right ([label, href, icon, primary?]). */
+/** The top of every dashboard: greeting on the left, up to two pill buttons on the right ([label, href, icon, primary?]). */
 function dashHeader(array $buttons, string $sub = ''): string
 {
-    $h = '<div class="dash-welcome mb-6" data-dashboard><div>';
-    if ($sub !== '') { $h .= '<p class="welcome-context">' . dh($sub) . '</p>'; }
+    $h = '<div class="mb-6 flex flex-wrap items-end justify-between gap-4" data-dashboard><div>';
+    if ($sub !== '') { $h .= '<p class="text-sm text-base-content/65">' . dh($sub) . '</p>'; }
     $h .= '<h1>' . dashGreeting() . ', ' . dh(dashShortName($_SESSION['full_name'] ?? '')) . '</h1></div><div class="flex flex-wrap items-center gap-2">';
     foreach ($buttons as [$label, $href, $icon, $primary]) {
         $h .= '<a class="btn' . ($primary ? ' btn-neutral' : '') . '" href="' . dh($href) . '"><i class="fas fa-' . dh($icon) . '"></i>' . dh($label) . '</a>';
@@ -158,10 +158,10 @@ function dashChartScript(): void
         var datasets = c.datasets.map(function (d) {
             var color = tone(d.color || '#15804f');
             if (d.colors) { d = Object.assign({}, d, { colors: d.colors.map(tone) }); }
-            var set = { label: d.label, data: d.data, borderWidth: round ? 2 : (c.type === 'line' ? 3 : 0), borderRadius: c.type === 'bar' ? 7 : 0, maxBarThickness: 36 };
+            var set = { label: d.label, data: d.data, borderWidth: round ? 2 : (c.type === 'line' ? 3 : 0), borderRadius: c.type === 'bar' ? 4 : 0 };
             if (round) { set.backgroundColor = d.colors; }
-            else { set.backgroundColor = c.type === 'line' ? color + '1f' : (d.colors || color); set.borderColor = d.colors || color; }
-            if (c.type === 'line') { set.fill = true; set.tension = 0.35; set.pointRadius = 3; set.pointHoverRadius = 6; set.pointBackgroundColor = color; }
+            else { set.backgroundColor = c.type === 'line' ? color + '33' : (d.colors || color); set.borderColor = d.colors || color; }
+            if (c.type === 'line') { set.fill = true; set.tension = 0.35; set.pointRadius = 4; set.pointBackgroundColor = color; }
             return set;
         });
         var options = { responsive: true, maintainAspectRatio: false, animation: calm ? false : { duration: 400 },

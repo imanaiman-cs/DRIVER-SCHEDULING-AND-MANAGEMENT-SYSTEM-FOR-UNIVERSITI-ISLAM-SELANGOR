@@ -89,17 +89,9 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
     </section>
     <section class="dash-card col-span-12 xl:col-span-4">
         <h2><span><i class="fas fa-bus"></i>Fleet</span><a href="vehicles.php">Vehicle</a></h2>
-        <?php $fleetTotal = array_sum($fleet); ?>
-        <?php if ($fleetTotal): ?>
-        <div class="fleet-meter" aria-hidden="true">
-            <?php foreach (['Active' => 'success', 'Under Maintenance' => 'warning', 'Inactive' => 'neutral'] as $status => $tone): ?>
-                <span class="fleet-<?= $tone ?>" style="flex:<?= (int)($fleet[$status] ?? 0) ?>"></span>
-            <?php endforeach; ?>
-        </div>
-        <?php endif; ?>
-        <div class="dash-row"><span><i class="fleet-key fleet-success" aria-hidden="true"></i>Active</span><strong><?= (int)($fleet['Active'] ?? 0) ?></strong></div>
-        <div class="dash-row"><span><i class="fleet-key fleet-warning" aria-hidden="true"></i>Under Maintenance</span><strong><?= (int)($fleet['Under Maintenance'] ?? 0) ?></strong></div>
-        <div class="dash-row"><span><i class="fleet-key fleet-neutral" aria-hidden="true"></i>Inactive</span><strong><?= (int)($fleet['Inactive'] ?? 0) ?></strong></div>
+        <div class="dash-row"><span>Active</span><strong><?= (int)($fleet['Active'] ?? 0) ?></strong></div>
+        <div class="dash-row"><span>Under Maintenance</span><strong><?= (int)($fleet['Under Maintenance'] ?? 0) ?></strong></div>
+        <div class="dash-row"><span>Inactive</span><strong><?= (int)($fleet['Inactive'] ?? 0) ?></strong></div>
         <div class="dash-row"><span>Requests this month</span><strong><?= $monthReq ?></strong></div>
     </section>
 </div>
