@@ -60,9 +60,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <main class="flex flex-1 items-center justify-center px-4 pt-4 pb-10">
-        <div class="w-full max-w-md overflow-hidden rounded-[1.5rem] border border-base-300 bg-base-100 shadow-xl">
+        <div class="login-shell w-full overflow-hidden rounded-[1.5rem] border border-base-300 bg-base-100 shadow-xl">
 
-            <div class="relative bg-gradient-to-br from-[#07301f] to-primary px-6 pt-9 pb-7 text-center text-white">
+            <div class="login-brand relative px-6 pt-9 pb-7 text-center text-white">
                 <span class="mx-auto mb-4 grid size-20 place-items-center rounded-full bg-white shadow-lg ring-4 ring-secondary/60">
                     <img src="assets/images/uis-favicon.png" alt="UIS crest" class="size-14 object-contain">
                 </span>
@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <p class="text-xs tracking-[0.12em] text-white/75 uppercase">Driver Scheduling &amp; Management System</p>
             </div>
 
-            <div class="px-8 pt-7 pb-6">
+            <div class="login-fields px-8 pt-7 pb-6">
                 <h2 class="text-lg font-bold text-primary">Welcome Back</h2>
                 <p class="mb-5 text-sm text-base-content/60">Sign in to your account to continue</p>
 
@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
                 <?php endif; ?>
 
-                <form method="POST" action="login.php" id="loginForm" novalidate autocomplete="off" class="flex flex-col gap-4">
+                <form method="POST" action="login.php" id="loginForm" autocomplete="off" class="flex flex-col gap-4">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
 
                     <div>
