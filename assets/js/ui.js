@@ -221,7 +221,7 @@
 
     // ── Scrollable regions (wide tables, the vehicle board) can be reached and scrolled with the keyboard ──
     function labelScrollers() {
-        document.querySelectorAll('main .overflow-x-auto').forEach(function (box) {
+        document.querySelectorAll('main .overflow-x-auto, main .sch-scroll, main .curated-chips').forEach(function (box) {
             var scrolls = box.scrollWidth > box.clientWidth + 1;
             if (box.closest('nav, [role]') && box.getAttribute('role') !== 'region') { return; }   // tab bars and other widgets keep their own role
             if (scrolls && !box.hasAttribute('tabindex')) {
@@ -237,6 +237,17 @@
     }
     ready(labelScrollers);
     window.addEventListener('resize', function () { clearTimeout(labelScrollers.t); labelScrollers.t = setTimeout(labelScrollers, 200); });
+    // Keep the selected view visible without moving the page vertically.
+    ready(function () {
+        document.querySelectorAll('.tabs-border .tab-active, .ember-rail .rail-item.is-active').forEach(function (item) {
+            var box = item.closest('.tabs-border, ul');
+            if (!box) return;
+            var bounds = box.getBoundingClientRect();
+            var rect = item.getBoundingClientRect();
+            if (rect.right > bounds.right) box.scrollLeft += rect.right - bounds.right + 8;
+            if (rect.bottom > bounds.bottom) box.scrollTop += rect.bottom - bounds.bottom + 8;
+        });
+    });
 
     // ── Inline errors are announced with their field ─────────────
     ready(function () {
@@ -587,7 +598,7 @@
         bd.setAttribute('aria-hidden', 'false');
         dr.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
-        dr.innerHTML = '<div class="flex items-center justify-center gap-2.5 p-10 text-sm text-base-content/65"><span class="loading loading-spinner loading-md text-primary"></span><span>' + tr('Loading...') + '</span></div>';
+        dr.innerHTML = '<div role="status" class="preview-loading"><div aria-hidden="true"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div><span>' + tr('Loading...') + '</span></div>';
         fetch(url, {
             cache: 'no-store',
             credentials: 'same-origin',

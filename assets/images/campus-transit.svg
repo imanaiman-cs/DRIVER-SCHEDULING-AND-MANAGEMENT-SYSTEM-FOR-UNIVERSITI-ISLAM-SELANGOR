@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 248" fill="none">
+  <defs>
+    <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#359989"/><stop offset="1" stop-color="#126458"/></linearGradient>
+    <pattern id="arches" width="19" height="32" patternUnits="userSpaceOnUse"><path d="M3 32V13Q3 7 9.5 4Q16 7 16 13V32" fill="#135557"/></pattern>
+    <g id="tree"><path d="M0 0Q-28 0 0-65Q28 0 0 0" fill="#54ad91"/><path d="M0 8v-46" stroke="#0c5351" stroke-width="3"/></g>
+    <g id="tower"><path fill="#95cdbc" d="M-5 0v-89h10V0M-8-89v-5H8v5M-5-95v-9l5-13 5 13v9"/><path stroke="#fff1bb" d="M0-115v-9"/></g>
+    <g id="wheel"><circle r="12" fill="#092d37"/><circle r="6" fill="#a5c3c4"/><circle r="3" fill="#406266"/></g>
+  </defs>
+  <circle cx="358" cy="99" r="68" fill="#ffda88"/>
+  <path stroke="#fff4cb" opacity=".42" stroke-linecap="round" stroke-width="3" d="M210 68h95m-65-9h29m128 33h89m-58-9h26M60 100h92"/>
+  <path fill="url(#hill)" d="M0 147Q85 82 220 131T520 97V248H0"/>
+  <g fill="#86c5ad">
+    <use href="#tower" x="205" y="169"/><use href="#tower" x="347" y="169"/>
+    <path d="M230 119Q218 93 260 75L276 64L291 75Q334 94 322 119Z"/>
+    <path stroke="#ffdf94" stroke-width="2" d="M276 65V49"/>
+    <path fill="#f7e6b9" d="M171 170v-39h51v-14h108v14h53v39"/>
+    <path fill="url(#arches)" d="M172 135h210v29H172z"/>
+  </g>
+  <path fill="#116359" d="M0 151Q60 129 150 160T380 150T520 140V248H0"/>
+  <use href="#tree" x="142" y="176"/><use href="#tree" transform="translate(162 178) scale(.65)"/>
+  <use href="#tree" x="406" y="164"/><use href="#tree" transform="translate(430 167) scale(.75)"/>
+  <path fill="#093a3f" d="M0 184Q123 157 262 182T520 171V248H0"/>
+  <path stroke="#ecba57" stroke-width="2" d="M0 204Q132 178 279 202T520 194"/>
+  <path stroke="#a4c5bd" stroke-width="3" stroke-dasharray="32 18" d="M0 223Q132 197 279 221T520 213"/>
+  <g transform="translate(195 133) rotate(6)">
+    <rect width="157" height="64" rx="9" fill="#f6f5e6"/>
+    <path fill="#113b46" d="M0 9Q0 4 7 4H148Q157 4 157 13V36H0Z"/>
+    <path fill="#42817d" d="M6 9h22v22H6zm27 0h22v22H33zm27 0h22v22H60zm27 0h22v22H87zm54 0h9l4 22h-13z"/>
+    <path fill="#079280" d="M0 40Q29 60 72 44T157 42V57Q109 49 71 59T0 51"/>
+    <path stroke="#ecad43" stroke-width="3" d="M0 55Q27 68 71 55T157 52"/>
+    <rect x="114" y="8" width="22" height="52" rx="2" fill="#092e39"/>
+    <path stroke="#599391" stroke-width="8" d="M120 11v39m10-39v39"/>
+    <use href="#wheel" x="26" y="63"/><use href="#wheel" x="97" y="63"/>
+  </g>
+</svg>
