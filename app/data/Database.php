@@ -20,6 +20,7 @@ class Database
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES   => false,
             ]);
+            self::$connection->exec("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED");   // after a row lock the next read sees what the other transaction committed
             self::$connection->exec("SET time_zone = '+08:00'");   // NOW() follows Malaysia time, like PHP
         }
         return self::$connection;
@@ -62,6 +63,9 @@ class Database
     {
         return (int)self::getConnection()->lastInsertId();
     }
+
+    /** Is a transaction open? */
+    public static function inTransaction(): bool { return self::getConnection()->inTransaction(); }
 
     /** Starts a transaction (nested calls join the open one). */
     public static function beginTransaction(): void

@@ -36,6 +36,17 @@ return [
         }
         assert_true(!method_exists($ac, 'isTopManagementRequest'), 'isTopManagementRequest removed');
     },
+    'Select Management Driver: the Head of Admin can approve what the Assistant assigned (R03 is not applied again)' => function () use ($ac, $mkReq) {
+        $aa = User::findByID(6); $hoa = User::findByID(7);
+        $rid = $mkReq(['start' => date('Y-m-d 09:00:00', strtotime('+28 day'))]);
+        $q = Request::findByID($rid); $end = date('Y-m-d H:i:s', strtotime($q['return_datetime']) + 3600);
+        $vid = (int)Vehicle::findFree('Car', $q['depart_datetime'], $end, $rid)[0]['vehicle_id'];
+        $r = $ac->assignRequestTask($aa, $rid, [1 => ['vehicle_id' => $vid, 'outbound' => 22, 'return' => 22]], 1);
+        assert_true($r['ok'], 'assigned: ' . $r['message']);
+        $ids = array_map(fn($t) => (int)$t['task_id'], Task::findByRequest($rid));
+        $d = (new ApprovalController())->decideAssignment($hoa, $ids, 'Approve');
+        assert_true($d['ok'], 'approved: ' . $d['message']);
+    },
     'Vendor Bus: the details and the three copies are saved, and the task has vendor_bus_id with no vehicle or driver' => function () use ($ac, $mkReq, $pdf) {
         $aa = User::findByID(6);
         $rid = $mkReq(['vehicle_type' => 'Bus', 'no_of_passengers' => 30]);

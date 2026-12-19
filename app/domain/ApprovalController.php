@@ -107,7 +107,7 @@ class ApprovalController
         if ($decision === 'Approve') {
             foreach ($tasks as $t) {
                 if (!$t['driver_id']) { continue; }   // vendor bus
-                if ($why = $this->recommender->driverUnavailableReason((int)$t['driver_id'], (string)$t['licence_required'], $t['start_datetime'], $t['end_datetime'], array_map('intval', $taskIDs), (int)$t['request_id'])) {
+                if ($why = $this->recommender->driverUnavailableReason((int)$t['driver_id'], (string)$t['licence_required'], $t['start_datetime'], $t['end_datetime'], array_map('intval', $taskIDs), (int)$t['request_id'], true)) {   // the Assistant may have chosen a Management driver (Select Management Driver)
                     return wfFail($t['driver_name'] . " is no longer available: $why.");
                 }
             }

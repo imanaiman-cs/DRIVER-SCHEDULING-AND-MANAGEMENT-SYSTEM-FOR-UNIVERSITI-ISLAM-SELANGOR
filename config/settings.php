@@ -4,9 +4,10 @@
 // ============================================================
 return [
     // AccountController
+    'APP_ENV'             => getenv('DSMS_ENV') ?: 'production',   // 'development' (set DSMS_ENV=development) shows the verification code on screen while e-mail is off; never in production
     'MAX_FAILED_ATTEMPTS' => 5,        // failed logins before the account is locked
     'LOCKOUT_MINUTES'     => 15,       // how long the account stays locked
-    'IDLE_TIMEOUT_MIN'    => 0,        // minutes before an idle session ends; 0 = never (users stay signed in until they sign out or close the browser)
+    'IDLE_TIMEOUT_MIN'    => 30,       // minutes before an idle session ends; 0 = never
     'CODE_EXPIRY_MINUTES' => 15,       // a verification code expires after this many minutes
     'UIS_EMAIL_DOMAINS'   => ['uis.edu.my'],
     // RequestController

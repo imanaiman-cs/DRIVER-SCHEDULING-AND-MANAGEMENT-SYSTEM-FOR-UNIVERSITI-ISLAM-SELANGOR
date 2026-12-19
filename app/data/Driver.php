@@ -63,6 +63,12 @@ class Driver
         return Database::queryOne(self::SELECT . ' WHERE dr.driver_id = ?', [$driverID]);
     }
 
+    /** Locks the driver row until the transaction ends, so two assignments of one driver run one after the other. */
+    public static function lock(int $driverID): void
+    {
+        Database::query('SELECT driver_id FROM driver WHERE driver_id = ? FOR UPDATE', [$driverID]);
+    }
+
     /** Active drivers. */
     public static function findActive(): array
     {
