@@ -1,0 +1,1366 @@
+{
+ "storyboards": [
+  {
+   "id": 1,
+   "title": "Register and sign in",
+   "role": "Staff (UC013)",
+   "frame": "browser",
+   "panels": [
+    {
+     "title": "Request Code",
+     "page": "register.php",
+     "uc": "UC013",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Staff ID",
+        "UIS email"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Request Code"
+      }
+     ],
+     "action": "Request Code",
+     "desc": "The user enters the staff ID and UIS email. Only UIS email is accepted.",
+     "animation": "Form validates inline"
+    },
+    {
+     "title": "Verify Code",
+     "page": "register.php",
+     "uc": "UC013",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Verification code"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Submit"
+      },
+      {
+       "c": "button",
+       "text": "Resend Code"
+      }
+     ],
+     "action": "Submit",
+     "desc": "A 6-digit code is e-mailed. It expires in 15 minutes; 5 wrong tries lock the code.",
+     "animation": "None"
+    },
+    {
+     "title": "Complete Profile",
+     "page": "register.php",
+     "uc": "UC013",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Full name",
+        "Department",
+        "Phone number",
+        "Role",
+        "Password",
+        "Confirm password"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Register"
+      }
+     ],
+     "action": "Register",
+     "desc": "Department is chosen before Role. Head of Department is disabled if already assigned.",
+     "animation": "None"
+    },
+    {
+     "title": "Sign In",
+     "page": "login.php",
+     "uc": "UC013",
+     "screen": [
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Staff ID or UIS email",
+        "Password"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Sign In"
+      },
+      {
+       "c": "card",
+       "text": "Register Now"
+      }
+     ],
+     "action": "",
+     "desc": "The user signs in and lands on the dashboard for their role.",
+     "animation": "Redirect to dashboard"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "New vehicle request",
+   "role": "Staff (UC018)",
+   "frame": "browser",
+   "panels": [
+    {
+     "title": "Dashboard",
+     "page": "staff/dashboard.php",
+     "uc": "UC018",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "card",
+       "text": "My requests"
+      },
+      {
+       "c": "card",
+       "text": "New Request"
+      },
+      {
+       "c": "list",
+       "rows": 3
+      }
+     ],
+     "action": "New Request",
+     "desc": "The dashboard summarises the staff member's requests and offers New Request.",
+     "animation": "None"
+    },
+    {
+     "title": "Trip Details",
+     "page": "staff/request_vehicle.php",
+     "uc": "UC018",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Departure date",
+        "Departure time",
+        "Return date",
+        "Return time",
+        "Destination"
+       ]
+      },
+      {
+       "c": "image"
+      }
+     ],
+     "action": "Next section",
+     "desc": "Dates, times and destination. A map pin lets the user fine-tune the location.",
+     "animation": "Map pin moves"
+    },
+    {
+     "title": "Vehicle and Passengers",
+     "page": "staff/request_vehicle.php",
+     "uc": "UC018",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "tabs",
+       "items": [
+        "Car",
+        "MPV",
+        "Van",
+        "Bus"
+       ]
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Passengers",
+        "Driver",
+        "Quantity",
+        "Purpose type"
+       ]
+      }
+     ],
+     "action": "Next section",
+     "desc": "Vehicle type is limited by passenger range. Driver option and purpose are chosen.",
+     "animation": "None"
+    },
+    {
+     "title": "Supporting Document",
+     "page": "staff/request_vehicle.php",
+     "uc": "UC018",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Pickup location",
+        "Document type"
+       ]
+      },
+      {
+       "c": "upload",
+       "text": "Supporting letter"
+      },
+      {
+       "c": "button",
+       "text": "Submit"
+      }
+     ],
+     "action": "Submit",
+     "desc": "A PDF or image is uploaded; size and type are checked inline before Submit.",
+     "animation": "Inline file error if invalid"
+    },
+    {
+     "title": "My Request",
+     "page": "staff/my_requests.php",
+     "uc": "UC017",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "table",
+       "cols": [
+        "No.",
+        "Vehicle",
+        "Date",
+        "Status"
+       ],
+       "rows": 4
+      },
+      {
+       "c": "badge",
+       "text": "Pending"
+      }
+     ],
+     "action": "",
+     "desc": "The new request appears with status Pending, waiting for the Head of Department.",
+     "animation": "Status badge appears"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Department approval",
+   "role": "Head of Department (UC025/028)",
+   "frame": "browser",
+   "panels": [
+    {
+     "title": "Dashboard",
+     "page": "supervisor/dashboard.php",
+     "uc": "UC025",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "card",
+       "text": "Department Request"
+      },
+      {
+       "c": "card",
+       "text": "My own requests"
+      },
+      {
+       "c": "list",
+       "rows": 3
+      }
+     ],
+     "action": "Department Request",
+     "desc": "The Head of Department sees requests waiting for approval.",
+     "animation": "None"
+    },
+    {
+     "title": "Department Request",
+     "page": "supervisor/approvals.php",
+     "uc": "UC025",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "tabs",
+       "items": [
+        "Pending",
+        "History"
+       ]
+      },
+      {
+       "c": "table",
+       "cols": [
+        "Request",
+        "Staff",
+        "Date",
+        "Action"
+       ],
+       "rows": 4
+      }
+     ],
+     "action": "Review",
+     "desc": "Requests of the department are listed, oldest first.",
+     "animation": "None"
+    },
+    {
+     "title": "Review and Decide",
+     "page": "supervisor/approvals.php",
+     "uc": "UC028",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "card",
+       "text": "Request details"
+      },
+      {
+       "c": "textarea"
+      },
+      {
+       "c": "button",
+       "text": "Approve"
+      },
+      {
+       "c": "button",
+       "text": "Reject"
+      }
+     ],
+     "action": "Approve / Reject",
+     "desc": "The reason is required when rejecting. Full details are one click away.",
+     "animation": "Review modal opens"
+    },
+    {
+     "title": "Status Updated",
+     "page": "staff/request.php",
+     "uc": "UC025",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "badge",
+       "text": "Approved by HoD"
+      },
+      {
+       "c": "list",
+       "rows": 3
+      },
+      {
+       "c": "banner",
+       "text": "Notification sent"
+      }
+     ],
+     "action": "",
+     "desc": "The request moves to Approved by HoD and the requester is notified.",
+     "animation": "Badge changes"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Assign vehicle and driver",
+   "role": "Administrative Assistant (UC003/009)",
+   "frame": "browser",
+   "panels": [
+    {
+     "title": "Waiting List",
+     "page": "admin/vehicle_requests.php",
+     "uc": "UC003",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "tabs",
+       "items": [
+        "All",
+        "Waiting"
+       ]
+      },
+      {
+       "c": "table",
+       "cols": [
+        "Request",
+        "Type",
+        "Depart",
+        "Status"
+       ],
+       "rows": 4
+      },
+      {
+       "c": "badge",
+       "text": "Urgent first"
+      }
+     ],
+     "action": "Assign",
+     "desc": "Requests waiting for assignment: Urgent first, then first come first served.",
+     "animation": "None"
+    },
+    {
+     "title": "Assign Request Task",
+     "page": "admin/assign_driver.php",
+     "uc": "UC003",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "card",
+       "text": "Request details"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Vehicle"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Select"
+      }
+     ],
+     "action": "Choose vehicle",
+     "desc": "The Assistant picks a free vehicle for each requested unit.",
+     "animation": "Drawer slides in"
+    },
+    {
+     "title": "Driver Recommendation",
+     "page": "admin/assign_driver.php",
+     "uc": "UC009",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "banner",
+       "text": "Stage 1: rules filter"
+      },
+      {
+       "c": "ranked",
+       "names": [
+        "Driver A 0.82",
+        "Driver B 0.74",
+        "Driver C 0.69"
+       ]
+      },
+      {
+       "c": "card",
+       "text": "Stage 2: score"
+      }
+     ],
+     "action": "Pick drivers",
+     "desc": "Stage 1 removes ineligible drivers. Stage 2 ranks the rest; the top 3 are marked Recommended.",
+     "animation": "None"
+    },
+    {
+     "title": "Outbound and Return",
+     "page": "admin/assign_driver.php",
+     "uc": "UC003",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Outbound",
+        "Return",
+        "Same"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Assign"
+      }
+     ],
+     "action": "Assign",
+     "desc": "A driver is chosen for the outbound and the return trip. A driver clash is refused.",
+     "animation": "None"
+    },
+    {
+     "title": "Driver Assigned",
+     "page": "admin/vehicle_requests.php",
+     "uc": "UC003",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "table",
+       "cols": [
+        "Request",
+        "Vehicle",
+        "Driver",
+        "Status"
+       ],
+       "rows": 3
+      },
+      {
+       "c": "badge",
+       "text": "Driver Assigned"
+      }
+     ],
+     "action": "",
+     "desc": "The request goes to the Head of Admin for approval.",
+     "animation": "Status badge changes"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Assignment approval",
+   "role": "Head of Admin (UC026)",
+   "frame": "browser",
+   "panels": [
+    {
+     "title": "Pending Approval",
+     "page": "admin/approvals.php",
+     "uc": "UC026",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "tabs",
+       "items": [
+        "Requests",
+        "Internal",
+        "Welfare",
+        "Replacement"
+       ]
+      },
+      {
+       "c": "table",
+       "cols": [
+        "Request",
+        "Vehicle",
+        "Driver"
+       ],
+       "rows": 3
+      }
+     ],
+     "action": "Open item",
+     "desc": "Assignments waiting for approval are grouped in tabs.",
+     "animation": "None"
+    },
+    {
+     "title": "Review Assignment",
+     "page": "admin/approvals.php",
+     "uc": "UC026",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "card",
+       "text": "Request and assignment"
+      },
+      {
+       "c": "list",
+       "rows": 2
+      }
+     ],
+     "action": "Decide",
+     "desc": "The Head of Admin sees the vehicle, outbound and return drivers.",
+     "animation": "None"
+    },
+    {
+     "title": "Approve or Reject",
+     "page": "admin/approvals.php",
+     "uc": "UC026",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "textarea"
+      },
+      {
+       "c": "button",
+       "text": "Approve"
+      },
+      {
+       "c": "button",
+       "text": "Reject"
+      }
+     ],
+     "action": "Approve",
+     "desc": "A rejection needs a reason and returns the task to the Assistant.",
+     "animation": "Confirmation toast"
+    },
+    {
+     "title": "Driver Notified",
+     "page": "driver/dashboard.php",
+     "uc": "UC026",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "banner",
+       "text": "New task assigned"
+      },
+      {
+       "c": "list",
+       "rows": 3
+      }
+     ],
+     "action": "",
+     "desc": "The request becomes Approved and the driver sees the new task.",
+     "animation": "Notification appears"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "My Task and Task Report",
+   "role": "Driver (UC023/024)",
+   "frame": "phone",
+   "panels": [
+    {
+     "title": "Dashboard",
+     "page": "driver/dashboard.php",
+     "uc": "UC023",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "card",
+       "text": "Today"
+      },
+      {
+       "c": "list",
+       "rows": 3
+      }
+     ],
+     "action": "My Task",
+     "desc": "The driver sees today's tasks and notifications.",
+     "animation": "None"
+    },
+    {
+     "title": "My Task",
+     "page": "driver/tasks.php",
+     "uc": "UC023",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "tabs",
+       "items": [
+        "Upcoming",
+        "Completed"
+       ]
+      },
+      {
+       "c": "list",
+       "rows": 4
+      }
+     ],
+     "action": "Open task",
+     "desc": "Tasks are listed by date with status.",
+     "animation": "None"
+    },
+    {
+     "title": "Task Details",
+     "page": "driver/task.php",
+     "uc": "UC023",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "card",
+       "text": "Vehicle, passengers, pickup"
+      },
+      {
+       "c": "button",
+       "text": "Create Report"
+      },
+      {
+       "c": "button",
+       "text": "Request Change"
+      }
+     ],
+     "action": "Create Report",
+     "desc": "Trip, vehicle and passenger details; Request Change opens a schedule change.",
+     "animation": "None"
+    },
+    {
+     "title": "Task Report",
+     "page": "driver/task.php",
+     "uc": "UC024",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Actual departure time",
+        "Actual return time",
+        "End mileage (km)",
+        "Fuel level",
+        "Problem type"
+       ]
+      },
+      {
+       "c": "upload",
+       "text": "Photo"
+      }
+     ],
+     "action": "Submit",
+     "desc": "The driver records the trip result and any problem, with a photo.",
+     "animation": "Inline validation"
+    },
+    {
+     "title": "Completed",
+     "page": "driver/tasks.php",
+     "uc": "UC024",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "list",
+       "rows": 3
+      },
+      {
+       "c": "badge",
+       "text": "Completed"
+      }
+     ],
+     "action": "",
+     "desc": "The task is marked Completed and shows in the Completed list.",
+     "animation": "Badge changes"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "title": "Schedule change and Replace Driver",
+   "role": "Driver, Assistant, Head of Admin (UC022/027/008)",
+   "frame": "browser",
+   "panels": [
+    {
+     "title": "Schedule Change",
+     "page": "driver/schedule_change.php",
+     "uc": "UC022",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "From date",
+        "To date",
+        "Reason"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Submit"
+      }
+     ],
+     "action": "Submit",
+     "desc": "The driver requests time off for a date range with a reason.",
+     "animation": "None"
+    },
+    {
+     "title": "Approve Change",
+     "page": "admin/schedule_changes.php",
+     "uc": "UC027",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "table",
+       "cols": [
+        "Driver",
+        "From",
+        "To",
+        "Reason"
+       ],
+       "rows": 3
+      },
+      {
+       "c": "button",
+       "text": "Approve"
+      },
+      {
+       "c": "button",
+       "text": "Reject"
+      }
+     ],
+     "action": "Approve",
+     "desc": "The Head of Admin approves or rejects the change.",
+     "animation": "None"
+    },
+    {
+     "title": "Needs Replacement",
+     "page": "admin/assign_driver.php",
+     "uc": "UC008",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "tabs",
+       "items": [
+        "Assign",
+        "Replace"
+       ]
+      },
+      {
+       "c": "table",
+       "cols": [
+        "Task",
+        "Driver",
+        "Status"
+       ],
+       "rows": 3
+      },
+      {
+       "c": "badge",
+       "text": "Waiting for Driver"
+      }
+     ],
+     "action": "Replace Driver",
+     "desc": "Affected tasks return to Waiting for Driver for the Assistant.",
+     "animation": "Status changes"
+    },
+    {
+     "title": "Replace Driver",
+     "page": "admin/replace_driver.php",
+     "uc": "UC008",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "ranked",
+       "names": [
+        "Driver B 0.80",
+        "Driver C 0.71"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Replace Driver"
+      }
+     ],
+     "action": "Replace Driver",
+     "desc": "The Assistant picks a new driver from the ranked list.",
+     "animation": "None"
+    },
+    {
+     "title": "Approve Replacement",
+     "page": "admin/approvals.php",
+     "uc": "UC026",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "tabs",
+       "items": [
+        "Replacement"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Approve"
+      },
+      {
+       "c": "banner",
+       "text": "New driver notified"
+      }
+     ],
+     "action": "",
+     "desc": "The Head of Admin approves and the new driver is notified.",
+     "animation": "Notification appears"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "title": "Internal task and Welfare Duty",
+   "role": "Assistant, Head of Admin (UC004-007)",
+   "frame": "browser",
+   "panels": [
+    {
+     "title": "Internal Task",
+     "page": "admin/internal_tasks.php",
+     "uc": "UC004",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Task type",
+        "Vehicle",
+        "Date and time",
+        "Locations"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Save"
+      }
+     ],
+     "action": "Save",
+     "desc": "The Assistant creates an internal task and reserves a vehicle.",
+     "animation": "None"
+    },
+    {
+     "title": "Assign Driver",
+     "page": "admin/internal_tasks.php",
+     "uc": "UC005",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "table",
+       "cols": [
+        "Task",
+        "Date",
+        "Status"
+       ],
+       "rows": 3
+      },
+      {
+       "c": "button",
+       "text": "Assign Driver"
+      }
+     ],
+     "action": "Assign Driver",
+     "desc": "A driver is assigned; the task goes to the Head of Admin.",
+     "animation": "Modal opens"
+    },
+    {
+     "title": "Welfare Duty",
+     "page": "admin/welfare.php",
+     "uc": "UC006",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "calendar"
+      },
+      {
+       "c": "button",
+       "text": "Save"
+      }
+     ],
+     "action": "Assign week",
+     "desc": "The weekly welfare schedule is planned day by day.",
+     "animation": "None"
+    },
+    {
+     "title": "Approval",
+     "page": "admin/approvals.php",
+     "uc": "UC007",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "tabs",
+       "items": [
+        "Internal",
+        "Welfare"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Approve"
+      },
+      {
+       "c": "button",
+       "text": "Reject"
+      }
+     ],
+     "action": "",
+     "desc": "The Head of Admin approves the internal tasks and welfare weeks.",
+     "animation": "Confirmation toast"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "title": "User and vehicle management",
+   "role": "Administrative Assistant (UC001/002/031-033)",
+   "frame": "browser",
+   "panels": [
+    {
+     "title": "User Account",
+     "page": "admin/users.php",
+     "uc": "UC001",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "tabs",
+       "items": [
+        "Staff",
+        "Driver",
+        "Admin"
+       ]
+      },
+      {
+       "c": "table",
+       "cols": [
+        "Name",
+        "Role",
+        "Status"
+       ],
+       "rows": 4
+      }
+     ],
+     "action": "Create Driver",
+     "desc": "Accounts are listed by role with status.",
+     "animation": "None"
+    },
+    {
+     "title": "Create Driver",
+     "page": "admin/add_driver.php",
+     "uc": "UC001",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Name",
+        "Staff ID",
+        "UIS email",
+        "Licence class",
+        "Licence expiry"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Create Driver"
+      }
+     ],
+     "action": "Create Driver",
+     "desc": "Login details are e-mailed to the new driver.",
+     "animation": "None"
+    },
+    {
+     "title": "Vehicle",
+     "page": "admin/vehicles.php",
+     "uc": "UC002",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "table",
+       "cols": [
+        "Plate",
+        "Type",
+        "Status"
+       ],
+       "rows": 4
+      },
+      {
+       "c": "button",
+       "text": "Edit Vehicle"
+      }
+     ],
+     "action": "Edit Vehicle",
+     "desc": "Vehicles are listed with their type and status.",
+     "animation": "None"
+    },
+    {
+     "title": "Edit Vehicle",
+     "page": "admin/edit_vehicle.php",
+     "uc": "UC002",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Plate no",
+        "Type",
+        "Capacity",
+        "Status"
+       ]
+      },
+      {
+       "c": "image"
+      },
+      {
+       "c": "button",
+       "text": "Save"
+      }
+     ],
+     "action": "",
+     "desc": "An inactive vehicle is no longer offered for requests.",
+     "animation": "Status updates"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "title": "Reports and notifications",
+   "role": "Head of Admin, all roles (UC011/012)",
+   "frame": "browser",
+   "panels": [
+    {
+     "title": "Report Filters",
+     "page": "admin/reports.php",
+     "uc": "UC011",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "form",
+       "fields": [
+        "Period",
+        "Type",
+        "Status"
+       ]
+      },
+      {
+       "c": "button",
+       "text": "Generate"
+      }
+     ],
+     "action": "Generate",
+     "desc": "The report is filtered by period, type and status.",
+     "animation": "None"
+    },
+    {
+     "title": "Report Results",
+     "page": "admin/reports.php",
+     "uc": "UC012",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "chart"
+      },
+      {
+       "c": "table",
+       "cols": [
+        "Item",
+        "Count"
+       ],
+       "rows": 3
+      },
+      {
+       "c": "button",
+       "text": "Export PDF"
+      },
+      {
+       "c": "button",
+       "text": "Export Excel"
+      }
+     ],
+     "action": "Export",
+     "desc": "Results are shown as a chart and a table, with PDF and Excel export.",
+     "animation": "None"
+    },
+    {
+     "title": "Notifications",
+     "page": "notifications.php",
+     "uc": "UC029",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "list",
+       "rows": 5
+      },
+      {
+       "c": "banner",
+       "text": "Mark all read"
+      }
+     ],
+     "action": "Driver Schedule",
+     "desc": "Every status change creates an in-system notification.",
+     "animation": "Unread count clears"
+    },
+    {
+     "title": "Driver Schedule",
+     "page": "admin/schedule.php",
+     "uc": "UC010",
+     "screen": [
+      {
+       "c": "nav"
+      },
+      {
+       "c": "title"
+      },
+      {
+       "c": "calendar"
+      },
+      {
+       "c": "list",
+       "rows": 2
+      }
+     ],
+     "action": "",
+     "desc": "Tasks, internal tasks and welfare duty appear on one driver schedule.",
+     "animation": "None"
+    }
+   ]
+  }
+ ]
+}
