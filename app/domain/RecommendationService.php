@@ -42,6 +42,7 @@ class RecommendationService
         // Stage 1: the rule engine applies the rules stored in MySQL; Select Management Driver does not apply the category rule
         $ctx = $this->context($licence, $start, $end, $o);
         $skip = $mgmtMode ? ['driver.driver_category'] : [];
+        $this->engine->beginBatch();
         foreach (Driver::findActive() as $d) {
             $id = (int)$d['driver_id'];
             if ($id === (int)($o['exclude_driver'] ?? 0)) { continue; }
@@ -55,6 +56,7 @@ class RecommendationService
                         'on_welfare' => Driver::isOnWelfareDuty($id, $start, $end),
                         'recently_returned' => Driver::recentlyReturned($id, $start, (int)setting('RECENTLY_RETURNED_HOURS')), 'management' => $mgmtMode] + $c;
         }
+        $this->engine->endBatch();
         $max = ['tasks' => max(1, ...array_merge([0], array_column($cands, 'tasks'))), 'weekend' => max(1, ...array_merge([0], array_column($cands, 'weekend'))),
                 'years' => max(1, ...array_merge([0], array_column($cands, 'years')))];
         foreach ($cands as &$c) { $c['score'] = $this->calculateScore($c, $max); }
@@ -121,6 +123,7 @@ class RecommendationService
     /** The reason for one driver by ID. */
     public function driverUnavailableReason(int $driverID, string $licence, string $start, string $end, array $exceptTaskIDs = [], int $exceptRequestID = 0, bool $allowManagement = false): ?string
     {
+        if (Database::inTransaction()) { Driver::lock($driverID); }   // check and save happen under the lock: no double booking
         $d = Driver::findByID($driverID);
         return $d ? $this->unavailableReason($d, $licence, $start, $end, $exceptTaskIDs, $exceptRequestID, $allowManagement) : 'unknown driver';
     }
