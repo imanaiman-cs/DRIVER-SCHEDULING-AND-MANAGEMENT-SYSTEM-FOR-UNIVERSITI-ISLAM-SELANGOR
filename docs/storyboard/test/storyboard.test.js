@@ -28,3 +28,55 @@ test('phone frame only for storyboard 6', () => {
   const d = clone(real); d.storyboards[0].frame = 'phone';
   assert.ok(validate(d, root).some((e) => e.startsWith('storyboard 1: phone frame')));
 });
+
+// ---- Task 2: layout ----
+const { layoutStoryboard, wrap } = require('../lib/shapes.js');
+const bounds = (s) => {
+  if (s.t === 'arrow') return s.points.map(([x, y]) => [x, y, x, y]).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
+  if (s.t === 'line') return [Math.min(s.x1, s.x2), Math.min(s.y1, s.y2), Math.max(s.x1, s.x2), Math.max(s.y1, s.y2)];
+  if (s.t === 'text' && s.anchor === 'middle') return [s.x - (s.w || 0) / 2, s.y, s.x + (s.w || 0) / 2, s.y];
+  return [s.x, s.y, s.x + (s.w || 0), s.y + (s.h || 0)];
+};
+
+test('wrap never exceeds maxChars except for one unbreakable word', () => {
+  const lines = wrap('The Head of Department sees requests waiting for approval and decides', 24);
+  assert.ok(lines.length > 1 && lines.every((l) => l.length <= 24));
+  assert.deepStrictEqual(wrap('Supercalifragilisticexpialidocious', 10), ['Supercalifragilisticexpialidocious']);
+});
+test('every storyboard lays out inside the 1920x1380 canvas', () => {
+  for (const sb of real.storyboards) {
+    const L = layoutStoryboard(sb);
+    assert.deepStrictEqual([L.width, L.height], [1920, 1380]);
+    for (const s of L.shapes) {
+      const [x1, y1, x2, y2] = bounds(s);
+      assert.ok(x1 >= 0 && y1 >= 0 && x2 <= 1920 && y2 <= 1380, `storyboard ${sb.id}: ${JSON.stringify(s).slice(0, 80)} outside canvas`);
+    }
+  }
+});
+test('4-panel storyboards are centred', () => {
+  const L = layoutStoryboard(real.storyboards[0]);
+  const frames = L.shapes.filter((s) => s.t === 'rect' && s.role === 'frame');
+  assert.strictEqual(frames.length, 4);
+  assert.strictEqual(frames[0].x, 1920 - (frames[3].x + frames[3].w));
+});
+test('one blue label per gap between panels', () => {
+  assert.strictEqual(layoutStoryboard(real.storyboards[1]).shapes.filter((s) => s.t === 'label').length, 4);
+  assert.strictEqual(layoutStoryboard(real.storyboards[0]).shapes.filter((s) => s.t === 'label').length, 3);
+});
+test('unknown component fails with storyboard and panel number', () => {
+  const d = clone(real.storyboards[2]); d.panels[1].screen.push({ c: 'foo' });
+  assert.throws(() => layoutStoryboard(d), /storyboard 3 panel 2: unknown component 'foo'/);
+});
+test('content that does not fit the frame fails loudly', () => {
+  const d = clone(real.storyboards[0]); d.panels[0].screen = Array(12).fill({ c: 'image' });
+  assert.throws(() => layoutStoryboard(d), /storyboard 1 panel 1: content does not fit/);
+});
+test('long description wraps into several text lines inside the panel width', () => {
+  const d = clone(real.storyboards[0]);
+  d.panels[0].desc = 'x '.repeat(45).trim();
+  const L = layoutStoryboard(d);
+  const frame = L.shapes.find((s) => s.role === 'frame');
+  const desc = L.shapes.filter((s) => s.t === 'text' && s.role === 'desc' && s.panel === 1);
+  assert.ok(desc.length > 1);
+  assert.ok(desc.every((s) => s.x >= frame.x && s.x <= frame.x + frame.w));
+});
