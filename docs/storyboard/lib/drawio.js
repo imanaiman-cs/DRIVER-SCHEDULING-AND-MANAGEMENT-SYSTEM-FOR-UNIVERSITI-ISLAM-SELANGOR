@@ -8,14 +8,14 @@ function cellsFor(layout) {
   let id = 2; const out = [];
   const vertex = (style, x, y, w, h, value = '') =>
     out.push(`<mxCell id="${id++}" value="${esc(value)}" style="${style}" vertex="1" parent="1"><mxGeometry x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" as="geometry"/></mxCell>`);
-  const edge = (style, x1, y1, x2, y2) =>
-    out.push(`<mxCell id="${id++}" style="${style}" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="${n(x1)}" y="${n(y1)}" as="sourcePoint"/><mxPoint x="${n(x2)}" y="${n(y2)}" as="targetPoint"/></mxGeometry></mxCell>`);
+  const edge = (style, x1, y1, x2, y2, via = []) =>
+    out.push(`<mxCell id="${id++}" style="${style}" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="${n(x1)}" y="${n(y1)}" as="sourcePoint"/><mxPoint x="${n(x2)}" y="${n(y2)}" as="targetPoint"/>${via.length ? `<Array as="points">${via.map(([x, y]) => `<mxPoint x="${n(x)}" y="${n(y)}"/>`).join('')}</Array>` : ''}</mxGeometry></mxCell>`);
   for (const s of layout.shapes) {
     if (s.t === 'rect') {
       const arc = s.r ? `rounded=1;arcSize=${Math.min(50, (s.r / Math.min(s.w, s.h)) * 100).toFixed(1)};` : '';
       vertex(`${arc}html=1;fillColor=${s.fill};strokeColor=${s.stroke};strokeWidth=${s.sw};`, s.x, s.y, s.w, s.h);
     } else if (s.t === 'line') {
-      edge(`endArrow=none;html=1;strokeColor=${s.stroke};strokeWidth=${s.sw};`, s.x1, s.y1, s.x2, s.y2);
+      edge(`endArrow=none;html=1;${s.dash ? 'dashed=1;' : ''}strokeColor=${s.stroke};strokeWidth=${s.sw};`, s.x1, s.y1, s.x2, s.y2);
     } else if (s.t === 'xbox') {
       vertex('html=1;fillColor=#f4f4f4;strokeColor=#333333;strokeWidth=2;', s.x, s.y, s.w, s.h);
       edge('endArrow=none;html=1;strokeColor=#333333;strokeWidth=2;', s.x, s.y, s.x + s.w, s.y + s.h);
@@ -24,7 +24,7 @@ function cellsFor(layout) {
       vertex(`rounded=1;arcSize=15;html=1;fillColor=${BLUE};strokeColor=none;`, s.x, s.y, s.w, s.h);
     } else if (s.t === 'arrow') {
       const [a, b] = [s.points[0], s.points[s.points.length - 1]];
-      edge(`endArrow=block;endFill=1;html=1;strokeColor=${s.stroke};strokeWidth=${s.sw};`, a[0], a[1], b[0], b[1]);
+      edge(`endArrow=block;endFill=1;html=1;${s.dash ? 'dashed=1;' : ''}strokeColor=${s.stroke};strokeWidth=${s.sw};`, a[0], a[1], b[0], b[1], s.points.slice(1, -1));
     } else if (s.t === 'text') {
       const w = s.w || Math.max(20, s.text.length * s.size * 0.62), h = s.size * 1.5, mid = s.anchor === 'middle';
       const style = `text;html=0;whiteSpace=nowrap;strokeColor=none;fillColor=none;verticalAlign=middle;align=${mid ? 'center' : 'left'};spacing=0;fontSize=${s.size};fontStyle=${s.weight === 'bold' ? 1 : 0};fontColor=${s.fill};`;

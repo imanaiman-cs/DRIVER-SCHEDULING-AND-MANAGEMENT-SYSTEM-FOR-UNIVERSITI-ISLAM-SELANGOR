@@ -1,0 +1,1038 @@
+[
+ {
+  "id": "UC001",
+  "title": "Manage Driver Account",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC001-A",
+    "caption": "User Account - drivers",
+    "code": "SCR-001-A"
+   },
+   {
+    "key": "UC001-B",
+    "caption": "Create Driver",
+    "code": "SCR-001-B"
+   },
+   {
+    "key": "UC001-C",
+    "caption": "View driver",
+    "code": "SCR-001-C"
+   },
+   {
+    "key": "UC001-D",
+    "caption": "Edit driver",
+    "code": "SCR-001-D"
+   }
+  ],
+  "links": [
+   "Create Driver",
+   "View",
+   "Edit"
+  ]
+ },
+ {
+  "id": "UC002",
+  "title": "Manage Vehicle",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC002-A",
+    "caption": "Vehicle",
+    "code": "SCR-002-A"
+   },
+   {
+    "key": "UC002-B",
+    "caption": "Add Vehicle",
+    "code": "SCR-002-B"
+   },
+   {
+    "key": "UC002-C",
+    "caption": "View vehicle - upcoming bookings",
+    "code": "SCR-002-C"
+   }
+  ],
+  "links": [
+   "Add Vehicle",
+   "View"
+  ]
+ },
+ {
+  "id": "UC003",
+  "title": "Assign Request Task",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC003-A",
+    "caption": "Assign Request Task - waiting list",
+    "code": "SCR-003-A"
+   },
+   {
+    "key": "UC003-B",
+    "caption": "Assign request - choose vehicle",
+    "code": "SCR-003-B"
+   },
+   {
+    "key": "UC003-C",
+    "caption": "Choose outbound and return driver",
+    "code": "SCR-003-C"
+   },
+   {
+    "key": "UC003-D",
+    "caption": "All Request - Driver Assigned",
+    "code": "SCR-003-D"
+   }
+  ],
+  "links": [
+   "Assign",
+   "Select vehicle",
+   "Assign"
+  ]
+ },
+ {
+  "id": "UC004",
+  "title": "Manage Internal Task",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC004-A",
+    "caption": "Internal Task",
+    "code": "SCR-004-A"
+   },
+   {
+    "key": "UC004-B",
+    "caption": "Add internal task",
+    "code": "SCR-004-B"
+   },
+   {
+    "key": "UC004-C",
+    "caption": "View internal task",
+    "code": "SCR-004-C"
+   },
+   {
+    "key": "UC004-D",
+    "caption": "Edit internal task",
+    "code": "SCR-004-D"
+   }
+  ],
+  "links": [
+   "Add",
+   "View",
+   "Edit"
+  ]
+ },
+ {
+  "id": "UC005",
+  "title": "Assign Internal Task",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC005-A",
+    "caption": "Internal Task - waiting for driver",
+    "code": "SCR-005-A"
+   },
+   {
+    "key": "UC005-B",
+    "caption": "Assign Driver",
+    "code": "SCR-005-B"
+   },
+   {
+    "key": "UC005-C",
+    "caption": "Internal Task - driver assigned",
+    "code": "SCR-005-C"
+   }
+  ],
+  "links": [
+   "Assign Driver",
+   "Assign"
+  ]
+ },
+ {
+  "id": "UC006",
+  "title": "Manage Welfare Duty",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC006-A",
+    "caption": "Welfare Duty - week",
+    "code": "SCR-006-A"
+   },
+   {
+    "key": "UC006-B",
+    "caption": "Update duty vehicle",
+    "code": "SCR-006-B"
+   },
+   {
+    "key": "UC006-C",
+    "caption": "Welfare Duty - next week",
+    "code": "SCR-006-C"
+   }
+  ],
+  "links": [
+   "Edit",
+   "Save"
+  ]
+ },
+ {
+  "id": "UC007",
+  "title": "Assign Welfare Duty Task",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC007-A",
+    "caption": "Welfare Duty - waiting for drivers",
+    "code": "SCR-007-A"
+   },
+   {
+    "key": "UC007-B",
+    "caption": "Choose driver for each day",
+    "code": "SCR-007-B"
+   },
+   {
+    "key": "UC007-C",
+    "caption": "Welfare Duty - sent for approval",
+    "code": "SCR-007-C"
+   }
+  ],
+  "links": [
+   "Assign",
+   "Save"
+  ]
+ },
+ {
+  "id": "UC008",
+  "title": "Replace Driver",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC008-A",
+    "caption": "Driver Schedule - task",
+    "code": "SCR-008-A"
+   },
+   {
+    "key": "UC008-B",
+    "caption": "Replace Driver",
+    "code": "SCR-008-B"
+   },
+   {
+    "key": "UC008-C",
+    "caption": "Replace Driver - reason",
+    "code": "SCR-008-C"
+   },
+   {
+    "key": "UC008-D",
+    "caption": "Waiting for approval",
+    "code": "SCR-008-D"
+   }
+  ],
+  "links": [
+   "Replace Driver",
+   "Choose driver",
+   "Submit"
+  ]
+ },
+ {
+  "id": "UC009",
+  "title": "Recommend Driver",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC009-A",
+    "caption": "Assign request - choose vehicle",
+    "code": "SCR-009-A"
+   },
+   {
+    "key": "UC009-B",
+    "caption": "Recommended drivers (Stage 1 and 2)",
+    "code": "SCR-009-B"
+   },
+   {
+    "key": "UC009-C",
+    "caption": "Excluded drivers and reasons",
+    "code": "SCR-009-C"
+   }
+  ],
+  "links": [
+   "Select vehicle",
+   "Show excluded"
+  ]
+ },
+ {
+  "id": "UC010",
+  "title": "View Driver Schedule",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC010-A",
+    "caption": "Driver Schedule - day",
+    "code": "SCR-010-A"
+   },
+   {
+    "key": "UC010-B",
+    "caption": "Driver Schedule - week",
+    "code": "SCR-010-B"
+   },
+   {
+    "key": "UC010-C",
+    "caption": "Task details",
+    "code": "SCR-010-C"
+   }
+  ],
+  "links": [
+   "Week",
+   "Open task"
+  ]
+ },
+ {
+  "id": "UC011",
+  "title": "View Report",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC011-A",
+    "caption": "Report",
+    "code": "SCR-011-A"
+   },
+   {
+    "key": "UC011-B",
+    "caption": "Report - filtered",
+    "code": "SCR-011-B"
+   },
+   {
+    "key": "UC011-C",
+    "caption": "Report - details",
+    "code": "SCR-011-C"
+   }
+  ],
+  "links": [
+   "Filter",
+   "Open"
+  ]
+ },
+ {
+  "id": "UC012",
+  "title": "Export Report",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC012-A",
+    "caption": "Report - choose type and month",
+    "code": "SCR-012-A"
+   },
+   {
+    "key": "UC012-B",
+    "caption": "Report - export buttons (PDF, Excel, Print)",
+    "code": "SCR-012-B"
+   },
+   {
+    "key": "UC012-C",
+    "caption": "Report - Driver Replacement",
+    "code": "SCR-012-C"
+   }
+  ],
+  "links": [
+   "Show",
+   "Choose report"
+  ]
+ },
+ {
+  "id": "UC013",
+  "title": "Register Account",
+  "actor": "Staff",
+  "screens": [
+   {
+    "key": "UC013-A",
+    "caption": "Register - request code",
+    "code": "SCR-013-A"
+   },
+   {
+    "key": "UC013-B",
+    "caption": "Register - verify code",
+    "code": "SCR-013-B"
+   },
+   {
+    "key": "UC013-C",
+    "caption": "Register - complete profile",
+    "code": "SCR-013-C"
+   },
+   {
+    "key": "UC013-D",
+    "caption": "Sign in",
+    "code": "SCR-013-D"
+   }
+  ],
+  "links": [
+   "Request Code",
+   "Submit",
+   "Register"
+  ]
+ },
+ {
+  "id": "UC014",
+  "title": "Send Verification Email",
+  "actor": "System",
+  "screens": [
+   {
+    "key": "UC014-A",
+    "caption": "Register - request code",
+    "code": "SCR-014-A"
+   },
+   {
+    "key": "UC014-B",
+    "caption": "Verification e-mail",
+    "code": "SCR-014-B"
+   },
+   {
+    "key": "UC014-C",
+    "caption": "Register - verify code",
+    "code": "SCR-014-C"
+   }
+  ],
+  "links": [
+   "Request Code",
+   "Enter code"
+  ]
+ },
+ {
+  "id": "UC015",
+  "title": "Reset Password",
+  "actor": "All users",
+  "screens": [
+   {
+    "key": "UC015-A",
+    "caption": "Forgot password - request code",
+    "code": "SCR-015-A"
+   },
+   {
+    "key": "UC015-B",
+    "caption": "Forgot password - verify code",
+    "code": "SCR-015-B"
+   },
+   {
+    "key": "UC015-C",
+    "caption": "Forgot password - new password",
+    "code": "SCR-015-C"
+   }
+  ],
+  "links": [
+   "Request Code",
+   "Submit"
+  ]
+ },
+ {
+  "id": "UC016",
+  "title": "View Profile",
+  "actor": "All users",
+  "screens": [
+   {
+    "key": "UC016-A",
+    "caption": "Dashboard",
+    "code": "SCR-016-A"
+   },
+   {
+    "key": "UC016-B",
+    "caption": "Profile",
+    "code": "SCR-016-B"
+   }
+  ],
+  "links": [
+   "Profile"
+  ]
+ },
+ {
+  "id": "UC017",
+  "title": "View Request",
+  "actor": "Staff, Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC017-A",
+    "caption": "My Request",
+    "code": "SCR-017-A"
+   },
+   {
+    "key": "UC017-B",
+    "caption": "Request details",
+    "code": "SCR-017-B"
+   },
+   {
+    "key": "UC017-C",
+    "caption": "All Request (Assistant)",
+    "code": "SCR-017-C"
+   }
+  ],
+  "links": [
+   "View",
+   "All Request"
+  ]
+ },
+ {
+  "id": "UC018",
+  "title": "Submit Vehicle Request",
+  "actor": "Staff",
+  "screens": [
+   {
+    "key": "UC018-A",
+    "caption": "New Request - trip details",
+    "code": "SCR-018-A"
+   },
+   {
+    "key": "UC018-B",
+    "caption": "New Request - vehicle and passengers",
+    "code": "SCR-018-B"
+   },
+   {
+    "key": "UC018-C",
+    "caption": "New Request - supporting document",
+    "code": "SCR-018-C"
+   },
+   {
+    "key": "UC018-D",
+    "caption": "My Request - Pending",
+    "code": "SCR-018-D"
+   }
+  ],
+  "links": [
+   "Next",
+   "Next",
+   "Submit"
+  ]
+ },
+ {
+  "id": "UC019",
+  "title": "Send Approval Email",
+  "actor": "System",
+  "screens": [
+   {
+    "key": "UC019-A",
+    "caption": "My Request - Pending",
+    "code": "SCR-019-A"
+   },
+   {
+    "key": "UC019-B",
+    "caption": "Approval e-mail to Head of Department",
+    "code": "SCR-019-B"
+   },
+   {
+    "key": "UC019-C",
+    "caption": "Department Request",
+    "code": "SCR-019-C"
+   }
+  ],
+  "links": [
+   "Submit",
+   "Open link"
+  ]
+ },
+ {
+  "id": "UC020",
+  "title": "Send Approval Reminder Email",
+  "actor": "System",
+  "screens": [
+   {
+    "key": "UC020-A",
+    "caption": "Department Request - pending too long",
+    "code": "SCR-020-A"
+   },
+   {
+    "key": "UC020-B",
+    "caption": "Reminder e-mail",
+    "code": "SCR-020-B"
+   },
+   {
+    "key": "UC020-C",
+    "caption": "Department Request",
+    "code": "SCR-020-C"
+   }
+  ],
+  "links": [
+   "After 24 hours",
+   "Open link"
+  ]
+ },
+ {
+  "id": "UC021",
+  "title": "Cancel Vehicle Request",
+  "actor": "Staff",
+  "screens": [
+   {
+    "key": "UC021-A",
+    "caption": "My Request",
+    "code": "SCR-021-A"
+   },
+   {
+    "key": "UC021-B",
+    "caption": "Request details - Cancel",
+    "code": "SCR-021-B"
+   },
+   {
+    "key": "UC021-C",
+    "caption": "Cancel Request - reason",
+    "code": "SCR-021-C"
+   },
+   {
+    "key": "UC021-D",
+    "caption": "My Request - Cancelled",
+    "code": "SCR-021-D"
+   }
+  ],
+  "links": [
+   "View",
+   "Cancel Request",
+   "Confirm"
+  ]
+ },
+ {
+  "id": "UC022",
+  "title": "Request Schedule Change",
+  "actor": "Driver",
+  "screens": [
+   {
+    "key": "UC022-A",
+    "caption": "My Task",
+    "code": "SCR-022-A"
+   },
+   {
+    "key": "UC022-B",
+    "caption": "Schedule Change - request",
+    "code": "SCR-022-B"
+   },
+   {
+    "key": "UC022-C",
+    "caption": "Schedule Change - submitted",
+    "code": "SCR-022-C"
+   }
+  ],
+  "links": [
+   "Schedule Change",
+   "Submit"
+  ]
+ },
+ {
+  "id": "UC023",
+  "title": "View Assigned Task",
+  "actor": "Driver",
+  "screens": [
+   {
+    "key": "UC023-A",
+    "caption": "Dashboard",
+    "code": "SCR-023-A"
+   },
+   {
+    "key": "UC023-B",
+    "caption": "My Task",
+    "code": "SCR-023-B"
+   },
+   {
+    "key": "UC023-C",
+    "caption": "Task details",
+    "code": "SCR-023-C"
+   }
+  ],
+  "links": [
+   "My Task",
+   "View"
+  ]
+ },
+ {
+  "id": "UC024",
+  "title": "Create Task Report",
+  "actor": "Driver",
+  "screens": [
+   {
+    "key": "UC024-A",
+    "caption": "Task details",
+    "code": "SCR-024-A"
+   },
+   {
+    "key": "UC024-B",
+    "caption": "Task Report - form",
+    "code": "SCR-024-B"
+   },
+   {
+    "key": "UC024-C",
+    "caption": "Task Report - submitted",
+    "code": "SCR-024-C"
+   }
+  ],
+  "links": [
+   "Create Report",
+   "Submit"
+  ]
+ },
+ {
+  "id": "UC025",
+  "title": "Approve/Reject Vehicle Request",
+  "actor": "Head of Department, Head of Admin",
+  "screens": [
+   {
+    "key": "UC025-A",
+    "caption": "Department Request",
+    "code": "SCR-025-A"
+   },
+   {
+    "key": "UC025-B",
+    "caption": "Review request",
+    "code": "SCR-025-B"
+   },
+   {
+    "key": "UC025-C",
+    "caption": "Reject - reason required",
+    "code": "SCR-025-C"
+   },
+   {
+    "key": "UC025-D",
+    "caption": "Department Request - decided",
+    "code": "SCR-025-D"
+   }
+  ],
+  "links": [
+   "Review",
+   "Reject",
+   "Close"
+  ]
+ },
+ {
+  "id": "UC026",
+  "title": "Approve/Reject Driver Assignment",
+  "actor": "Head of Admin",
+  "screens": [
+   {
+    "key": "UC026-A",
+    "caption": "Pending Approval",
+    "code": "SCR-026-A"
+   },
+   {
+    "key": "UC026-B",
+    "caption": "Review assignment",
+    "code": "SCR-026-B"
+   },
+   {
+    "key": "UC026-C",
+    "caption": "Reject - reason required",
+    "code": "SCR-026-C"
+   },
+   {
+    "key": "UC026-D",
+    "caption": "Pending Approval - decided",
+    "code": "SCR-026-D"
+   }
+  ],
+  "links": [
+   "Review",
+   "Reject",
+   "Close"
+  ]
+ },
+ {
+  "id": "UC027",
+  "title": "Approve/Reject Schedule Change",
+  "actor": "Head of Admin",
+  "screens": [
+   {
+    "key": "UC027-A",
+    "caption": "Schedule Change",
+    "code": "SCR-027-A"
+   },
+   {
+    "key": "UC027-B",
+    "caption": "Review schedule change",
+    "code": "SCR-027-B"
+   },
+   {
+    "key": "UC027-C",
+    "caption": "Schedule Change - decided",
+    "code": "SCR-027-C"
+   }
+  ],
+  "links": [
+   "Review",
+   "Approve"
+  ]
+ },
+ {
+  "id": "UC028",
+  "title": "Add Comment",
+  "actor": "Head of Department, Head of Admin",
+  "screens": [
+   {
+    "key": "UC028-A",
+    "caption": "Review request",
+    "code": "SCR-028-A"
+   },
+   {
+    "key": "UC028-B",
+    "caption": "Add comment",
+    "code": "SCR-028-B"
+   },
+   {
+    "key": "UC028-C",
+    "caption": "Comment shown in request history",
+    "code": "SCR-028-C"
+   }
+  ],
+  "links": [
+   "Write comment",
+   "Save"
+  ]
+ },
+ {
+  "id": "UC029",
+  "title": "View Notification",
+  "actor": "All users",
+  "screens": [
+   {
+    "key": "UC029-A",
+    "caption": "Dashboard - unread notifications",
+    "code": "SCR-029-A"
+   },
+   {
+    "key": "UC029-B",
+    "caption": "Notifications",
+    "code": "SCR-029-B"
+   },
+   {
+    "key": "UC029-C",
+    "caption": "Notification - request details",
+    "code": "SCR-029-C"
+   }
+  ],
+  "links": [
+   "Notifications",
+   "Open"
+  ]
+ },
+ {
+  "id": "UC030",
+  "title": "Delete Notification",
+  "actor": "All users",
+  "screens": [
+   {
+    "key": "UC030-A",
+    "caption": "Notifications",
+    "code": "SCR-030-A"
+   },
+   {
+    "key": "UC030-B",
+    "caption": "Select notification",
+    "code": "SCR-030-B"
+   },
+   {
+    "key": "UC030-C",
+    "caption": "Delete notification - confirm",
+    "code": "SCR-030-C"
+   }
+  ],
+  "links": [
+   "Select",
+   "Delete"
+  ]
+ },
+ {
+  "id": "UC031",
+  "title": "View Staff Account",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC031-A",
+    "caption": "User Account - staff",
+    "code": "SCR-031-A"
+   },
+   {
+    "key": "UC031-B",
+    "caption": "View staff account",
+    "code": "SCR-031-B"
+   }
+  ],
+  "links": [
+   "View"
+  ]
+ },
+ {
+  "id": "UC032",
+  "title": "Update Staff Role",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC032-A",
+    "caption": "View staff account",
+    "code": "SCR-032-A"
+   },
+   {
+    "key": "UC032-B",
+    "caption": "Edit staff role",
+    "code": "SCR-032-B"
+   },
+   {
+    "key": "UC032-C",
+    "caption": "User Account - Pending Role",
+    "code": "SCR-032-C"
+   }
+  ],
+  "links": [
+   "Edit",
+   "Save"
+  ]
+ },
+ {
+  "id": "UC033",
+  "title": "Approve/Reject Staff Role",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC033-A",
+    "caption": "User Account - pending role",
+    "code": "SCR-033-A"
+   },
+   {
+    "key": "UC033-B",
+    "caption": "Confirm role request",
+    "code": "SCR-033-B"
+   },
+   {
+    "key": "UC033-C",
+    "caption": "User Account - role confirmed",
+    "code": "SCR-033-C"
+   }
+  ],
+  "links": [
+   "Review",
+   "Approve"
+  ]
+ },
+ {
+  "id": "UC034",
+  "title": "Manage Pickup Location",
+  "actor": "Administrative Assistant",
+  "screens": [
+   {
+    "key": "UC034-A",
+    "caption": "Pickup Location",
+    "code": "SCR-034-A"
+   },
+   {
+    "key": "UC034-B",
+    "caption": "Add pickup location",
+    "code": "SCR-034-B"
+   },
+   {
+    "key": "UC034-C",
+    "caption": "Edit pickup location",
+    "code": "SCR-034-C"
+   },
+   {
+    "key": "UC034-D",
+    "caption": "Pickup Location - updated",
+    "code": "SCR-034-D"
+   }
+  ],
+  "links": [
+   "Add",
+   "Edit",
+   "Save"
+  ]
+ },
+ {
+  "id": "UC035",
+  "title": "Update Profile",
+  "actor": "All users",
+  "screens": [
+   {
+    "key": "UC035-A",
+    "caption": "Profile",
+    "code": "SCR-035-A"
+   },
+   {
+    "key": "UC035-B",
+    "caption": "Edit profile",
+    "code": "SCR-035-B"
+   },
+   {
+    "key": "UC035-C",
+    "caption": "Profile - updated",
+    "code": "SCR-035-C"
+   }
+  ],
+  "links": [
+   "Edit",
+   "Save"
+  ]
+ },
+ {
+  "id": "UC036",
+  "title": "Change Password",
+  "actor": "All users",
+  "screens": [
+   {
+    "key": "UC036-A",
+    "caption": "Profile",
+    "code": "SCR-036-A"
+   },
+   {
+    "key": "UC036-B",
+    "caption": "Change Password",
+    "code": "SCR-036-B"
+   },
+   {
+    "key": "UC036-C",
+    "caption": "Password changed",
+    "code": "SCR-036-C"
+   }
+  ],
+  "links": [
+   "Change Password",
+   "Save"
+  ]
+ },
+ {
+  "id": "UC037",
+  "title": "View Task Report",
+  "actor": "Driver",
+  "screens": [
+   {
+    "key": "UC037-A",
+    "caption": "My Task - completed",
+    "code": "SCR-037-A"
+   },
+   {
+    "key": "UC037-B",
+    "caption": "Task details",
+    "code": "SCR-037-B"
+   },
+   {
+    "key": "UC037-C",
+    "caption": "Task Report - view",
+    "code": "SCR-037-C"
+   }
+  ],
+  "links": [
+   "View",
+   "Report"
+  ]
+ },
+ {
+  "id": "UC038",
+  "title": "Update Task Report",
+  "actor": "Driver",
+  "screens": [
+   {
+    "key": "UC038-A",
+    "caption": "Task Report - view",
+    "code": "SCR-038-A"
+   },
+   {
+    "key": "UC038-B",
+    "caption": "Task Report - edit",
+    "code": "SCR-038-B"
+   },
+   {
+    "key": "UC038-C",
+    "caption": "Task Report - updated",
+    "code": "SCR-038-C"
+   }
+  ],
+  "links": [
+   "Edit",
+   "Save"
+  ]
+ }
+]
