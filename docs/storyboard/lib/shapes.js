@@ -1,7 +1,7 @@
 // Turns storyboard data into neutral drawing primitives (see the plan): rect, line, text, xbox, arrow, label.
 const { COMPONENTS } = require('./validate.js');
 
-const W = 1920, H = 1380, PW = 270, PH = 420, GAP = 100, PY = 330;
+const W = 1920, H = 1380, PW = 270, PH = 420, GAP = 112, PY = 330;
 const INK = '#333333', GREY = '#d9d9d9', BLUE = '#0A9BDC', MUTED = '#666666';
 const FOOTER = 'Universiti Islam Selangor - Driver Scheduling and Management System';
 
@@ -115,10 +115,10 @@ function layoutStoryboard(sb) {
     ty += 28; shapes.push(text(cx, ty, 'Animation', { size: 26, weight: 'bold' })); ty += 32;
     wrap(p.animation, 25).forEach((l) => { shapes.push(text(cx, ty, l, { size: 24, w: PW })); ty += 30; });
     if (i < n - 1) {
-      const ym = PY + PH / 2, lines = wrap(p.action, 9), lh = lines.length * 24 + 16, lx = px + PW + 10;
+      const ym = PY + PH / 2, lines = wrap(p.action, 10), lh = lines.length * 22 + 16, lx = px + PW + 6, lw = GAP - 12;
       shapes.push({ t: 'arrow', points: [[px + PW + 2, ym], [px + PW + GAP - 2, ym]], stroke: BLUE, sw: 3 });
-      shapes.push({ t: 'label', x: lx, y: ym - lh / 2, w: GAP - 20, h: lh, text: p.action });
-      lines.forEach((l, k) => shapes.push({ ...text(lx + (GAP - 20) / 2, ym - lh / 2 + 28 + k * 24, l, { size: 18, fill: '#ffffff' }), role: 'labeltext' }));
+      shapes.push({ t: 'label', x: lx, y: ym - lh / 2, w: lw, h: lh, text: p.action });
+      lines.forEach((l, k) => shapes.push({ ...text(lx + lw / 2, ym - lh / 2 + 26 + k * 22, l, { size: 16, fill: '#ffffff' }), role: 'labeltext' }));
     }
   });
   shapes.push(text(100, 1330, FOOTER, { size: 26, anchor: 'start', fill: MUTED }));
