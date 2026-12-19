@@ -80,3 +80,39 @@ test('long description wraps into several text lines inside the panel width', ()
   assert.ok(desc.length > 1);
   assert.ok(desc.every((s) => s.x >= frame.x && s.x <= frame.x + frame.w));
 });
+
+// ---- Task 3: SVG, PNG, PDF ----
+const fs = require('node:fs');
+const { chromium } = require('playwright');
+const { toSvg } = require('../lib/svg.js');
+const { execFileSync } = require('node:child_process');
+const OUT = path.join(__dirname, '..', 'out');
+
+test('toSvg has the canvas viewBox and escapes special characters', async () => {
+  const L = layoutStoryboard(real.storyboards[0]);
+  L.shapes.push({ t: 'text', x: 10, y: 10, w: 0, text: 'A & B <x> "q"', size: 12, weight: 'normal', anchor: 'start', fill: '#000' });
+  const svg = toSvg(L);
+  assert.ok(svg.includes('viewBox="0 0 1920 1380"'));
+  assert.ok(svg.includes('A &amp; B &lt;x&gt; &quot;q&quot;'));
+  assert.ok(!svg.includes('<x>'));
+  const b = await chromium.launch(); const pg = await b.newPage();
+  const bad = await pg.evaluate((s) => new DOMParser().parseFromString(s, 'image/svg+xml').querySelector('parsererror') !== null, svg);
+  await b.close();
+  assert.strictEqual(bad, false, 'svg must be well-formed XML');
+});
+test('build writes 10 PNGs and a 10-page PDF', () => {
+  execFileSync('node', [path.join(__dirname, '..', 'build.js')], { stdio: 'pipe' });
+  const pngs = fs.readdirSync(OUT).filter((f) => /^storyboard-\d\d-.*\.png$/.test(f));
+  assert.strictEqual(pngs.length, 10);
+  assert.ok(pngs.every((f) => fs.statSync(path.join(OUT, f)).size > 5000));
+  const pdf = fs.readFileSync(path.join(OUT, 'DSMS_Storyboards.pdf'), 'latin1');
+  assert.strictEqual((pdf.match(/\/Type\s*\/Page(?![a-z])/g) || []).length, 10);
+});
+test('build fails with every validation error and draws nothing', () => {
+  const tmp = path.join(__dirname, 'bad.json');
+  const d = clone(real); d.storyboards[0].panels[0].screen.push({ c: 'foo' });
+  fs.writeFileSync(tmp, JSON.stringify(d));
+  try {
+    assert.throws(() => execFileSync('node', [path.join(__dirname, '..', 'build.js'), tmp], { stdio: 'pipe' }), (e) => /storyboard 1 panel 1: unknown component 'foo'/.test(String(e.stderr)));
+  } finally { fs.unlinkSync(tmp); }
+});

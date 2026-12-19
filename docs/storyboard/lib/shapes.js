@@ -118,7 +118,7 @@ function layoutStoryboard(sb) {
       const ym = PY + PH / 2, lines = wrap(p.action, 9), lh = lines.length * 24 + 16, lx = px + PW + 10;
       shapes.push({ t: 'arrow', points: [[px + PW + 2, ym], [px + PW + GAP - 2, ym]], stroke: BLUE, sw: 3 });
       shapes.push({ t: 'label', x: lx, y: ym - lh / 2, w: GAP - 20, h: lh, text: p.action });
-      lines.forEach((l, k) => shapes.push({ ...text(lx + (GAP - 20) / 2, ym - lh / 2 + 28 + k * 24, l, { size: 20, fill: '#ffffff' }), role: 'labeltext' }));
+      lines.forEach((l, k) => shapes.push({ ...text(lx + (GAP - 20) / 2, ym - lh / 2 + 28 + k * 24, l, { size: 18, fill: '#ffffff' }), role: 'labeltext' }));
     }
   });
   shapes.push(text(100, 1330, FOOTER, { size: 26, anchor: 'start', fill: MUTED }));
