@@ -158,3 +158,22 @@ test('build writes the .drawio file with 10 pages', () => {
   assert.strictEqual((x.match(/<diagram /g) || []).length, 10);
   assert.ok(x.includes('Storyboard 1: Register and sign in'));
 });
+
+// ---- Task 5: QA regressions ----
+test('blue label words fit inside their label box', () => {
+  for (const sb of real.storyboards) {
+    const L = layoutStoryboard(sb);
+    const labels = L.shapes.filter((s) => s.t === 'label');
+    const words = L.shapes.filter((s) => s.role === 'labeltext');
+    for (const w of words) {
+      const box = labels.find((l) => w.x > l.x && w.x < l.x + l.w);
+      assert.ok(box, 'label text has a box');
+      assert.ok(w.text.length * w.size * 0.55 <= box.w - 8, `storyboard ${sb.id}: "${w.text}" does not fit its label`);
+    }
+  }
+});
+test('tab captions fit their tab', () => {
+  for (const sb of real.storyboards) for (const [i, p] of sb.panels.entries()) for (const c of p.screen) {
+    if (c.c === 'tabs') c.items.forEach((t) => assert.ok(t.length * 11 * 0.55 <= (270 - 28) / c.items.length - 4, `storyboard ${sb.id} panel ${i + 1}: tab "${t}" is too long`));
+  }
+});
