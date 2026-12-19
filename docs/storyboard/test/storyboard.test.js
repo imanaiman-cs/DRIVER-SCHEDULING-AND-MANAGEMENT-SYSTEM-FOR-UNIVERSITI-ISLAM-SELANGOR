@@ -116,3 +116,45 @@ test('build fails with every validation error and draws nothing', () => {
     assert.throws(() => execFileSync('node', [path.join(__dirname, '..', 'build.js'), tmp], { stdio: 'pipe' }), (e) => /storyboard 1 panel 1: unknown component 'foo'/.test(String(e.stderr)));
   } finally { fs.unlinkSync(tmp); }
 });
+
+// ---- Task 4: draw.io ----
+const { toDrawio } = require('../lib/drawio.js');
+const inspect = async (xml) => {
+  const b = await chromium.launch(); const pg = await b.newPage();
+  const r = await pg.evaluate((s) => {
+    const d = new DOMParser().parseFromString(s, 'application/xml');
+    if (d.querySelector('parsererror')) return { bad: true };
+    return {
+      bad: false,
+      diagrams: [...d.querySelectorAll('diagram')].map((g) => ({
+        name: g.getAttribute('name'),
+        ids: [...g.querySelectorAll('mxCell')].map((c) => c.getAttribute('id')),
+        values: [...g.querySelectorAll('mxCell')].map((c) => c.getAttribute('value') || '').filter(Boolean),
+      })),
+    };
+  }, xml);
+  await b.close(); return r;
+};
+test('drawio: 10 well-formed pages named after the storyboards, unique ids', async () => {
+  const layouts = real.storyboards.map(layoutStoryboard);
+  const r = await inspect(toDrawio(layouts, real.storyboards.map((s) => `${s.id}. ${s.title}`)));
+  assert.strictEqual(r.bad, false);
+  assert.strictEqual(r.diagrams.length, 10);
+  assert.strictEqual(r.diagrams[0].name, '1. Register and sign in');
+  for (const g of r.diagrams) assert.strictEqual(new Set(g.ids).size, g.ids.length, 'ids unique in ' + g.name);
+});
+test('drawio: special characters are escaped and every text shape becomes a text cell', async () => {
+  const L = layoutStoryboard(real.storyboards[0]);
+  L.shapes.push({ t: 'text', x: 10, y: 10, w: 0, text: 'A & B <x> "q"', size: 12, weight: 'normal', anchor: 'start', fill: '#000' });
+  const r = await inspect(toDrawio([L], ['x & <y>']));
+  assert.strictEqual(r.bad, false);
+  assert.strictEqual(r.diagrams[0].name, 'x & <y>');
+  assert.ok(r.diagrams[0].values.includes('A & B <x> "q"'));
+  assert.strictEqual(r.diagrams[0].values.length, L.shapes.filter((s) => s.t === 'text').length);
+});
+test('build writes the .drawio file with 10 pages', () => {
+  execFileSync('node', [path.join(__dirname, '..', 'build.js')], { stdio: 'pipe' });
+  const x = fs.readFileSync(path.join(OUT, 'DSMS_Storyboards.drawio'), 'utf8');
+  assert.strictEqual((x.match(/<diagram /g) || []).length, 10);
+  assert.ok(x.includes('Storyboard 1: Register and sign in'));
+});
