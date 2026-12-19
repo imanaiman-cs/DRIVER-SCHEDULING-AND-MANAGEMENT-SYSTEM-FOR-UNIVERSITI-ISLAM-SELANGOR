@@ -14,6 +14,7 @@ class RuleEngine
 
     private FactBuilder $facts;
     private array $log = [];
+    private ?array $batchRules = null;   // set while one recommendation / filter run is going: the rules are read once, not once per driver
 
     public function __construct(?FactBuilder $facts = null)
     {
@@ -65,7 +66,7 @@ class RuleEngine
      */
     public function firstRemovingRule(array $driver, array $ctx, array $skipFacts = []): ?array
     {
-        foreach ($this->loadRules() as $r) {
+        foreach ($this->batchRules ?? $this->loadRules() as $r) {
             if (in_array($r['fact'], $skipFacts, true)) { continue; }
             if ($this->compare($this->facts->fact($r['fact'], $driver, $ctx), $r['operator'], $r['value'])) {
                 $this->record($driver, $r, $ctx);
@@ -75,14 +76,21 @@ class RuleEngine
         return null;
     }
 
+    /** Reads the rules once for a run over many drivers; call endBatch() afterwards. */
+    public function beginBatch(): void { $this->batchRules = $this->loadRules(); }
+    public function endBatch(): void { $this->batchRules = null; }
+
     /** @return array{eligible: array, removed: array} drivers that stay, and driver_id => the rule that removed each. */
     public function filter(array $drivers, array $ctx, array $skipFacts = []): array
     {
         $eligible = []; $removed = [];
-        foreach ($drivers as $d) {
-            $rule = $this->firstRemovingRule($d, $ctx, $skipFacts);
-            if ($rule) { $removed[(int)$d['driver_id']] = $rule; } else { $eligible[] = $d; }
-        }
+        $this->beginBatch();
+        try {
+            foreach ($drivers as $d) {
+                $rule = $this->firstRemovingRule($d, $ctx, $skipFacts);
+                if ($rule) { $removed[(int)$d['driver_id']] = $rule; } else { $eligible[] = $d; }
+            }
+        } finally { $this->endBatch(); }
         return ['eligible' => $eligible, 'removed' => $removed];
     }
 

@@ -68,7 +68,7 @@ class AccountController
 
     /**
      * Checks the staff ID and UIS email, keeps a code in the session and e-mails it (SDD 5.12.2.1).
-     * $purpose: 'Register' or 'Reset Password'. While e-mail is switched off the result also carries 'dev_code'.
+     * $purpose: 'Register' or 'Reset Password'. While e-mail is switched off the request fails, except in development (APP_ENV) where the result carries 'dev_code'.
      */
     public function requestCode(string $staffID, string $email, string $purpose): array
     {
@@ -80,6 +80,8 @@ class AccountController
             $u = User::findByEmail($email);
             if (!$u || strcasecmp($u['staff_id'], $staffID) !== 0 || $u['status'] !== User::ACTIVE) { return wfFail('The account is not found. Check the staff ID and email.'); }
         }
+        $devMode = setting('APP_ENV') === 'development';
+        if (!mailEnabled() && !$devMode) { return wfFail('The email service is not available. Please try again later.'); }
         $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $mins = (int)setting('CODE_EXPIRY_MINUTES');
         $_SESSION['verify'] = ['code_hash' => password_hash($code, PASSWORD_DEFAULT), 'staff_id' => $staffID, 'email' => $email, 'purpose' => $purpose,
@@ -88,7 +90,7 @@ class AccountController
         $sent = $this->notifier->sendTemplate($email, EmailTemplate::code($code, $what, $mins), ['kind' => 'verification', 'direct' => true]);
         if (!$sent && mailEnabled()) { unset($_SESSION['verify']); return wfFail('The email cannot be sent. Please try again later.'); }
         $out = wfOk("A verification code was sent to $email. It expires in $mins minutes.");
-        if (!mailEnabled()) { $out['dev_code'] = $code; }
+        if (!mailEnabled() && $devMode) { $out['dev_code'] = $code; }
         return $out;
     }
 
