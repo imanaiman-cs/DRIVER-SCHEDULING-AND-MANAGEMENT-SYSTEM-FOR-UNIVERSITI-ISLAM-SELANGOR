@@ -46,7 +46,7 @@ With Driver      Pending ─HoD─► Approved by HoD ─Assistant─► Driver 
 Pay and Claim /  Pending ─HoD─► Approved by HoD ─Head of Admin─► Approved
 Self Drive
 Personal (lorry) Pending ─Assistant (driver, or confirm charge)─► Driver Assigned / ─Head of Admin─► Approved
-Pending ─► Rejected (reason) | Lapsed (non-Personal unapproved 2 days before departure; Urgent at departure)
+Pending ─► Rejected (reason) | Lapsed (non-Personal: not approved 2 days after submission, or at departure time, whichever is first)
 any active status ─► Cancelled (reason)
 ```
 
@@ -54,11 +54,11 @@ any active status ─► Cancelled (reason)
 - **Check availability & FCFS hold (`Vehicle::unitsLeft`)**: Availability is computed directly from active `vehicle` rows minus active non-Pay-and-Claim `request.quantity` (with a 1-hour return buffer) and overlapping non-Rejected/non-Cancelled Internal and Welfare Duty `task` vehicles (no `vehicle_reservation` table). On submit, `Vehicle::lockActiveByType()` (`SELECT ... FOR UPDATE`) serializes concurrent requests for that type, recomputes `Vehicle::unitsLeft()`, and inserts the request (or returns "no longer available"). Rejected, Cancelled, and Lapsed requests release units automatically. Bus units above `unitsLeft` are handled as **Vendor Bus Needed** (vendor, bus, driver, and grant/permit/licence copies saved in `vendor` and `vendor_bus`).
 - **Pickup location**: Chosen from active `pickup_location` entries (UC034) or `Other` (`pickup_location_other`), resolved across pages, emails, and WhatsApp messages via `LEFT JOIN pickup_location`.
 - **Purpose type**: Official / Unofficial need the supporting letter (PDF/JPG/PNG, 5 MB); Personal (lorry only) needs the round-trip distance, charged RM3/km, goes to the Assistant instead of the HoD, and **never lapses**.
-- **Urgent (date-based)**: departure date is less than 2 days after the submission date (`URGENT_DAYS = 2`, calendar dates, not 48 hours); shown at the top of every queue. Urgent non-Personal requests lapse at departure time rather than 2 days before.
+- **Urgent (date-based)**: departure date is less than 2 days after the submission date (`URGENT_DAYS = 2`, calendar dates, not 48 hours); shown at the top of every queue.
 - **Outstation (automatic)**: set automatically when the return date is later than the departure date (no manual checkbox).
 - **Who can request**: every role (Staff, HoD, Driver, Administrative Assistant, Head of Admin). The Assistant and the drivers belong to BPI, so their requests go to the head of BPI, the Head of Admin; the Head of Admin's own request goes to the head of the parent department (Registrar Office).
 - **Approver**: the head of the requester's department (HoD, or the Head of Admin for BPI); a head's own request goes to the head of the parent department.
-- **Approval email** on submit (retried hourly if it failed), **one reminder email** after 1 day, **Lapsed** for non-Personal requests not approved 2 days before departure (or at departure time for Urgent requests).
+- **Approval email** on submit (retried hourly if it failed), **one reminder email** after 1 day, **Lapsed** for non-Personal requests not approved 2 days (48 hours) after submission, or by the departure time, whichever comes first.
 - **Tasks**: each vehicle has an outbound task at the departure and a return task at the return time, 1 hour each by default (the Assistant can change it for long trips). The driver is free between them.
 - **Approval letter**: approved Pay and Claim and Personal requests can be printed / saved as PDF.
 
