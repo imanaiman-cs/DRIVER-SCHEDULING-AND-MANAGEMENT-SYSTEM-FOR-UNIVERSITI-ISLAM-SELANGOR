@@ -86,7 +86,7 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
         <p class="mt-2 text-sm text-base-content/70">Please read before you fill in the request.</p>
         <ul class="mt-3 list-disc space-y-2 ps-5 text-sm">
             <li>Submit the request at least <strong>2 days</strong> before the trip.</li>
-            <li>A request that is not approved <strong>2 days</strong> before the trip lapses.</li>
+            <li>A request that is not approved within <strong>2 days</strong> after you submit it, or before the trip starts, lapses.</li>
             <li>One request is for <strong>one trip only</strong>.</li>
             <li>A student activity must be requested by a <strong>staff member or lecturer</strong>.</li>
         </ul>
