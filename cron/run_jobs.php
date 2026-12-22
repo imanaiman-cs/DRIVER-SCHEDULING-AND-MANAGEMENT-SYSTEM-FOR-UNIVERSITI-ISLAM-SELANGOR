@@ -5,7 +5,7 @@
 //
 //   1. approval emails that could not be sent are sent again (UC019)
 //   2. one reminder email to the Head of Department after one day (UC020)
-//   3. a request still not approved 2 days before the departure (an Urgent request: when the departure time comes)
+//   3. a request still not approved 2 days (48 hours) after it was submitted, or when the departure time comes, whichever is first
 //      becomes "Lapsed" and its vehicle reservation is released
 //   4. an "Approved" request whose return date has passed becomes "Completed"
 //
