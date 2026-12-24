@@ -54,6 +54,7 @@ class RecommendationService
             $c = $counts[$id] ?? ['request' => 0, 'internal' => 0, 'welfare' => 0, 'weekend' => 0, 'tasks' => 0, 'hours' => 0];
             $cands[] = ['driver_id' => $id, 'name' => $d['name'], 'phone' => $d['phone_no'], 'years' => Driver::getYearsOfExperience($d, substr($start, 0, 10)),
                         'on_welfare' => Driver::isOnWelfareDuty($id, $start, $end),
+                        'warnings' => $this->warningMessages($this->engine->warnings($d, $ctx), $d, $ctx),
                         'recently_returned' => Driver::recentlyReturned($id, $start, (int)setting('RECENTLY_RETURNED_HOURS')), 'management' => $mgmtMode] + $c;
         }
         $this->engine->endBatch();
@@ -96,6 +97,31 @@ class RecommendationService
     {
         return ['licence' => $licence, 'start' => $start, 'end' => $end,
                 'except_task' => array_map('intval', (array)($o['except_task'] ?? [])), 'except_request' => (int)($o['except_request'] ?? 0)];
+    }
+
+    /**
+     * The warnings of a driver as ['code' => rule_code, 'text' => words]. Only warnings: the driver stays in the list and the score does not change.
+     * @return array<int, array{code: string, text: string}>
+     */
+    private function warningMessages(array $rules, array $driver, array $ctx): array
+    {
+        $out = [];
+        foreach ($rules as $r) {
+            $text = match ($r['fact']) {
+                'on_welfare_duty' => 'On welfare duty on ' . $this->welfareDates((int)$driver['driver_id'], $ctx['start'], $ctx['end']),
+                default => (string)($r['description'] ?: $r['rule_name']),
+            };
+            $out[] = ['code' => $r['rule_code'], 'text' => $text];
+        }
+        return $out;
+    }
+
+    /** The date(s) of the welfare duty that overlap the trip, e.g. "25 Dec 2026" or "25 Dec 2026, 26 Dec 2026". */
+    private function welfareDates(int $driverID, string $start, string $end): string
+    {
+        $rows = Database::query("SELECT start_datetime FROM task WHERE driver_id = ? AND task_source = 'Welfare Duty' AND status IN ('Driver Assigned', 'Approved', 'Completed')
+                                  AND start_datetime < ? AND end_datetime > ? ORDER BY start_datetime", [$driverID, $end, $start]);
+        return implode(', ', array_map(fn($r) => date('d M Y', strtotime($r['start_datetime'])), $rows)) ?: date('d M Y', strtotime($start));
     }
 
     /** The words shown to the Administrative Assistant for the rule that removed a driver. */

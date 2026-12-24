@@ -374,8 +374,24 @@ function taskRowCells(array $t): string
 /** The two flags of UC009 (the driver stays in the list): on welfare duty, recently returned. */
 function driverFlagsHtml(array $c): string
 {
-    return (!empty($c['on_welfare']) ? ' <span class="badge badge-warning badge-xs">Welfare duty</span>' : '')
+    $h = '';
+    foreach ($c['warnings'] ?? [] as $w) {
+        $h .= ' <span class="badge badge-warning badge-xs" title="' . h($w['text']) . '"><i class="fas fa-triangle-exclamation"></i>' . h($w['text']) . '</span>';
+    }
+    return $h
          . (!empty($c['recently_returned']) ? ' <span class="badge badge-info badge-soft badge-xs" title="Finished a task or leave shortly before this trip">Recently returned</span>' : '');
+}
+
+/** The warnings of a driver as text beside the name in a picker: " [On welfare duty on 25 Dec 2026]". */
+function driverWarningText(array $c): string
+{
+    return implode('', array_map(fn($w) => ' [' . $w['text'] . ']', $c['warnings'] ?? []));
+}
+
+/** data-warning on an <option>: the warnings, one per line; the page asks for a confirmation before saving the driver. */
+function driverWarningAttr(array $c): string
+{
+    return empty($c['warnings']) ? '' : ' data-warning="' . h(implode("\n", array_column($c['warnings'], 'text'))) . '"';
 }
 
 /** The Management drivers (Select Management Driver) as an option group. */
@@ -384,7 +400,7 @@ function managementOptionsHtml(array $rec): string
     if (empty($rec['ranked'])) { return ''; }
     $h = '<optgroup label="Management drivers">';
     foreach ($rec['ranked'] as $c) {
-        $h .= '<option value="' . (int)$c['driver_id'] . '" data-name="' . h($c['name']) . '" data-outside="0" data-management="1">' . h($c['name'] . ' - Management, ' . $c['years'] . ' yrs' . ($c['on_welfare'] ? ' (on welfare duty)' : '') . (!empty($c['recently_returned']) ? ' (recently returned)' : '')) . '</option>';
+        $h .= '<option value="' . (int)$c['driver_id'] . '" data-name="' . h($c['name']) . '" data-outside="0" data-management="1"' . driverWarningAttr($c) . '>' . h($c['name'] . ' - Management, ' . $c['years'] . ' yrs' . (!empty($c['recently_returned']) ? ' (recently returned)' : '') . driverWarningText($c)) . '</option>';
     }
     return $h . '</optgroup>';
 }
@@ -396,8 +412,8 @@ function driverOptionsHtml(array $rec, int $selected = 0): string
         if (!$list) { continue; }
         $h .= '<optgroup label="' . h($label) . '">';
         foreach ($list as $c) {
-            $txt = '#' . $c['rank'] . ' ' . $c['name'] . ' - ' . $c['tasks'] . ' tasks, ' . $c['weekend'] . ' weekend, ' . $c['years'] . ' yrs' . ($c['on_welfare'] ? ' (on welfare duty)' : '');
-            $h .= '<option value="' . (int)$c['driver_id'] . '" data-tasks="' . (int)$c['tasks'] . '" data-name="' . h($c['name']) . '" data-outside="' . ($c['recommended'] ? '0' : '1') . '"'
+            $txt = '#' . $c['rank'] . ' ' . $c['name'] . ' - ' . $c['tasks'] . ' tasks, ' . $c['weekend'] . ' weekend, ' . $c['years'] . ' yrs' . driverWarningText($c);
+            $h .= '<option value="' . (int)$c['driver_id'] . '"' . driverWarningAttr($c) . ' data-tasks="' . (int)$c['tasks'] . '" data-name="' . h($c['name']) . '" data-outside="' . ($c['recommended'] ? '0' : '1') . '"'
                 . ((int)$c['driver_id'] === $selected ? ' selected' : '') . '>' . h($txt) . '</option>';
         }
         $h .= '</optgroup>';

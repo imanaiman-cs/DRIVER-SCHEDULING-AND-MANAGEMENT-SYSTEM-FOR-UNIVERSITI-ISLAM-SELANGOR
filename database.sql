@@ -129,6 +129,7 @@ CREATE TABLE `filter_rule` (
   `rule_id` INT NOT NULL AUTO_INCREMENT,
   `rule_code` VARCHAR(30) NOT NULL COMMENT 'e.g. R01_ACTIVE',
   `rule_name` VARCHAR(100) NOT NULL,
+  `type` ENUM('filter','warning') NOT NULL DEFAULT 'filter' COMMENT 'filter: TRUE removes the driver; warning: TRUE only shows a warning, the driver stays',
   `fact` VARCHAR(50) NOT NULL COMMENT 'must be one of FactBuilder::FACTS',
   `operator` VARCHAR(10) NOT NULL COMMENT 'one of =, !=, <, <=, >, >=, IN, NOT IN',
   `value` VARCHAR(100) NOT NULL COMMENT 'compared value: text, number, list (a,b) or true/false',
@@ -484,6 +485,9 @@ INSERT INTO filter_rule (rule_code, rule_name, fact, operator, value, sequence_n
  ('R03_MANAGEMENT', 'Not a Management driver','driver.driver_category', '=',  'Management', 3, 1, 'Remove Management drivers (chosen only through Select Management Driver)'),
  ('R04_UNAVAILABLE', 'Driver Unavailability',  'has_approved_unavailability', '=', 'true',       4, 1, 'Remove the driver with an approved schedule change (unavailability) on the trip date'),
  ('R05_OVERLAP',    'No overlapping task',    'has_overlap',            '=',  'true',       5, 1, 'Remove the driver with a task where start1 < end2 AND start2 < end1');
+-- Warning (type = 'warning'): the driver stays in the list and is not scored differently; the Administrative Assistant decides
+INSERT INTO filter_rule (rule_code, rule_name, type, fact, operator, value, sequence_no, is_active, description) VALUES
+ ('ON_WELFARE_DUTY', 'On welfare duty', 'warning', 'on_welfare_duty', '=', 'true', 6, 1, 'Warn when any part of the task overlaps the welfare duty of the driver (24 hours, 12:00 am to 12:00 am)');
 -- drv012 (user 22) serves top management only (Management category)
 UPDATE driver SET driver_category = 'Management' WHERE driver_id = 22;
 
