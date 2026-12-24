@@ -27,11 +27,19 @@ class FilterRule
         }
     }
 
-    /** The active rules, in the order they are executed (sequence_no). */
-    public static function findActive(): array
+    /**
+     * The active rules of one type, in the order they are executed (sequence_no): 'filter' removes the driver, 'warning' only warns.
+     * A database that has not run the 2026-12-24 migration has no type column: every rule is then a filter and there is no warning.
+     */
+    public static function findActive(string $type = 'filter'): array
     {
         self::syncLegacyRules();
-        return Database::query('SELECT * FROM filter_rule WHERE is_active = 1 ORDER BY sequence_no, rule_id');
+        try {
+            return Database::query('SELECT * FROM filter_rule WHERE is_active = 1 AND type = ? ORDER BY sequence_no, rule_id', [$type]);
+        } catch (Throwable $e) {
+            if ($type !== 'filter') { return []; }
+            return Database::query('SELECT * FROM filter_rule WHERE is_active = 1 ORDER BY sequence_no, rule_id');
+        }
     }
 
     public static function findAll(): array
