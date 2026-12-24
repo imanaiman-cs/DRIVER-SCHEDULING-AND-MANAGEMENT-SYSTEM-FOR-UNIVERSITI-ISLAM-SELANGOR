@@ -770,7 +770,16 @@
   .sch-ev-time { font-size: .67rem; font-weight: 700; font-variant-numeric: tabular-nums; color: color-mix(in oklab, var(--tc) 80%, var(--color-base-content)); white-space: nowrap; }
   [data-theme=uis] .sch-ev-time { color: color-mix(in oklab, var(--tc) 75%, #fff); }
   .sch-ev-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sch-ev-sub { font-size: .64rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: color-mix(in oklab, var(--color-base-content) 68%, transparent); }
+  /* A card keeps the staff name at every width (the popover has the rest). As the card gets narrower, because tasks
+     share a time slot, it drops the detail line, then the time and plate, then shortens the name to its initials. */
+  .sch-ev:not(.is-allday) { container-type: size; }
   .sch-ev .plate { font-size: .62rem; line-height: .95rem; padding-inline: .28rem; background: var(--color-base-100); flex-shrink: 0; }
+  .sch-ev-ini { display: none; }
+  @container (max-height: 3.1rem) { .sch-ev-sub { display: none; } }
+  @container (max-height: 2rem) { .sch-ev-time, .sch-ev .plate { display: none; } }
+  @container (max-width: 6.5rem) { .sch-ev-sub, .sch-ev-top { display: none; } }
+  @container (max-width: 3.4rem) { .sch-ev-name { display: none; } .sch-ev-ini { display: inline; } .sch-ev-title { text-align: center; margin-inline: -.3rem; } }
 
   /* Floating hover popover */
   .sch-pop { position: fixed; z-index: 60; width: 17.5rem; pointer-events: none; opacity: 0; transform: translateY(4px);
