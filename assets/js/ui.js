@@ -446,20 +446,26 @@
             event.stopImmediatePropagation();
             return;
         }
-        var outside = [];
+        var outside = [], warned = [];
         Array.prototype.filter.call(form.elements, function (e) { return e.tagName === 'SELECT' && !e.disabled; }).forEach(function (s) {
             var o = s.options[s.selectedIndex];
             if (o && o.getAttribute('data-outside') === '1') {
                 outside.push(o.getAttribute('data-name') + ' (' + o.getAttribute('data-tasks') + ' task(s) this month)');
             }
+            if (o && o.getAttribute('data-warning')) {
+                warned.push(o.getAttribute('data-name') + ': ' + o.getAttribute('data-warning').split('\n').join('; '));
+            }
         });
-        if (!outside.length) { return; }
+        if (!outside.length && !warned.length) { return; }
         event.preventDefault();
         event.stopImmediatePropagation();
         var submitter = event.submitter;
+        var msg = [];
+        if (outside.length) { msg.push('You selected a driver who is not in the recommended list: ' + outside.join(', ') + '.'); }
+        if (warned.length) { msg.push('Warning: ' + warned.join(' | ') + '.'); }
         window.UIS.confirm({
-            title: 'Driver outside the recommendation',
-            text: 'You selected a driver who is not in the recommended list: ' + outside.join(', ') + '. Do you want to continue?',
+            title: warned.length ? 'Driver with a warning' : 'Driver outside the recommendation',
+            text: msg.join(' ') + ' Do you want to continue?',
             confirmText: 'Confirm', tone: 'warning'
         }).then(function (ok) {
             if (!ok) { return; }

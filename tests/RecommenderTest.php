@@ -4,6 +4,13 @@ $rs = new RecommendationService();
 $max = ['tasks' => 4, 'weekend' => 2, 'years' => 10];
 $at = fn(int $days, string $from, string $to) => [date("Y-m-d $from:00", strtotime("+$days day")), date("Y-m-d $to:00", strtotime("+$days day"))];
 $ids = fn(array $rec) => array_map('intval', array_column($rec['ranked'], 'driver_id'));
+// Driver 11 (A) on welfare duty Monday, driver 12 (B) on welfare duty Tuesday, three days from now
+$wfSetup = function () {
+    $mon = date('Y-m-d', strtotime('+3 day')); $tue = date('Y-m-d', strtotime($mon . ' +1 day')); $wed = date('Y-m-d', strtotime($mon . ' +2 day'));
+    Task::create(['task_source' => Task::WELFARE, 'vehicle_id' => 1, 'driver_id' => 11, 'start_datetime' => "$mon 00:00:00", 'end_datetime' => "$tue 00:00:00", 'status' => Task::APPROVED]);
+    Task::create(['task_source' => Task::WELFARE, 'vehicle_id' => 2, 'driver_id' => 12, 'start_datetime' => "$tue 00:00:00", 'end_datetime' => "$wed 00:00:00", 'status' => Task::APPROVED]);
+    return [11, 12, $mon, $tue, $wed];
+};
 return [
     'fewer tasks rank higher' => function () use ($rs, $max) {
         assert_true($rs->calculateScore(['tasks' => 1, 'weekend' => 0, 'years' => 5], $max) > $rs->calculateScore(['tasks' => 4, 'weekend' => 0, 'years' => 5], $max));
@@ -162,5 +169,42 @@ return [
         assert_same('R03_MANAGEMENT', $engine->firstRemovingRule($d14, $ctx)['rule_code'], 'a new value now removes Carpool drivers');
         Database::execute("UPDATE filter_rule SET is_active = 1, sequence_no = 0 WHERE rule_code = 'R05_OVERLAP'");
         assert_same('R05_OVERLAP', $engine->firstRemovingRule($d14, $ctx)['rule_code'], 'sequence_no decides which rule removes first');
+    },
+
+    // ---- Welfare duty warnings (Driver A on duty Monday, Driver B on duty Tuesday; a duty runs 12:00 am to 12:00 am)
+    'welfare warnings: Tuesday 8 am, A just finished, B on welfare duty' => function () use ($rs, $wfSetup) {
+        [$A, $B, $mon, $tue, $wed] = $wfSetup();
+        $by = array_column($rs->recommendDrivers('D', "$tue 08:00:00", "$tue 10:00:00")['ranked'], null, 'driver_id');
+        assert_same(['JUST_FINISHED_WELFARE_DUTY'], array_column($by[$A]['warnings'], 'code'));
+        assert_same('Just finished welfare duty at 12:00 am, 8 hours before this task', $by[$A]['warnings'][0]['text']);
+        assert_same(['ON_WELFARE_DUTY'], array_column($by[$B]['warnings'], 'code'));
+        assert_same('On welfare duty on ' . date('d M Y', strtotime($tue)), $by[$B]['warnings'][0]['text']);
+    },
+    'welfare warnings: Monday 10 pm to Tuesday 1 am, both on welfare duty and both stay in the list' => function () use ($rs, $wfSetup) {
+        [$A, $B, $mon, $tue, $wed] = $wfSetup();
+        $by = array_column($rs->recommendDrivers('D', "$mon 22:00:00", "$tue 01:00:00")['ranked'], null, 'driver_id');
+        assert_true(isset($by[$A], $by[$B]), 'a warning never removes the driver');
+        assert_same(['ON_WELFARE_DUTY'], array_column($by[$A]['warnings'], 'code'));
+        assert_same(['ON_WELFARE_DUTY'], array_column($by[$B]['warnings'], 'code'));
+    },
+    'welfare warnings: Wednesday 8 am, A no warning, B just finished' => function () use ($rs, $wfSetup) {
+        [$A, $B, $mon, $tue, $wed] = $wfSetup();
+        $by = array_column($rs->recommendDrivers('D', "$wed 08:00:00", "$wed 10:00:00")['ranked'], null, 'driver_id');
+        assert_same([], $by[$A]['warnings']);
+        assert_same(['JUST_FINISHED_WELFARE_DUTY'], array_column($by[$B]['warnings'], 'code'));
+    },
+    'welfare warnings: both show when both are true, the score does not change, a replaced driver is not warned' => function () use ($rs, $wfSetup) {
+        [$A, $B, $mon, $tue, $wed] = $wfSetup();
+        Task::create(['task_source' => Task::WELFARE, 'vehicle_id' => 1, 'driver_id' => $A, 'start_datetime' => "$tue 00:00:00", 'end_datetime' => "$wed 00:00:00", 'status' => Task::APPROVED]);
+        $with = array_column($rs->recommendDrivers('D', "$tue 08:00:00", "$tue 10:00:00")['ranked'], null, 'driver_id');
+        assert_same(['ON_WELFARE_DUTY', 'JUST_FINISHED_WELFARE_DUTY'], array_column($with[$A]['warnings'], 'code'));
+        Database::execute("UPDATE filter_rule SET is_active = 0 WHERE type = 'warning'");
+        $without = array_column($rs->recommendDrivers('D', "$tue 08:00:00", "$tue 10:00:00")['ranked'], null, 'driver_id');
+        assert_same($without[$A]['score'], $with[$A]['score'], 'the 50/30/20 score is the same with and without warnings');
+        assert_same([], $without[$A]['warnings']);
+        Database::execute("UPDATE filter_rule SET is_active = 1 WHERE type = 'warning'");
+        Database::execute("UPDATE task SET driver_id = ? WHERE task_source = 'Welfare Duty' AND driver_id = ?", [16, $B]);   // replacement: B is no longer the driver on duty
+        $after = array_column($rs->recommendDrivers('D', "$wed 08:00:00", "$wed 10:00:00")['ranked'], null, 'driver_id');
+        assert_same([], $after[$B]['warnings'], 'the replaced driver has no warning');
     },
 ];

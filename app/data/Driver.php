@@ -149,6 +149,18 @@ class Driver
     }
 
     /**
+     * Did a welfare duty of the driver end on the day before the trip starts? Returns the hours between that end (12:00 am of the trip day)
+     * and $start, or null. The driver of the task is the actual driver, so a replaced driver counts, not the one who was replaced.
+     */
+    public static function welfareEndedBefore(int $driverID, string $start): ?float
+    {
+        $day = date('Y-m-d', strtotime($start));
+        $end = Database::value("SELECT MAX(end_datetime) FROM task WHERE driver_id = ? AND task_source = 'Welfare Duty' AND status IN ('Driver Assigned', 'Approved', 'Completed')
+                                 AND end_datetime >= ? AND end_datetime <= ? AND end_datetime <= ?", [$driverID, $day . ' 00:00:00', $day . ' 23:59:59', $start]);
+        return $end ? round((strtotime($start) - strtotime($end)) / 3600, 1) : null;
+    }
+
+    /**
      * Did the driver just come back? True when a task of the driver ended, or an approved leave ended, within $hours before $start.
      * Only a flag for the Administrative Assistant (UC009): the driver is not removed.
      */
