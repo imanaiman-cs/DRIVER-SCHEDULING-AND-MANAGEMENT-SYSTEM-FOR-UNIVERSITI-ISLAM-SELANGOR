@@ -16,6 +16,7 @@ if ($view === 'replace' && !$isAA) { requireAdmin(); }
 $date = isValidDate((string)($_GET['date'] ?? '')) ? $_GET['date'] : date('Y-m-d');
 $fDriver = (int)($_GET['driver_id'] ?? 0);
 $fVehicle = (int)($_GET['vehicle_id'] ?? 0);
+$fType = trim((string)($_GET['vehicle_type'] ?? ''));
 if ($view === 'month') {
     $from = date('Y-m-01', strtotime($date));
     $to = date('Y-m-d', strtotime("$from +1 month"));
@@ -28,12 +29,14 @@ if ($view === 'month') {
 }
 
 $report = new ReportController();
-$tasks = $report->getSchedule($from, $to, ['driver_id' => $fDriver, 'vehicle_id' => $fVehicle]);
+$tasks = $report->getSchedule($from, $to, ['driver_id' => $fDriver, 'vehicle_id' => $fVehicle, 'vehicle_type' => $fType]);
 $replace = $isAA ? (new AssignmentController())->listWaiting('Replacement') : [];
 $drivers = $report->driverList();
 $vehicles = (new VehicleController())->listVehicles();
+$vehicleTypes = array_values(array_unique(array_filter(array_column($vehicles, 'type'))));
+sort($vehicleTypes);
 $driverNames = array_column($drivers, 'name', 'driver_id');
-$qs = fn(array $o = []) => '?' . http_build_query(array_filter(array_merge(['view' => $view, 'date' => $date, 'driver_id' => $fDriver ?: '', 'vehicle_id' => $fVehicle ?: ''], $o), fn($x) => $x !== '' && $x !== null));
+$qs = fn(array $o = []) => '?' . http_build_query(array_filter(array_merge(['view' => $view, 'date' => $date, 'driver_id' => $fDriver ?: '', 'vehicle_id' => $fVehicle ?: '', 'vehicle_type' => $fType], $o), fn($x) => $x !== '' && $x !== null));
 
 $isPending = fn(array $t) => $t['status'] === 'Driver Assigned' || $t['status'] === 'Waiting for Driver';
 $timeRange = function (array $t): string {
@@ -71,6 +74,8 @@ if ($view === 'replace'):
         <?php foreach ($drivers as $d): ?><option value="<?= (int)$d['driver_id'] ?>" <?= $fDriver === (int)$d['driver_id'] ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach; ?></select></div>
     <div><label class="mb-1 block text-xs font-medium" for="vehicle_id">Vehicle</label><select class="select select-sm" id="vehicle_id" name="vehicle_id"><option value="">All vehicles</option>
         <?php foreach ($vehicles as $v): ?><option value="<?= (int)$v['vehicle_id'] ?>" <?= $fVehicle === (int)$v['vehicle_id'] ? 'selected' : '' ?>><?= h($v['plate_no'] . ' (' . $v['type'] . ')') ?></option><?php endforeach; ?></select></div>
+    <div><label class="mb-1 block text-xs font-medium" for="vehicle_type">Vehicle type</label><select class="select select-sm" id="vehicle_type" name="vehicle_type"><option value="">All types</option>
+        <?php foreach ($vehicleTypes as $vt): ?><option value="<?= h($vt) ?>" <?= $fType === $vt ? 'selected' : '' ?>><?= h($vt) ?></option><?php endforeach; ?></select></div>
     <button class="btn btn-sm btn-primary" type="submit"><i class="fas fa-filter"></i>Filter</button>
     <a class="btn btn-sm btn-ghost" href="?view=<?= h($view) ?>">Today</a>
 </form>
@@ -125,6 +130,9 @@ if ($view === 'replace'):
                 'label'   => taskTypeLabel($t),
                 'driver'  => $dName,
                 'plate'   => (string)($t['plate_no'] ?? ''),
+                'who'     => $type === 'req' ? (string)($t['requester_name'] ?? '') : '',
+                'vtype'   => (string)($t['vehicle_type'] ?? ''),
+                'trip'    => $type === 'req' ? strtolower((string)($t['trip_type'] ?? '')) : '',
                 'dest'    => (string)($t['destination'] ?? $t['description'] ?? ''),
                 'status'  => (string)($t['status'] ?? ''),
                 'type'    => $type,
@@ -180,6 +188,7 @@ if ($view === 'replace'):
     <div class="sch-pop-title" id="popTitle"></div>
     <div class="sch-pop-meta">
         <div class="sch-pop-row"><i class="far fa-clock"></i><span id="popTime"></span></div>
+        <div class="sch-pop-row" id="popWhoRow"><i class="fas fa-user-tag"></i><span id="popWho"></span></div>
         <div class="sch-pop-row"><i class="fas fa-user"></i><span id="popDriver"></span></div>
         <div class="sch-pop-row" id="popPlateRow"><i class="fas fa-car-side"></i><span class="plate" id="popPlate"></span></div>
         <div class="sch-pop-row" id="popDestRow"><i class="fas fa-location-dot"></i><span id="popDest"></span></div>
@@ -228,7 +237,10 @@ if ($view === 'replace'):
         document.getElementById('popDriver').textContent = t(ev.driver);
 
         var plateRow = document.getElementById('popPlateRow');
-        if (ev.plate) { plateRow.style.display = ''; document.getElementById('popPlate').textContent = ev.plate; }
+        var whoRow = document.getElementById('popWhoRow');
+        if (ev.who) { whoRow.style.display = ''; document.getElementById('popWho').textContent = t('Requested by') + ': ' + ev.who; }
+        else { whoRow.style.display = 'none'; }
+        if (ev.plate) { plateRow.style.display = ''; document.getElementById('popPlate').textContent = ev.plate + (ev.vtype ? ' · ' + ev.vtype : ''); }
         else { plateRow.style.display = 'none'; }
 
         var destRow = document.getElementById('popDestRow');
@@ -261,6 +273,12 @@ if ($view === 'replace'):
         node.addEventListener('focus', function () { showPop(ev, node); });
         node.addEventListener('mouseleave', hidePop);
         node.addEventListener('blur', hidePop);
+    }
+
+    // Two letters from a name for very narrow cards: "Siti Aishah binti Mohd Yusof" -> "SA" (bin, binti, a/l and a/p are skipped)
+    function initials(name) {
+        var w = name.split(/\s+/).filter(function (x) { return x && !/^(bin|binti|bt|b\.|a\/l|a\/p|al|ap)$/i.test(x); });
+        return ((w[0] || '').charAt(0) + (w[1] || '').charAt(0)).toUpperCase();
     }
 
     // Place overlapping timed events side-by-side in sub-columns
@@ -375,7 +393,20 @@ if ($view === 'replace'):
                 topRow.appendChild(el('span', 'sch-ev-time', t(ev.time)));
                 if (ev.plate) { topRow.appendChild(el('span', 'plate', ev.plate)); }
                 a.appendChild(topRow);
-                a.appendChild(el('div', 'sch-ev-title', t(ev.label)));
+                // A request task is titled with the staff who applied; other tasks keep their type label.
+                var title = el('div', 'sch-ev-title');
+                if (ev.who) {
+                    title.appendChild(el('span', 'sch-ev-name', ev.who));
+                    title.appendChild(el('span', 'sch-ev-ini', initials(ev.who)));
+                    a.setAttribute('aria-label', ev.who + ', ' + ev.time);
+                } else { title.textContent = t(ev.label); }
+                a.appendChild(title);
+                if (ev.who) {
+                    var arrow = ev.trip === 'return' ? '\u25BC ' : (ev.trip === 'outbound' ? '\u25B2 ' : '');
+                    var tripTxt = ev.trip === 'return' ? t('Return') : (ev.trip === 'outbound' ? t('Outbound') : '');
+                    var sub = (arrow + tripTxt + (ev.vtype ? (tripTxt ? ' \u00B7 ' : '') + ev.vtype : '')).trim();
+                    if (sub) { a.appendChild(el('div', 'sch-ev-sub', sub)); }
+                }
 
                 attachPop(a, ev);
                 col.appendChild(a);
@@ -407,10 +438,10 @@ if ($view === 'replace'):
 <?php elseif (!$tasks): ?>
 <div class="dash-empty"><i class="fas fa-inbox"></i>No record is found.</div>
 <?php else: ?>
-<div class="card border border-base-300 bg-base-100"><div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Date and time</th><th>Task</th><th>Vehicle</th><th>Driver</th><th>Destination</th><th>Status</th></tr></thead><tbody>
+<div class="card border border-base-300 bg-base-100"><div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Date and time</th><th>Task</th><th>Vehicle</th><th>Driver</th><th>Requested by</th><th>Destination</th><th>Status</th></tr></thead><tbody>
 <?php $last = ''; foreach ($tasks as $t): $d = substr($t['start_datetime'], 0, 10); if ($d !== $last): $last = $d; ?>
-<tr class="bg-base-200"><td colspan="6" class="font-semibold"><?= h(date('l, d M Y', strtotime($d))) ?></td></tr><?php endif; ?>
-<tr class="cursor-pointer hover:bg-base-200/60" onclick="location.href='task.php?id=<?= (int)$t['task_id'] ?>'"><?= taskRowCells($t) ?><td><?= h($t['driver_name'] ?? '-') ?></td><td><?= h($t['destination'] ?? $t['description'] ?? '') ?></td><td><?= taskStatusBadge($t['status']) ?></td></tr>
+<tr class="bg-base-200"><td colspan="7" class="font-semibold"><?= h(date('l, d M Y', strtotime($d))) ?></td></tr><?php endif; ?>
+<tr class="cursor-pointer hover:bg-base-200/60" onclick="location.href='task.php?id=<?= (int)$t['task_id'] ?>'"><?= taskRowCells($t) ?><td><?= h($t['driver_name'] ?? '-') ?></td><td><?= h($t['requester_name'] ?? '-') ?></td><td><?= h($t['destination'] ?? $t['description'] ?? '') ?></td><td><?= taskStatusBadge($t['status']) ?></td></tr>
 <?php endforeach; ?>
 </tbody></table></div></div>
 <?php endif; ?>
