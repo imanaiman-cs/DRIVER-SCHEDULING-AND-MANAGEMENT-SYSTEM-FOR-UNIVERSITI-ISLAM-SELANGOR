@@ -1,5 +1,5 @@
 <?php
-// UC034 Manage Pickup Location (VehicleController): add, update, deactivate, never delete; Administrative Assistant only.
+// UC034 Manage Pickup Location (VehicleController): add, update, deactivate, never delete; Administrative Assistant and Head of Admin only.
 $aa = ['role' => User::AA];
 return [
     'UC034A adds an Active pickup location' => function () use ($aa) {
@@ -31,9 +31,10 @@ return [
         assert_true(!in_array($id, array_map('intval', array_column($c->listLocations(true), 'pickup_location_id')), true));
         assert_true(in_array($id, array_map('intval', array_column($c->listLocations(false), 'pickup_location_id')), true), 'never deleted');
     },
-    'UC034 is for the Administrative Assistant only' => function () {
+    'UC034 is for the Administrative Assistant and the Head of Admin only' => function () {
         $c = new VehicleController();
-        assert_true(!$c->addLocation(['role' => User::HOA], 'X')['ok']);
+        $hoaName = 'HOA Test Gate ' . uniqid();
+        assert_true($c->addLocation(['role' => User::HOA], $hoaName)['ok'], 'the Head of Admin can do all AA use cases');
         assert_true(!$c->addLocation(['role' => User::STAFF], 'X')['ok']);
         assert_true(!class_exists('PickupLocationController'), 'PickupLocationController merged into VehicleController');
     },

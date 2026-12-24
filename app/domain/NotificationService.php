@@ -43,6 +43,12 @@ class NotificationService
         $this->notify(array_column(User::findByRole($role), 'user_id'), $message, $link);
     }
 
+    /** Everything the Administrative Assistant must act on goes to the Head of Admin as well (the Head of Admin can do all the AA use cases). */
+    public function notifyAdmins(string $message, ?string $link = null): void
+    {
+        $this->notify(array_merge(array_column(User::findByRole(User::AA), 'user_id'), array_column(User::findByRole(User::HOA), 'user_id')), $message, $link);
+    }
+
     /** Sends one e-mail through SMTP. True when it was sent (or e-mail is switched off and it was only logged). */
     public function sendEmail(?string $to, string $subject, string $body, ?string $html = null, array $meta = []): bool
     {
