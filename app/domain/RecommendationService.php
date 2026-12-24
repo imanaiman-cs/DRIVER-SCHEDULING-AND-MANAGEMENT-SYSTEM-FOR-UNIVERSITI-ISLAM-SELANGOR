@@ -109,7 +109,6 @@ class RecommendationService
         foreach ($rules as $r) {
             $text = match ($r['fact']) {
                 'on_welfare_duty' => 'On welfare duty on ' . $this->welfareDates((int)$driver['driver_id'], $ctx['start'], $ctx['end']),
-                'just_finished_welfare_duty' => 'Just finished welfare duty at 12:00 am, ' . rtrim(rtrim(number_format((float)Driver::welfareEndedBefore((int)$driver['driver_id'], $ctx['start']), 1, '.', ''), '0'), '.') . ' hours before this task',
                 default => (string)($r['description'] ?: $r['rule_name']),
             };
             $out[] = ['code' => $r['rule_code'], 'text' => $text];
