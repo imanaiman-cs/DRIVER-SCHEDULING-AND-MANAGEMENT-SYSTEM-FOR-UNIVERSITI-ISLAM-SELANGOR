@@ -168,7 +168,7 @@ function currentUser(): array
     return $u;
 }
 
-/** Administrative Assistant or Head of Admin (shared admin area; AA-only use cases enforce requireRoles([User::AA])). */
+/** Administrative Assistant or Head of Admin (shared admin area; all use cases of the AA are open to the Head of Admin too). */
 function isAdmin(): bool
 {
     return in_array($_SESSION['role'] ?? '', [User::AA, User::HOA], true);
