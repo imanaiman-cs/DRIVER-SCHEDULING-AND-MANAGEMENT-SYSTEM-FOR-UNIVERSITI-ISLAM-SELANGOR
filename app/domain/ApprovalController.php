@@ -77,7 +77,7 @@ class ApprovalController
             Request::updateStatus($requestID, Request::APPROVED_BY_HOD, $uid, $comment !== '' ? $comment : null, ['hod_id' => $uid, 'hod_approved_date' => date('Y-m-d H:i:s')]);
             Database::commit();
             if ($r['driver_option'] === Request::WITH_DRIVER) {
-                $this->notifier->notifyRole(User::AA, ($r['is_urgent'] ? 'URGENT. ' : '') . 'Request ' . $this->requests->oneLine($r) . ' is waiting for driver assignment.', 'admin/assign_driver.php?id=' . $requestID);
+                $this->notifier->notifyAdmins(($r['is_urgent'] ? 'URGENT. ' : '') . 'Request ' . $this->requests->oneLine($r) . ' is waiting for driver assignment.', 'admin/assign_driver.php?id=' . $requestID);
             } else {
                 $this->notifier->notifyRole(User::HOA, 'Request ' . $this->requests->oneLine($r) . " ({$r['driver_option']}) is waiting for your approval.", 'admin/approvals.php');
             }
@@ -271,7 +271,7 @@ class ApprovalController
             $this->notifier->notify([(int)$sc['driver_id']], "Your schedule change for $dates was approved. You will not be given tasks on those dates.", 'driver/schedule_change.php');
             if ($moved) {
                 $list = implode('; ', array_map(fn($t) => fmtPeriod($t['start_datetime'], $t['end_datetime']) . ' ' . $t['plate_no'], $moved));
-                $this->notifier->notifyRole(User::AA, "{$sc['driver_name']} has an approved schedule change for $dates. Please replace the driver of: $list.", 'admin/assign_driver.php?tab=replace');
+                $this->notifier->notifyAdmins("{$sc['driver_name']} has an approved schedule change for $dates. Please replace the driver of: $list.", 'admin/assign_driver.php?tab=replace');
             }
             return wfOk('The schedule change was approved.' . ($moved ? ' ' . count($moved) . ' task(s) returned to Waiting for Driver for replacement.' : ''));
         }

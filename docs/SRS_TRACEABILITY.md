@@ -80,16 +80,16 @@ over HTTP) and the rules by `tests/RulesTest.php`, `tests/RecommenderTest.php`, 
 
 | Use case | Actor(s) | Page(s) | Domain / Data method(s) |
 |---|---|---|---|
-| UC001 Manage Staff and Driver Account | AA only | `admin/users.php` | `AccountController::listAccounts`, `confirmRole`, `deactivateAccount`, `activateAccount` |
-| UC001A Create Driver Account | AA only | `admin/add_driver.php` | `AccountController::createDriverAccount` |
-| UC001B–D View / Update / Deactivate | AA only | `admin/view_user.php`, `admin/edit_user.php` | `AccountController::getProfile`, `updateAccount`, `deactivateBlockers` |
-| UC002 Manage Vehicle | AA only | `admin/vehicles.php`, `add_vehicle.php`, `view_vehicle.php`, `edit_vehicle.php` | `VehicleController::addVehicle`, `updateVehicle`, `deactivateVehicle`, `moveBooking` |
-| UC003 Assign Request Task | AA only | `admin/assign_driver.php` | `AssignmentController::assignRequestTask`, `requestUnits`, `taskWindows`, `VehicleController::freeForRequest` |
-| UC004 Manage Internal Task | AA only | `admin/internal_tasks.php` | `TaskController::addInternalTask`, `updateInternalTask`, `deleteInternalTask` |
-| UC005 Assign Internal Task | AA only | `admin/internal_tasks.php?assign=` | `AssignmentController::assignInternalTask` |
-| UC006 Manage Welfare Duty | AA only | `admin/welfare.php` | `TaskController::createWelfareWeek`, `updateWelfareDay`, `deleteWelfareDay`, `deleteWelfareWeek` |
-| UC007 Assign Welfare Duty Task | AA only | `admin/welfare.php` | `AssignmentController::assignWelfareDuty` |
-| UC008 Replace Driver | AA only | `admin/replace_driver.php`, `admin/schedule.php?view=replace` | `AssignmentController::replaceDriver`, `listWaiting('Replacement')` |
+| UC001 Manage Staff and Driver Account | AA or HOA | `admin/users.php` | `AccountController::listAccounts`, `confirmRole`, `deactivateAccount`, `activateAccount` |
+| UC001A Create Driver Account | AA or HOA | `admin/add_driver.php` | `AccountController::createDriverAccount` |
+| UC001B–D View / Update / Deactivate | AA or HOA | `admin/view_user.php`, `admin/edit_user.php` | `AccountController::getProfile`, `updateAccount`, `deactivateBlockers` |
+| UC002 Manage Vehicle | AA or HOA | `admin/vehicles.php`, `add_vehicle.php`, `view_vehicle.php`, `edit_vehicle.php` | `VehicleController::addVehicle`, `updateVehicle`, `deactivateVehicle`, `moveBooking` |
+| UC003 Assign Request Task | AA or HOA | `admin/assign_driver.php` | `AssignmentController::assignRequestTask`, `requestUnits`, `taskWindows`, `VehicleController::freeForRequest` |
+| UC004 Manage Internal Task | AA or HOA | `admin/internal_tasks.php` | `TaskController::addInternalTask`, `updateInternalTask`, `deleteInternalTask` |
+| UC005 Assign Internal Task | AA or HOA | `admin/internal_tasks.php?assign=` | `AssignmentController::assignInternalTask` |
+| UC006 Manage Welfare Duty | AA or HOA | `admin/welfare.php` | `TaskController::createWelfareWeek`, `updateWelfareDay`, `deleteWelfareDay`, `deleteWelfareWeek` |
+| UC007 Assign Welfare Duty Task | AA or HOA | `admin/welfare.php` | `AssignmentController::assignWelfareDuty` |
+| UC008 Replace Driver | AA or HOA | `admin/replace_driver.php`, `admin/schedule.php?view=replace` | `AssignmentController::replaceDriver`, `listWaiting('Replacement')` |
 | UC009 Recommend Driver | inside UC003/005/007/008 | — | `RecommendationService::recommendDrivers`, `calculateScore`, `unavailableReason`, `RuleEngine`, `FactBuilder` |
 | UC010 View Driver Schedule | AA, HoA | `admin/schedule.php`, `admin/task.php` | `ReportController::getSchedule` |
 | UC011 View Report / UC012 Export | AA, HoA | `admin/reports.php` | `ReportController::generateReport`, `exportReport` |
@@ -111,10 +111,10 @@ over HTTP) and the rules by `tests/RulesTest.php`, `tests/RecommenderTest.php`, 
 | UC028 Add Comment | HoD, HoA | reason dialog on every Reject (`assets/js/ui.js`) | stored in `request_status_history.remark` and `reject_reason` columns |
 | UC029 View Notification | All roles | `notifications.php`, bell in `includes/sidebar.php`, `ajax/notifications.php` | `NotificationService::listForUser`, `openNotification`, `markAllRead`, `countUnread` |
 | UC030 Delete Notification | All roles | `notifications.php`, `ajax/notifications.php` | `NotificationService::deleteNotification`, `deleteMany`, `deleteRead`, `deleteAll` |
-| UC031 View Staff Account | AA only | `admin/users.php`, `admin/view_user.php` | `AccountController::listAccounts`, `getProfile` |
-| UC032 Update Staff Role | AA only | `admin/edit_user.php`, `admin/view_user.php` | `AccountController::updateAccount`, `deactivateAccount`, `activateAccount`, `deactivateBlockers` |
-| UC033 Approve/Reject Staff Role | AA only | `admin/users.php` (Pending tab) | `AccountController::confirmRole` |
-| UC034 Manage Pickup Location | AA only | `admin/pickup_locations.php` | `VehicleController::listLocations`, `addLocation`, `updateLocation`, `deactivateLocation` |
+| UC031 View Staff Account | AA or HOA | `admin/users.php`, `admin/view_user.php` | `AccountController::listAccounts`, `getProfile` |
+| UC032 Update Staff Role | AA or HOA | `admin/edit_user.php`, `admin/view_user.php` | `AccountController::updateAccount`, `deactivateAccount`, `activateAccount`, `deactivateBlockers` |
+| UC033 Approve/Reject Staff Role | AA or HOA | `admin/users.php` (Pending tab) | `AccountController::confirmRole` |
+| UC034 Manage Pickup Location | AA or HOA | `admin/pickup_locations.php` | `VehicleController::listLocations`, `addLocation`, `updateLocation`, `deactivateLocation` |
 
 ## Data dictionary → tables (`dsms_db`, 18 tables)
 
