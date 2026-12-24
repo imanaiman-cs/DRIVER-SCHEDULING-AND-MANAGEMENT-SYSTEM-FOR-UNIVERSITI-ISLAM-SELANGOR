@@ -1,6 +1,6 @@
 <?php
 // ============================================================
-// admin/pickup_locations.php  -  View Layer: UC034 Manage Pickup Location (Administrative Assistant only)
+// admin/pickup_locations.php  -  View Layer: UC034 Manage Pickup Location (Administrative Assistant and Head of Admin)
 //   UC034A Add, UC034B View, UC034C Update, UC034D Deactivate (a location is never deleted)
 // ============================================================
 $current_page = 'pickup_locations.php';
