@@ -710,6 +710,7 @@ $exact = [
     'Current driver:' => 'Pemandu semasa:',
     'Outbound' => 'Pergi',
     'Return' => 'Balik',
+    'Requested by' => 'Dimohon oleh',
     'Return trip' => 'Perjalanan balik',
     'Trip' => 'Perjalanan',
     'Choose a driver' => 'Pilih pemandu',

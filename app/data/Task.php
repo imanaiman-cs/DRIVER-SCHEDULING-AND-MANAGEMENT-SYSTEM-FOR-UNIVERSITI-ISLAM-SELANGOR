@@ -21,7 +21,7 @@ class Task
     public const BUSY = [self::DRIVER_ASSIGNED, self::APPROVED, self::COMPLETED];
 
     private const COLS = "t.*, v.plate_no, v.brand, v.model, v.type AS vehicle_type, v.photo AS vehicle_photo, v.licence_required, v.current_mileage, v.fuel_level AS vehicle_fuel_level,
-                                  du.name AS driver_name, du.phone_no AS driver_phone,
+                                  du.name AS driver_name, du.phone_no AS driver_phone, ru.name AS requester_name,
                                   vbv.name AS vendor_name, vb.plate_no AS vendor_plate_no,
                                   vb.driver_name AS vendor_driver_name, vb.driver_phone AS vendor_driver_phone,
                                   r.destination, r.address, COALESCE(NULLIF(pl.name, ''), r.pickup_location_other) AS pickup_location_name, r.purpose, r.no_of_passengers, r.requester_id, r.status AS request_status,
@@ -80,6 +80,7 @@ class Task
         $w = ["t.status NOT IN ('Cancelled', 'Rejected')", 't.start_datetime < ?', 't.end_datetime > ?', 't.vendor_bus_id IS NULL']; $p = [$end, $start];
         if (!empty($filter['driver_id'])) { $w[] = 't.driver_id = ?'; $p[] = (int)$filter['driver_id']; }
         if (!empty($filter['vehicle_id'])) { $w[] = 't.vehicle_id = ?'; $p[] = (int)$filter['vehicle_id']; }
+        if (!empty($filter['vehicle_type'])) { $w[] = 'v.type = ?'; $p[] = (string)$filter['vehicle_type']; }
         return Database::query(self::SELECT . ' WHERE ' . implode(' AND ', $w) . ' ORDER BY t.start_datetime', $p);
     }
 
