@@ -148,7 +148,7 @@ class AccountController
         $this->clearVerification();
         if ($role === User::HOD) {
             $dn = Department::findByID($dept)['department_name'];
-            $this->notifier->notifyRole(User::AA, "$name ({$v['staff_id']}) registered as Head of Department of $dn. Please confirm the role.", 'admin/users.php?tab=pending');
+            $this->notifier->notifyAdmins("$name ({$v['staff_id']}) registered as Head of Department of $dn. Please confirm the role.", 'admin/users.php?tab=pending');
             return wfOk('Your account was created. You can use the system as Staff until the Administrative Assistant confirms your Head of Department role.', ['user_id' => $uid]);
         }
         return wfOk('Your account was created. You can now sign in.', ['user_id' => $uid]);
