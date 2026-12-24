@@ -1,7 +1,7 @@
 <?php
 // ============================================================
 // SDD_CLASS_202 - VehicleController (Domain Layer, SDD_PKG_200)
-// Rules for adding, viewing, updating and deactivating vehicles (UC002) and pickup locations (UC034, AA only).
+// Rules for adding, viewing, updating and deactivating vehicles (UC002) and pickup locations (UC034, AA and HOA).
 // A vehicle with upcoming bookings cannot go Under Maintenance or be deactivated until each booking is moved to
 // another vehicle (UC002C 3.2, UC002D 3.1).
 // ============================================================
@@ -211,7 +211,7 @@ class VehicleController
         return wfOk("The booking was moved to {$nv['plate_no']}.");
     }
 
-    // ---------------------------------------------------------------- UC034 Manage Pickup Location (AA only)
+    // ---------------------------------------------------------------- UC034 Manage Pickup Location (AA and HOA)
 
     /** UC034B: lists pickup locations (all or Active only). */
     public function listLocations(bool $activeOnly = false): array

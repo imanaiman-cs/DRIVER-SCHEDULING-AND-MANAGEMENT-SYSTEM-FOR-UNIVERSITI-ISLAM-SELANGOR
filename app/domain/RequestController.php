@@ -287,7 +287,7 @@ class RequestController
         $r = Request::findByID($id);
         $line = $this->oneLine($r);
         if ($ptype === Request::PERSONAL) {
-            $this->notifier->notifyRole(User::AA, ($r['is_urgent'] ? 'URGENT. ' : '') . "New Personal lorry request $line.", 'admin/assign_driver.php?id=' . $id);
+            $this->notifier->notifyAdmins(($r['is_urgent'] ? 'URGENT. ' : '') . "New Personal lorry request $line.", 'admin/assign_driver.php?id=' . $id);
             $to = 'the Administrative Assistant';
         } else {
             $head = $this->approverOf($r);

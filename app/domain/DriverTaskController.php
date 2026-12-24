@@ -182,7 +182,7 @@ class DriverTaskController
         if ($d['vehicle_condition'] === 'Problem') {
             $msg = "VEHICLE PROBLEM ({$d['problem_type']}) on {$t['plate_no']}: {$d['problem_desc']}. " . ($d['can_be_used'] ? 'It can still be used.' : 'It cannot be used and is now Under Maintenance.') . ' ' . $msg;
         }
-        $this->notifier->notifyRole(User::AA, $msg, 'admin/task.php?id=' . $t['task_id']);
+        $this->notifier->notifyAdmins($msg, 'admin/task.php?id=' . $t['task_id']);
     }
 
     // ---------------------------------------------------------------- UC022 Request Schedule Change
