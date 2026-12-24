@@ -14,6 +14,7 @@ class RuleEngine
 
     private FactBuilder $facts;
     private array $log = [];
+    private ?array $batchWarnings = null;
     private ?array $batchRules = null;   // set while one recommendation / filter run is going: the rules are read once, not once per driver
 
     public function __construct(?FactBuilder $facts = null)
@@ -76,9 +77,31 @@ class RuleEngine
         return null;
     }
 
+    /**
+     * The warning rules (type 'warning') whose condition is TRUE for the driver, in sequence_no order. A warning never removes the driver
+     * and has no effect on the score; it is only shown to the Administrative Assistant.
+     * @return array[] the rows of filter_rule
+     */
+    public function warnings(array $driver, array $ctx): array
+    {
+        $out = [];
+        foreach ($this->batchWarnings ?? $this->loadWarnings() as $r) {
+            if ($this->compare($this->facts->fact($r['fact'], $driver, $ctx), $r['operator'], $r['value'])) { $out[] = $r; }
+        }
+        return $out;
+    }
+
+    /** The active warning rules; a rule with an unknown fact or operator is rejected. */
+    public function loadWarnings(): array
+    {
+        $rules = FilterRule::findActive('warning');
+        foreach ($rules as $r) { $this->validate($r); }
+        return $rules;
+    }
+
     /** Reads the rules once for a run over many drivers; call endBatch() afterwards. */
-    public function beginBatch(): void { $this->batchRules = $this->loadRules(); }
-    public function endBatch(): void { $this->batchRules = null; }
+    public function beginBatch(): void { $this->batchRules = $this->loadRules(); $this->batchWarnings = $this->loadWarnings(); }
+    public function endBatch(): void { $this->batchRules = null; $this->batchWarnings = null; }
 
     /** @return array{eligible: array, removed: array} drivers that stay, and driver_id => the rule that removed each. */
     public function filter(array $drivers, array $ctx, array $skipFacts = []): array
