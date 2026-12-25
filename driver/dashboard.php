@@ -21,7 +21,7 @@ foreach (Driver::licenceMap($me) as $cls => $exp) {
         echo '<div class="alert alert-soft alert-warning mb-5"><i class="fas fa-id-card"></i><span>Your ' . h($cls) . ' licence ' . ($exp < date('Y-m-d') ? 'expired' : 'expires') . ' on ' . h(fmtD($exp)) . '. Please renew it and inform the Vehicle Section.</span></div>';
     }
 }
-echo '<div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">'
+echo '<div class="dash-strip">'
    . dashKpi('Tasks this month', $c['tasks'], 'route', 'primary', 'tasks.php')
    . dashKpi('Weekend tasks this month', $c['weekend'], 'calendar-week', 'warning')
    . dashKpi('Welfare duties this month', $c['welfare'], 'moon', 'info')

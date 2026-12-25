@@ -32,7 +32,7 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
                        : [['Assign Request Task', 'assign_driver.php', 'user-plus', true], ['Driver Schedule', 'schedule.php', 'calendar-days', false]],
                 $me['role'] . ' · ' . date('l, j F Y'));
 ?>
-<div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+<div class="dash-strip">
     <?php if ($isHoa): ?>
         <?= dashKpi('Waiting for your approval', $hoaN, 'stamp', $hoaN ? 'primary' : 'success', 'approvals.php') ?>
         <?= dashKpi('Schedule changes waiting', (int)$pending['schedule'], 'calendar-xmark', $pending['schedule'] ? 'warning' : 'success', 'schedule_changes.php') ?>
@@ -47,7 +47,7 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
 </div>
 <div class="grid grid-cols-12 gap-5">
     <?php if ($isHoa): ?>
-    <section class="dash-card col-span-12 xl:col-span-7">
+    <section class="dash-card<?= ($hoaN || $pending['schedule']) ? ' dash-need' : '' ?> col-span-12 xl:col-span-7">
         <h2><span><i class="fas fa-stamp"></i>Waiting for your approval</span><a href="approvals.php">Open</a></h2>
         <?php if (!$hoaN && !$pending['schedule']): ?><?= dashEmpty('Nothing is waiting for your approval.', 'circle-check') ?><?php else: ?>
             <?php if ($pending['head']): ?><a class="dash-row" href="approvals.php?tab=head"><span><i class="fas fa-building me-1 text-primary"></i>BPI / department requests</span><span class="badge badge-primary"><?= (int)$pending['head'] ?></span></a><?php endif; ?>
@@ -59,33 +59,36 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
         <?php endif; ?>
     </section>
     <?php else: ?>
-    <section class="dash-card col-span-12 xl:col-span-7">
-        <h2><span><i class="fas fa-user-plus"></i>Waiting for driver assignment</span><a href="assign_driver.php">Open</a></h2>
+    <section class="dash-card<?= $assignQ ? ' dash-need' : '' ?> col-span-12 xl:col-span-7">
+        <h2><span><i class="fas fa-user-plus"></i>Waiting for driver assignment<?= $assignQ ? ' (' . count($assignQ) . ')' : '' ?></span><a href="assign_driver.php">Open</a></h2>
         <?php if (!$assignQ): ?><?= dashEmpty('No request is waiting for a driver.', 'circle-check') ?><?php endif; ?>
         <?php foreach (array_slice($assignQ, 0, 6) as $r): ?>
         <a class="dash-row" href="assign_driver.php?id=<?= (int)$r['request_id'] ?>"><span><strong>#<?= (int)$r['request_id'] ?></strong> <?= h($r['requester_name']) ?> &rarr; <?= h($r['destination']) ?><?= urgentBadge($r) ?>
             <span class="block text-xs text-base-content/65"><?= h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) ?> &middot; <?= h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) ?></span></span>
             <span class="btn btn-xs btn-primary">Assign</span></a>
         <?php endforeach; ?>
+        <?= dashMore(count($assignQ), 6, 'assign_driver.php') ?>
     </section>
     <?php endif; ?>
-    <section class="dash-card col-span-12 xl:col-span-5">
+    <section class="dash-card<?= ($problems || $expiring || $pendingRoles) ? ' dash-need' : '' ?> col-span-12 xl:col-span-5">
         <h2><span><i class="fas fa-bell"></i>Attention</span></h2>
         <?php $any = false; ?>
         <?php if ($replace): $any = true; ?><a class="dash-row" href="assign_driver.php?tab=replace"><span><i class="fas fa-user-pen me-1 text-error"></i><?= count($replace) ?> task(s) need a replacement driver</span><span class="text-xs">Replace</span></a><?php endif; ?>
         <?php if ($isHoa && $pending['schedule']): $any = true; ?><a class="dash-row" href="schedule_changes.php"><span><i class="fas fa-calendar-xmark me-1 text-warning"></i><?= (int)$pending['schedule'] ?> schedule change(s) waiting</span><span class="text-xs">Open</span></a><?php endif; ?>
         <?php if ($pendingRoles): $any = true; ?><a class="dash-row" href="users.php?tab=pending"><span><i class="fas fa-user-tie me-1 text-info"></i><?= $pendingRoles ?> Head of Department role(s) to confirm</span><span class="text-xs">Open</span></a><?php endif; ?>
         <?php foreach ($problems as $p): $any = true; ?><a class="dash-row" href="task.php?id=<?= (int)$p['task_id'] ?>"><span><i class="fas fa-car-burst me-1 text-error"></i><?= h($p['plate_no']) ?>: <?= h($p['problem_type']) ?><span class="block text-xs text-base-content/65"><?= h($p['problem_desc']) ?> (<?= h($p['driver_name']) ?>)</span></span><span class="text-xs"><?= $p['can_be_used'] ? 'usable' : 'not usable' ?></span></a><?php endforeach; ?>
-        <?php foreach ($expiring as $e): $any = true; ?><a class="dash-row" href="view_user.php?id=<?= (int)$e['driver_id'] ?>"><span><i class="fas fa-id-card me-1 text-warning"></i><?= h($e['name']) ?>: <?= h($e['licence_class']) ?> licence <?= $e['licence_expiry'] < date('Y-m-d') ? 'expired' : 'expires' ?> <?= h(fmtD($e['licence_expiry'])) ?></span></a><?php endforeach; ?>
+        <?php foreach (array_slice($expiring, 0, 5) as $e): $any = true; ?><a class="dash-row" href="view_user.php?id=<?= (int)$e['driver_id'] ?>"><span><i class="fas fa-id-card me-1 text-warning"></i><?= h($e['name']) ?>: <?= h($e['licence_class']) ?> licence <?= $e['licence_expiry'] < date('Y-m-d') ? 'expired' : 'expires' ?> <?= h(fmtD($e['licence_expiry'])) ?></span></a><?php endforeach; ?>
+        <?= dashMore(count($expiring), 5, 'users.php') ?>
         <?php if (!$any): ?><?= dashEmpty('Nothing needs attention.', 'circle-check') ?><?php endif; ?>
     </section>
     <section class="dash-card col-span-12 xl:col-span-8">
         <h2><span><i class="fas fa-calendar-day"></i>Today</span><a href="schedule.php">Driver Schedule</a></h2>
         <?php if (!$today): ?><?= dashEmpty('No task today.', 'mug-hot') ?><?php endif; ?>
-        <?php foreach ($today as $t): ?>
+        <?php foreach (array_slice($today, 0, 8) as $t): ?>
         <a class="dash-row" href="task.php?id=<?= (int)$t['task_id'] ?>"><span><strong><?= $t['task_source'] === Task::WELFARE ? '24 h' : h(date('H:i', strtotime($t['start_datetime']))) ?></strong> <?= h(taskTypeLabel($t)) ?><?= $t['destination'] ? ' &rarr; ' . h($t['destination']) : '' ?>
             <span class="block text-xs text-base-content/65"><?= h($t['driver_name'] ?? 'Waiting for driver') ?></span></span><span><?= plate($t['plate_no']) ?> <?= taskStatusBadge($t['status']) ?></span></a>
         <?php endforeach; ?>
+        <?= dashMore(count($today), 8, 'schedule.php') ?>
     </section>
     <section class="dash-card col-span-12 xl:col-span-4">
         <h2><span><i class="fas fa-bus"></i>Fleet</span><a href="vehicles.php">Vehicle</a></h2>
