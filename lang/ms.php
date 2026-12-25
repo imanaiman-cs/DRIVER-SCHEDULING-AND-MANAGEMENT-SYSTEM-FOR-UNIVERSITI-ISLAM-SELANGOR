@@ -742,6 +742,7 @@ $exact = [
     'This trip is less than 2 days away. The request may not be approved in time. Please confirm that you want to continue.' => 'Perjalanan ini kurang daripada 2 hari lagi. Permohonan mungkin tidak diluluskan tepat pada masanya. Sila sahkan bahawa anda mahu meneruskan.',
     'The trip time has already passed.' => 'Masa perjalanan telah berlalu.',
     'The trip has already started, so the request can no longer be cancelled.' => 'Perjalanan telah bermula, jadi permohonan tidak boleh dibatalkan lagi.',
+    'Please write the reason.' => 'Sila tulis sebab.',
     'Please give a reason for cancelling (at least 3 characters).' => 'Sila nyatakan sebab pembatalan (sekurang-kurangnya 3 aksara).',
     'Please give a reason for rejecting (at least 3 characters).' => 'Sila nyatakan sebab penolakan (sekurang-kurangnya 3 aksara).',
     'Please give a reason for rejecting the assignment.' => 'Sila nyatakan sebab penolakan penugasan.',
