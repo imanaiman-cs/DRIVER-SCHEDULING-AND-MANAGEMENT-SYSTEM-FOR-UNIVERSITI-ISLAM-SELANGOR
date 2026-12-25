@@ -243,11 +243,11 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             <input class="input mt-2 w-full<?= $pickChoice === 'other' ? '' : ' hidden' ?><?= errClass($errors, 'pickup_location_other') ?>" id="pickup_location_other" name="pickup_location_other" maxlength="150" value="<?= h($pickOther) ?>" placeholder="Type the pickup location">
             <?= fieldError($errors, 'pickup_location_other') ?>
         </div>
-        <div class="col-span-6 md:col-span-3">
+        <div class="col-span-12 sm:col-span-6 md:col-span-3">
             <label class="mb-1 block text-sm font-medium" for="officer_name">Officer name</label>
             <input class="input w-full" id="officer_name" name="officer_name" maxlength="120" value="<?= $v('officer_name', $me['name']) ?>">
         </div>
-        <div class="col-span-6 md:col-span-3">
+        <div class="col-span-12 sm:col-span-6 md:col-span-3">
             <label class="mb-1 block text-sm font-medium" for="officer_phone">Officer phone</label>
             <input class="input w-full" id="officer_phone" name="officer_phone" maxlength="30" value="<?= $v('officer_phone', $me['phone_no'] ?? '') ?>">
         </div>

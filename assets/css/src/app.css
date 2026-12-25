@@ -1004,3 +1004,14 @@
 }
 
 @layer utilities { .dash-more { color: var(--color-primary); font-weight: 600; } }
+
+/* ---------- Phase E: forms ---------- */
+@layer utilities {
+  /* The field border colour above overrode daisyUI's error colour, so invalid fields never turned red */
+  .input-error, .select-error, .textarea-error, .file-input-error { border-color: var(--color-error); }
+  .input-error:focus, .input-error:focus-within, .select-error:focus, .select-error:focus-within, .textarea-error:focus, .file-input-error:focus {
+    border-color: var(--color-error); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-error) 18%, transparent);
+  }
+  /* On phones, action buttons in a table cell wrap instead of being cut off */
+  @media (max-width: 639px) { .table td.text-end.whitespace-nowrap { white-space: normal; } .table td.text-end .btn { margin-block: .125rem; } }
+}
