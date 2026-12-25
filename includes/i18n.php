@@ -15,12 +15,17 @@
 
 const UIS_LANG_COOKIE = 'uis_lang';
 
-/** 'ms' or 'en' */
+/** 'ms' or 'en': the cookie choice; otherwise Malay for drivers and English for everyone else */
 function uisLang(): string
 {
     static $lang = null;
     if ($lang === null) {
-        $lang = (($_COOKIE[UIS_LANG_COOKIE] ?? 'en') === 'ms') ? 'ms' : 'en';
+        // The user's own choice (cookie) wins. Without one: English, except for drivers, who start in Malay.
+        $pick = $_COOKIE[UIS_LANG_COOKIE] ?? null;
+        if ($pick !== 'ms' && $pick !== 'en') {
+            $pick = (($_SESSION['role'] ?? '') === User::DRIVER) ? 'ms' : 'en';
+        }
+        $lang = $pick;
     }
     return $lang;
 }
