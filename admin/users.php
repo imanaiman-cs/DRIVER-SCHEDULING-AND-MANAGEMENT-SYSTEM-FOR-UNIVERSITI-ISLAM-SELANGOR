@@ -66,8 +66,8 @@ echo tabsNav(['all' => 'All users', 'pending' => 'Pending Role'], $tab, fn($k) =
             </div>
         </div>
     </td>
-    <td><?= h($u['department_name']) ?></td>
-    <td><?= h($u['role']) ?><?php if ($u['pending_role']): ?><div><span class="badge badge-warning badge-sm">Asks: Head of Department</span></div><?php endif; ?></td>
+    <td class="min-w-48"><?= h($u['department_name']) ?></td>
+    <td class="whitespace-nowrap"><?= h($u['role']) ?><?php if ($u['pending_role']): ?><div><span class="badge badge-warning badge-sm">Asks: Head of Department</span></div><?php endif; ?></td>
     <td><?= userStatusBadge($u['status']) ?></td>
     <td class="text-end whitespace-nowrap">
         <?php if ($tab === 'pending'): ?>
