@@ -1,8 +1,10 @@
 # Uploaded photos (keep the folders, ignore the files)
 uploads/vehicles/*
 uploads/drivers/*
+uploads/avatars/*
 !uploads/vehicles/.gitkeep
 !uploads/drivers/.gitkeep
+!uploads/avatars/.gitkeep
 
 # Supporting documents for vehicle requests (private; keep folder + protection only)
 uploads/documents/*
