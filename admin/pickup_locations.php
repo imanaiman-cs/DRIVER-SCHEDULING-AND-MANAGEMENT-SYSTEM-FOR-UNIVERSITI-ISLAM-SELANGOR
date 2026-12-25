@@ -84,7 +84,7 @@ if ($formError && !$errors) { echo '<div class="alert alert-soft alert-error mb-
         <tr>
             <td class="font-medium"><?= h($r['name']) ?></td>
             <td><span class="badge badge-sm <?= $on ? 'badge-success' : 'badge-ghost' ?>"><?= h($r['status']) ?></span></td>
-            <td class="text-end whitespace-nowrap"><div class="flex justify-end gap-1.5">
+            <td class="text-end whitespace-nowrap"><div class="flex flex-wrap justify-end gap-1.5">
                 <a class="btn btn-sm btn-outline" href="pickup_locations.php?edit=<?= $id ?>" data-edit-loc="<?= $id ?>" data-edit-name="<?= h($r['name']) ?>"><i class="fas fa-pen"></i>Update</a>
                 <form method="post" class="inline"><input type="hidden" name="pickup_location_id" value="<?= $id ?>">
                     <?php if ($on): ?><input type="hidden" name="action" value="deactivate">
