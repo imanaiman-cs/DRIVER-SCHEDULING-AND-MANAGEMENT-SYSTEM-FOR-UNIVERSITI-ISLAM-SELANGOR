@@ -953,3 +953,25 @@
   .no-print, .drawer-side, .navbar { display: none !important; }
   .uis-page, .ember-panel { background: #ffffff !important; }
 }
+
+/* ---------- Pop-ups: no dark shadow behind them ----------
+   Dialogs, slide-in forms, the command palette and the mobile menu all use the same treatment:
+   the page behind is only blurred (with a faint light tint), and the box has a thin border instead of a drop shadow.
+   Without backdrop blur support the tint is stronger instead, so the pop-up still stands out. */
+@layer utilities {
+  .modal.modal-open, .modal[open], .modal:target, .modal-toggle:checked + .modal, .modal:popover-open,
+  .ad-backdrop, .drawer-side > .drawer-overlay {
+    background-color: color-mix(in oklab, var(--color-base-100) 75%, transparent);
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    .modal.modal-open, .modal[open], .modal:target, .modal-toggle:checked + .modal, .modal:popover-open,
+    .ad-backdrop, .drawer-side > .drawer-overlay {
+      background-color: color-mix(in oklab, var(--color-base-100) 28%, transparent);
+      backdrop-filter: blur(6px);
+    }
+  }
+  .modal-box, .ad-drawer, .uis-cmd-box {
+    box-shadow: none;
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 22%, transparent);
+  }
+}
