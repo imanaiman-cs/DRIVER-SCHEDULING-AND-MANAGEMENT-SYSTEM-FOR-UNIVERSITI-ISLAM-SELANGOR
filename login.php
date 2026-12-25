@@ -172,5 +172,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     })();
     </script>
+    <script src="assets/js/vendor/anime.umd.min.js"></script>
+    <script src="assets/js/motion.js?v=<?= @filemtime(__DIR__ . '/assets/js/motion.js') ?>"></script>
 </body>
 </html>
