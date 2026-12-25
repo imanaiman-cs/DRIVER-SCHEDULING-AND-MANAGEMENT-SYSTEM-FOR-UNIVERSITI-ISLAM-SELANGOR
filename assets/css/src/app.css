@@ -1002,3 +1002,5 @@
   .ember-panel .dash-card.dash-need { border-color: color-mix(in oklab, var(--color-warning) 45%, var(--color-base-300)); border-inline-start: 4px solid var(--color-warning); background: color-mix(in oklab, var(--color-warning) 5%, var(--color-base-100)); }
   .dash-need > h2 .fas { background: none; }
 }
+
+@layer utilities { .dash-more { color: var(--color-primary); font-weight: 600; } }

@@ -23,6 +23,13 @@ function dashKpi(string $label, $value, string $icon, string $tone, ?string $hre
     return $href ? '<a class="block h-full no-underline" href="' . dh($href) . '">' . $inner . '</a>' : $inner;
 }
 
+/** The last row of a capped list: "+ N more", linking to the full list. Empty when everything is shown. */
+function dashMore(int $total, int $shown, string $href): string
+{
+    $n = $total - $shown;
+    return $n > 0 ? '<a class="dash-row dash-more" href="' . dh($href) . '"><span>+ ' . $n . ' more</span><span class="text-xs">View all</span></a>' : '';
+}
+
 /** The steps of a request, with the current one marked. */
 function dashStepper(array $r): string
 {
