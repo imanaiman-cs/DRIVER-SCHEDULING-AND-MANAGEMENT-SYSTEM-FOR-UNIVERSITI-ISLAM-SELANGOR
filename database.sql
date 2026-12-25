@@ -410,8 +410,8 @@ INSERT INTO `user` (user_id, staff_id, name, email, phone_no, address, photo, pa
  (3,'hos002','Hajah Rohana binti Ismail','rohana@uis.edu.my','03-5543 0003',NULL,NULL,'$2y$10$EMt3gvCOw8VPZYTePeAHMe4g.Jnqic7ZOKbPJFYVnc5yTpVzQAKgC','Head of Department',NULL,3,'Active'),
  (4,'hos003','Dr. Nor Azlina binti Hashim','azlina@uis.edu.my','03-5543 0004',NULL,NULL,'$2y$10$Dp2tDjvqnNaV6a3tgJHGVOEmcGNdO4845UMA6iln3fzdV41dPh9Yi','Head of Department',NULL,2,'Active'),
  (5,'hos004','Azman bin Yusof','azman@uis.edu.my','03-5543 0005',NULL,NULL,'$2y$10$A1K5YcFRgoCEECRP5kKAeuup3ytDP8gnJXJ.H2Om/4q0g5MJ/EF2e','Head of Department',NULL,4,'Active'),
- (6,'3304','Khairul Hafizi bin Jamal','khairulhafizi@uis.edu.my','03-8911 7000',NULL,'uploads/avatars/3304.png','$2y$10$tmBpnZk4T.328S32nigTr.dlo8UDVlZ3Krtfq8GQf27E6Otn.mRpq','Administrative Assistant',NULL,5,'Active'),
- (7,'1109','Mohd Inzar bin Mohd Tajuddin','mohdinzar@uis.edu.my','03-8925 4458',NULL,'uploads/avatars/1109.png','$2y$10$v2.jmXmoAS7XeU.WoxwtQectjUj5ILl8p5nxdF4DU4nA57ve19ufy','Head of Admin',NULL,5,'Active'),
+ (6,'3304','Khairul Hafizi bin Jamal','khairulhafizi@uis.edu.my','03-8911 7000',NULL,NULL,'$2y$10$tmBpnZk4T.328S32nigTr.dlo8UDVlZ3Krtfq8GQf27E6Otn.mRpq','Administrative Assistant',NULL,5,'Active'),
+ (7,'1109','Mohd Inzar bin Mohd Tajuddin','mohdinzar@uis.edu.my','03-8925 4458',NULL,NULL,'$2y$10$v2.jmXmoAS7XeU.WoxwtQectjUj5ILl8p5nxdF4DU4nA57ve19ufy','Head of Admin',NULL,5,'Active'),
  (8,'stf001','Norliza binti Abdul Rahman','norliza@uis.edu.my','012-300 0001','No. 4, Jalan Bangi Avenue 2, 43000 Kajang',NULL,'$2y$10$gn6GEc7uhHJ2aTRhSmXXOOjRmv1lrkuzSfYYpDsSC5GYte.211j52','Staff',NULL,3,'Active'),
  (9,'stf002','Muhammad Syafiq bin Zainal','syafiq@uis.edu.my','012-300 0002',NULL,NULL,'$2y$10$X3kvDYNDTKbDTG3O/f7LY.gv5cN3Olxi7CjSm5kZL8pHfWhbkQIIO','Staff',NULL,2,'Active'),
  (10,'stf003','Siti Aishah binti Mohd Yusof','aishah@uis.edu.my','012-300 0003',NULL,NULL,'$2y$10$HFOsO8WRHtC0UbpnUneC3edSsZKmJbshoFljCo/qu65hJwFm2zmVO','Staff',NULL,4,'Active'),
@@ -428,8 +428,8 @@ INSERT INTO `user` (user_id, staff_id, name, email, phone_no, address, photo, pa
  (21,'drv011','Hairul Nizam bin Kamaruddin','hairul@uis.edu.my','013-1234567',NULL,NULL,'$2y$10$O2arGw2BzBnUfPdVX4wFM.D9YOubc80sXGz1qkue4UbiYemtL7hiq','Driver',NULL,5,'Inactive'),
  (22,'drv012','Azhari bin Mahmud','azhari@uis.edu.my','017-2345670',NULL,NULL,'$2y$10$bUci0/04gG6b3KbmnwIBt.po6zAfSGCntKArIekZq18VpPAS0Ejny','Driver',NULL,5,'Active'),
  (23,'stf004','Dr. Hakim bin Razali','hakim.razali@uis.edu.my','012-300 0004',NULL,NULL,'$2y$10$/owAZis1ncpLEBEaWM/SY.lGlOKtIQENYPcZt6oPdXvPL/URQ4PS6','Staff','Head of Department',6,'Active'),
- (24,'1303','Nur Zahidah binti Mustafa','nurzahidah@uis.edu.my','03-8911 7000',NULL,'uploads/avatars/1303.png','$2y$10$v2.jmXmoAS7XeU.WoxwtQectjUj5ILl8p5nxdF4DU4nA57ve19ufy','Head of Admin',NULL,5,'Active'),
- (25,'2120','Normala binti Mohamed Najib','normala@uis.edu.my','03-8911 7000',NULL,'uploads/avatars/2120.png','$2y$10$v2.jmXmoAS7XeU.WoxwtQectjUj5ILl8p5nxdF4DU4nA57ve19ufy','Head of Admin',NULL,5,'Active');
+ (24,'1303','Nur Zahidah binti Mustafa','nurzahidah@uis.edu.my','03-8911 7000',NULL,NULL,'$2y$10$v2.jmXmoAS7XeU.WoxwtQectjUj5ILl8p5nxdF4DU4nA57ve19ufy','Head of Admin',NULL,5,'Active'),
+ (25,'2120','Normala binti Mohamed Najib','normala@uis.edu.my','03-8911 7000',NULL,NULL,'$2y$10$v2.jmXmoAS7XeU.WoxwtQectjUj5ILl8p5nxdF4DU4nA57ve19ufy','Head of Admin',NULL,5,'Active');
 
 -- Drivers (driver_id = user_id). drv008's licence has expired (never recommended); drv011 is inactive.
 INSERT INTO driver (driver_id, join_date) VALUES
