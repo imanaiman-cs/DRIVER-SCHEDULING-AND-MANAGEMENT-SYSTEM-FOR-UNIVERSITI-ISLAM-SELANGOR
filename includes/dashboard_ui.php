@@ -16,7 +16,8 @@ function dashKpi(string $label, $value, string $icon, string $tone, ?string $hre
         $arrow = $flat ? 'minus' : ($up ? 'arrow-trend-up' : 'arrow-trend-down');
         $t = '<span class="dash-trend ' . $cls . '" title="Compared with last month"><i class="fas fa-' . $arrow . '"></i> ' . ($trend['pct'] === null ? 'new' : ($trend['pct'] > 0 ? '+' : '') . $trend['pct'] . '%') . '</span>';
     }
-    $inner = '<div class="dash-kpi dash-kpi-' . dh($tone) . '"><div class="dash-kpi-icon"><i class="fas fa-' . dh($icon) . '"></i></div>'
+    $hot = in_array($tone, ['warning', 'danger'], true) && (float)$value > 0 ? ' dash-kpi-hot' : '';
+    $inner = '<div class="dash-kpi dash-kpi-' . dh($tone) . $hot . '"><div class="dash-kpi-icon"><i class="fas fa-' . dh($icon) . '"></i></div>'
            . '<div class="dash-kpi-body"><div class="dash-kpi-value">' . dh($value) . ' ' . $t . '</div><div class="dash-kpi-label">' . dh($label) . '</div>'
            . ($hint !== '' ? '<div class="dash-kpi-hint">' . dh($hint) . '</div>' : '') . '</div></div>';
     return $href ? '<a class="block h-full no-underline" href="' . dh($href) . '">' . $inner . '</a>' : $inner;

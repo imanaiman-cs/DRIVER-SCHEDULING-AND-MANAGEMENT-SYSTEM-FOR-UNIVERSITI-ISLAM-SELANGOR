@@ -12,7 +12,7 @@ function dashMyRequestsSection(array $me): void
     $active = array_values(array_filter($all, fn($r) => in_array($r['status'], Request::ACTIVE_STATUSES, true)));
     usort($active, fn($a, $b) => strcmp($a['depart_datetime'], $b['depart_datetime']));
     $inProgress = ($counts['Pending'] ?? 0) + ($counts['Approved by HoD'] ?? 0) + ($counts['Driver Assigned'] ?? 0);
-    echo '<div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">'
+    echo '<div class="dash-strip">'
        . dashKpi('In progress', $inProgress, 'hourglass-half', 'warning', SITE_URL . '/staff/my_requests.php')
        . dashKpi('Approved', $counts['Approved'] ?? 0, 'circle-check', 'success', SITE_URL . '/staff/my_requests.php?status=Approved')
        . dashKpi('Completed', $counts['Completed'] ?? 0, 'flag-checkered', 'secondary', SITE_URL . '/staff/my_requests.php?status=Completed')
