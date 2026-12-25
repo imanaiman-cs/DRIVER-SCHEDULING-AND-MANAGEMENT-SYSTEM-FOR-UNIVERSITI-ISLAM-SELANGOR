@@ -32,7 +32,7 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
                        : [['Assign Request Task', 'assign_driver.php', 'user-plus', true], ['Driver Schedule', 'schedule.php', 'calendar-days', false]],
                 $me['role'] . ' · ' . date('l, j F Y'));
 ?>
-<div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+<div class="dash-strip">
     <?php if ($isHoa): ?>
         <?= dashKpi('Waiting for your approval', $hoaN, 'stamp', $hoaN ? 'primary' : 'success', 'approvals.php') ?>
         <?= dashKpi('Schedule changes waiting', (int)$pending['schedule'], 'calendar-xmark', $pending['schedule'] ? 'warning' : 'success', 'schedule_changes.php') ?>
@@ -47,7 +47,7 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
 </div>
 <div class="grid grid-cols-12 gap-5">
     <?php if ($isHoa): ?>
-    <section class="dash-card col-span-12 xl:col-span-7">
+    <section class="dash-card<?= ($hoaN || $pending['schedule']) ? ' dash-need' : '' ?> col-span-12 xl:col-span-7">
         <h2><span><i class="fas fa-stamp"></i>Waiting for your approval</span><a href="approvals.php">Open</a></h2>
         <?php if (!$hoaN && !$pending['schedule']): ?><?= dashEmpty('Nothing is waiting for your approval.', 'circle-check') ?><?php else: ?>
             <?php if ($pending['head']): ?><a class="dash-row" href="approvals.php?tab=head"><span><i class="fas fa-building me-1 text-primary"></i>BPI / department requests</span><span class="badge badge-primary"><?= (int)$pending['head'] ?></span></a><?php endif; ?>
@@ -59,7 +59,7 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
         <?php endif; ?>
     </section>
     <?php else: ?>
-    <section class="dash-card col-span-12 xl:col-span-7">
+    <section class="dash-card<?= $assignQ ? ' dash-need' : '' ?> col-span-12 xl:col-span-7">
         <h2><span><i class="fas fa-user-plus"></i>Waiting for driver assignment</span><a href="assign_driver.php">Open</a></h2>
         <?php if (!$assignQ): ?><?= dashEmpty('No request is waiting for a driver.', 'circle-check') ?><?php endif; ?>
         <?php foreach (array_slice($assignQ, 0, 6) as $r): ?>
@@ -69,7 +69,7 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
         <?php endforeach; ?>
     </section>
     <?php endif; ?>
-    <section class="dash-card col-span-12 xl:col-span-5">
+    <section class="dash-card<?= ($problems || $expiring || $pendingRoles) ? ' dash-need' : '' ?> col-span-12 xl:col-span-5">
         <h2><span><i class="fas fa-bell"></i>Attention</span></h2>
         <?php $any = false; ?>
         <?php if ($replace): $any = true; ?><a class="dash-row" href="assign_driver.php?tab=replace"><span><i class="fas fa-user-pen me-1 text-error"></i><?= count($replace) ?> task(s) need a replacement driver</span><span class="text-xs">Replace</span></a><?php endif; ?>
