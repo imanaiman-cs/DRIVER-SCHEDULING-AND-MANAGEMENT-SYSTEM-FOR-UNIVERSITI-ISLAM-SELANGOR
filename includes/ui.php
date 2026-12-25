@@ -324,10 +324,10 @@ function requestListTable(array $rows, bool $showRequester, RequestController $r
        . ($showRequester ? '<th>Requester</th>' : '') . '<th>Vehicle</th><th>Departure</th><th>Destination</th><th>Status</th><th></th></tr></thead><tbody>';
     foreach ($rows as $r) {
         $h .= '<tr><td class="whitespace-nowrap font-semibold">#' . (int)$r['request_id'] . urgentBadge($r) . '</td>'
-            . ($showRequester ? '<td>' . h($r['requester_name']) . '<div class="text-xs text-base-content/60">' . h($r['department_name']) . '</div></td>' : '')
+            . ($showRequester ? '<td class="min-w-44">' . h($r['requester_name']) . '<div class="text-xs text-base-content/60">' . h($r['department_name']) . '</div></td>' : '')
             . '<td class="whitespace-nowrap">' . h($r['vehicle_type']) . ((int)$r['quantity'] > 1 ? ' &times; ' . (int)$r['quantity'] : '') . '<div class="text-xs text-base-content/60">' . h($r['driver_option']) . ($r['purpose_type'] === 'Personal' ? ', Personal' : '') . '</div></td>'
             . '<td class="whitespace-nowrap">' . h(date('D, d M Y', strtotime($r['depart_datetime']))) . '<div class="text-xs text-base-content/60">' . h(date('g:i a', strtotime($r['depart_datetime']))) . '</div></td>'
-            . '<td>' . h($r['destination']) . '</td><td>' . requestStatusBadge($r['status']) . (($w = $rc->waitingText($r)) ? '<div class="mt-0.5 text-xs text-base-content/60">' . h($w) . '</div>' : '') . '</td>'
+            . '<td class="min-w-40">' . h($r['destination']) . '</td><td>' . requestStatusBadge($r['status']) . (($w = $rc->waitingText($r)) ? '<div class="mt-0.5 text-xs text-base-content/60">' . h($w) . '</div>' : '') . '</td>'
             . '<td class="text-end"><a class="btn btn-sm btn-outline" href="' . SITE_URL . '/staff/request.php?id=' . (int)$r['request_id'] . '">View</a></td></tr>';
     }
     if (!$rows) { $h .= emptyRow($showRequester ? 7 : 6, $empty); }
