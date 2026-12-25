@@ -3,6 +3,7 @@
 
    Purely cosmetic and safe to fail: if Anime.js is missing, or the visitor asks
    for reduced motion, nothing here runs and the page looks exactly as before.
+   Pop-ups (dialogs, slide-in forms) are never animated here: they keep their own CSS transitions.
    Every animation clears its inline styles at the end, so it never fights CSS hover states.
 
    What moves:
@@ -11,7 +12,6 @@
      - KPI numbers         count up from 0 (.dash-kpi-value)
      - table rows          fade in down the list (first 14 rows only)
      - score bars          fill from empty (Recommend Driver)
-     - dialogs             the box springs in (every <dialog class="modal">)
      - sign-in / auth      card rises in, crest pops in
    ============================================================================= */
 (function () {
@@ -33,7 +33,20 @@
         };
     }
 
+    /* Only things that sit in the normal page flow may be animated. Pop-ups that live inside the page
+       (the slide-in forms `.ad-drawer`, <dialog>, role=dialog, anything fixed/hidden) are closed until the user opens them;
+       animating them would make them flash on screen while the page loads. */
+    var OVERLAY = 'dialog, [role="dialog"], .ad-drawer, .modal, [aria-hidden="true"], [hidden]';
+    function inFlow(el) {
+        if (!el || el.nodeType !== 1 || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') { return false; }
+        if (el.matches(OVERLAY) || el.closest(OVERLAY)) { return false; }
+        if (el.querySelector('.ad-drawer.is-open, dialog[open]')) { return false; }   // a pop-up already open (e.g. form errors): do not move its parent
+        var cs = window.getComputedStyle(el);
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && cs.position !== 'fixed' && cs.position !== 'absolute';
+    }
+
     function rise(targets, opts) {
+        targets = targets.filter(inFlow);
         if (!targets.length) { return; }
         opts = opts || {};
         animate(targets, {
@@ -54,14 +67,14 @@
         // ----- Page content ---------------------------------------------------------------
         var main = document.getElementById('mainContent');
         if (main) {
-            rise(Array.prototype.slice.call(main.children).filter(function (el) { return el.tagName !== 'SCRIPT' && el.tagName !== 'DIALOG'; }).slice(0, 12));
+            rise(Array.prototype.slice.call(main.children).filter(inFlow).slice(0, 12));
         }
 
         // ----- Sidebar (once per visit, so it does not replay on every click) --------------
         var seen = false;
         try { seen = sessionStorage.getItem('uisMotionNav') === '1'; sessionStorage.setItem('uisMotionNav', '1'); } catch (e) {}
         if (!seen) {
-            var navItems = list('#appRail .menu > li, aside[aria-label="Main navigation"] .menu > li').slice(0, 16);
+            var navItems = list('#appRail .menu > li').filter(inFlow).slice(0, 16);
             if (navItems.length) {
                 animate(navItems, { opacity: [0, 1], x: [-14, 0], duration: 460, delay: stagger(35, { start: 120 }), ease: 'outCubic', onComplete: clean(['opacity', 'transform', 'translate']) });
             }
@@ -87,7 +100,7 @@
         });
 
         // ----- Tables ---------------------------------------------------------------------------
-        var rows = list('#mainContent table tbody tr').filter(function (tr) { return !tr.closest('[hidden]'); }).slice(0, 14);
+        var rows = list('#mainContent table tbody tr').filter(inFlow).slice(0, 14);
         if (rows.length) {
             animate(rows, { opacity: [0, 1], x: [-10, 0], duration: 420, delay: stagger(28, { start: 250 }), ease: 'outQuad', onComplete: clean(['opacity', 'transform', 'translate']) });
         }
@@ -107,24 +120,6 @@
             if (crest) { animate(crest, { scale: [0.4, 1], opacity: [0, 1], duration: 800, delay: 250, ease: 'outElastic(1, .6)', onComplete: clean(['opacity', 'transform', 'scale']) }); }
         }
     });
-
-    // ----- Dialogs: spring the box in whenever a <dialog class="modal"> opens ---------------------
-    function popIn(dialog) {
-        var box = dialog.querySelector('.modal-box');
-        if (!box || dialog.__uisPopped) { return; }
-        dialog.__uisPopped = true;
-        animate(box, { opacity: [0, 1], y: [18, 0], scale: [0.94, 1], duration: 420, ease: 'outBack(1.4)', onComplete: clean(['opacity', 'transform', 'translate', 'scale']) });
-    }
-    function watch(d) {
-        if (!d || d.tagName !== 'DIALOG' || !d.classList.contains('modal') || d.__uisWatched) { return; }
-        d.__uisWatched = true;
-        if (d.open) { popIn(d); }
-        new MutationObserver(function () { if (d.open) { popIn(d); } else { d.__uisPopped = false; } }).observe(d, { attributes: true, attributeFilter: ['open'] });
-    }
-    new MutationObserver(function (muts) {
-        muts.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) { watch(n); list('dialog.modal', n).forEach(watch); } }); });
-    }).observe(document.documentElement, { childList: true, subtree: true });
-    ready(function () { list('dialog.modal').forEach(watch); });
 
     window.UIS = window.UIS || {};
     window.UIS.motion = { rise: rise };

@@ -953,3 +953,24 @@
   .no-print, .drawer-side, .navbar { display: none !important; }
   .uis-page, .ember-panel { background: #ffffff !important; }
 }
+
+/* ---------- Pop-ups: no heavy dark shadow behind them ----------
+   Dialogs, slide-in forms, the command palette and the mobile menu all use the same treatment:
+   a very faint grey over the page (it stays readable, but is clearly not clickable), and a thin border on the box
+   instead of a drop shadow. No blur: it hides the list behind a form and is slow on old phones. */
+@layer utilities {
+  .modal.modal-open, .modal[open], .modal:target, .modal-toggle:checked + .modal, .modal:popover-open,
+  .ad-backdrop, .drawer-side > .drawer-overlay {
+    background-color: rgb(15 23 20 / .1);
+    backdrop-filter: none;
+  }
+  [data-theme=uis] .modal.modal-open, [data-theme=uis] .modal[open], [data-theme=uis] .modal:target,
+  [data-theme=uis] .modal-toggle:checked + .modal, [data-theme=uis] .modal:popover-open,
+  [data-theme=uis] .ad-backdrop, [data-theme=uis] .drawer-side > .drawer-overlay {
+    background-color: rgb(0 0 0 / .3);
+  }
+  .modal-box, .ad-drawer, .uis-cmd-box {
+    box-shadow: none;
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 22%, transparent);
+  }
+}
