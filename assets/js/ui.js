@@ -95,7 +95,7 @@
                 if (!o.input) { finish(true); return; }
                 var v = field.value.trim();
                 if (v.length < (o.input.minLength || 0)) {
-                    error.textContent = tr('Please write the reason (at least ' + o.input.minLength + ' characters).');
+                    error.textContent = o.input.minLength > 1 ? tr('Please write the reason (at least ' + o.input.minLength + ' characters).') : tr('Please write the reason.');
                     error.classList.remove('hidden');
                     field.classList.add('textarea-error');
                     field.focus();

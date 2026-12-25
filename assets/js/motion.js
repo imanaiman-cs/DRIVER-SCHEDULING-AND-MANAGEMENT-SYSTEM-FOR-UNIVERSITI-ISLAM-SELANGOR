@@ -6,13 +6,11 @@
    Pop-ups (dialogs, slide-in forms) are never animated here: they keep their own CSS transitions.
    Every animation clears its inline styles at the end, so it never fights CSS hover states.
 
-   What moves:
-     - page content        fades and rises in, one block after another
-     - sidebar menu        items slide in on the first page view of a visit
-     - KPI numbers         count up from 0 (.dash-kpi-value)
-     - table rows          fade in down the list (first 14 rows only)
-     - score bars          fill from empty (Recommend Driver)
-     - sign-in / auth      card rises in, crest pops in
+   What moves (reviewed in the design upgrade; everything else was removed because it only delayed reading):
+     - page content        one 160 ms fade
+     - score bars          fill from empty (Recommend Driver), 450 ms
+     - sign-in / auth      card eases in, 350 ms
+   Removed: staggered block rise, sidebar slide-in, KPI count-up, table row fade, elastic crest.
    ============================================================================= */
 (function () {
     'use strict';
@@ -64,60 +62,24 @@
     }
 
     ready(function () {
-        // ----- Page content ---------------------------------------------------------------
+        // ----- Page content: one short fade, no stagger and no movement ---------------------
+        // (This is a work tool people open many times a day: content must be readable at once.)
         var main = document.getElementById('mainContent');
-        if (main) {
-            rise(Array.prototype.slice.call(main.children).filter(inFlow).slice(0, 12));
+        if (main && inFlow(main)) {
+            animate(main, { opacity: [0, 1], duration: 160, ease: 'outQuad', onComplete: clean(['opacity']) });
         }
 
-        // ----- Sidebar (once per visit, so it does not replay on every click) --------------
-        var seen = false;
-        try { seen = sessionStorage.getItem('uisMotionNav') === '1'; sessionStorage.setItem('uisMotionNav', '1'); } catch (e) {}
-        if (!seen) {
-            var navItems = list('#appRail .menu > li').filter(inFlow).slice(0, 16);
-            if (navItems.length) {
-                animate(navItems, { opacity: [0, 1], x: [-14, 0], duration: 460, delay: stagger(35, { start: 120 }), ease: 'outCubic', onComplete: clean(['opacity', 'transform', 'translate']) });
-            }
-        }
-
-        // ----- KPI count-up -----------------------------------------------------------------
-        list('.dash-kpi-value').forEach(function (el, i) {
-            var node = null;
-            for (var n = el.firstChild; n; n = n.nextSibling) { if (n.nodeType === 3 && /\d/.test(n.nodeValue)) { node = n; break; } }
-            if (!node) { return; }
-            var m = node.nodeValue.match(/^(\s*)(\d[\d,]*(?:\.\d+)?)/);
-            if (!m) { return; }
-            var raw = m[2], target = parseFloat(raw.replace(/,/g, ''));
-            if (!isFinite(target) || target === 0 || target > 1e7) { return; }
-            var decimals = (raw.split('.')[1] || '').length, rest = node.nodeValue.slice(m[0].length), lead = m[1];
-            var state = { v: 0 };
-            node.nodeValue = lead + (0).toFixed(decimals) + rest;
-            animate(state, {
-                v: target, duration: 900, delay: 150 + i * 60, ease: 'outExpo',
-                onUpdate: function () { node.nodeValue = lead + state.v.toFixed(decimals) + rest; },
-                onComplete: function () { node.nodeValue = lead + raw + rest; }
-            });
-        });
-
-        // ----- Tables ---------------------------------------------------------------------------
-        var rows = list('#mainContent table tbody tr').filter(inFlow).slice(0, 14);
-        if (rows.length) {
-            animate(rows, { opacity: [0, 1], x: [-10, 0], duration: 420, delay: stagger(28, { start: 250 }), ease: 'outQuad', onComplete: clean(['opacity', 'transform', 'translate']) });
-        }
-
-        // ----- Score bars (Recommend Driver) -------------------------------------------------
+        // ----- Score bars (Recommend Driver): the fill shows the score, so it grows once -----
         list('#mainContent .rounded-full.bg-base-300\\/70 > .h-full').forEach(function (bar, i) {
             var w = bar.style.width;
             if (!w) { return; }
-            animate(bar, { width: ['0%', w], duration: 800, delay: 300 + i * 40, ease: 'outCubic' });
+            animate(bar, { width: ['0%', w], duration: 450, delay: 100 + i * 30, ease: 'outCubic' });
         });
 
-        // ----- Auth pages (sign in, forgot password, register) --------------------------------
+        // ----- Auth pages (sign in, forgot password, register): the card eases in once -------
         var authCard = document.querySelector('body.login-bg main > div');
         if (authCard) {
-            animate(authCard, { opacity: [0, 1], y: [24, 0], scale: [0.97, 1], duration: 650, ease: 'outCubic', onComplete: clean(['opacity', 'transform', 'translate', 'scale']) });
-            var crest = authCard.querySelector('span.rounded-full');
-            if (crest) { animate(crest, { scale: [0.4, 1], opacity: [0, 1], duration: 800, delay: 250, ease: 'outElastic(1, .6)', onComplete: clean(['opacity', 'transform', 'scale']) }); }
+            animate(authCard, { opacity: [0, 1], y: [12, 0], duration: 350, ease: 'outCubic', onComplete: clean(['opacity', 'transform', 'translate']) });
         }
     });
 
