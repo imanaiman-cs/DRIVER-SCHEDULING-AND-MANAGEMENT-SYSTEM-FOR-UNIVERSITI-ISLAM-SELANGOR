@@ -1015,3 +1015,14 @@
   /* On phones, action buttons in a table cell wrap instead of being cut off */
   @media (max-width: 639px) { .table td.text-end.whitespace-nowrap { white-space: normal; } .table td.text-end .btn { margin-block: .125rem; } }
 }
+
+/* Sidebar height: the rail is pinned to the top and bottom of the screen instead of using a viewport
+   unit, so it always fills the visible area, also on tablets where the browser bar hides while scrolling. */
+.drawer-side { inset-block: 0; height: auto; }
+#appRail { height: 100%; }
+@media (min-width: 1024px) {
+  html { --rail-w: 15.75rem; }
+  html.rail-closed { --rail-w: 4.5rem; }
+  .lg\:drawer-open > .drawer-toggle ~ .drawer-side { position: fixed; inset-block: 0; inset-inline-start: 0; height: auto; width: var(--rail-w); transition: width .2s cubic-bezier(.22, 1, .36, 1); }
+  .drawer.lg\:drawer-open > .drawer-content { margin-inline-start: var(--rail-w); transition: margin .2s cubic-bezier(.22, 1, .36, 1); }
+}
