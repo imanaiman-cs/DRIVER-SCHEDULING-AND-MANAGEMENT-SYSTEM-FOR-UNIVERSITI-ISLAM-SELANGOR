@@ -54,7 +54,7 @@ adminPageStart('Report');
                 </tr></thead>
                 <tbody>
                 <?php foreach ($rep['rows'] as $row): ?>
-                    <tr><?php foreach ($row as $c => $v): ?><td class="<?= is_int($v) || is_float($v) ? 'text-end' : '' ?>"><?= $h($v) ?></td><?php endforeach; ?></tr>
+                    <tr><?php foreach ($row as $c => $v): ?><td class="<?= is_int($v) || is_float($v) ? 'text-end' : ($c === 0 ? 'min-w-32' : '') ?>"><?= $h($v) ?></td><?php endforeach; ?></tr>
                 <?php endforeach; ?>
                 <?php if (!$rep['rows']): ?><tr><td colspan="<?= count($rep['headers']) ?>" class="text-center text-base-content/60 py-6">No record is found for the selected month.</td></tr><?php endif; ?>
                 </tbody>
