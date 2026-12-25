@@ -46,6 +46,8 @@ function authPageEnd(): void
     </main>
     <footer class="pb-6 text-center text-xs text-base-content/65">&copy; <?= date('Y') ?> Universiti Islam Selangor. All rights reserved.</footer>
     <script src="assets/js/ui.js"></script>
+    <script src="assets/js/vendor/anime.umd.min.js"></script>
+    <script src="assets/js/motion.js?v=<?= @filemtime(__DIR__ . '/../assets/js/motion.js') ?>"></script>
 </body>
 </html>
     <?php
