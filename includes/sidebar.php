@@ -125,7 +125,7 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
     <label for="app-drawer" class="drawer-overlay" aria-label="Close navigation menu"></label>
 
     <!-- A full white sidebar with labelled sections (collapsible to icons on large screens); slides in on phones -->
-    <nav id="appRail" class="ember-rail flex h-dvh w-64 flex-col pt-4 pb-4">
+    <nav id="appRail" class="ember-rail flex w-64 flex-col pt-4 pb-4">
         <a href="<?php echo SITE_URL . '/' . $_role_home; ?>" class="mx-3 mb-2 flex shrink-0 items-center gap-3 border-b border-base-200 px-1 pb-4" title="UIS Driver Management">
             <span class="grid size-10 shrink-0 place-items-center"><img src="<?php echo SITE_URL; ?>/assets/images/uis-favicon.png" alt="UIS" class="size-full object-contain"></span>
             <span class="rail-label leading-tight"><span class="block text-[0.95rem] font-bold">DSMS</span><span class="block text-xs text-base-content/65">UIS Vehicle Section</span></span>
