@@ -567,8 +567,10 @@
     padding-block: .78rem;
     border-bottom: 1px solid var(--color-base-300);
   }
-  .table :where(tbody) :where(td, th) { border-color: var(--color-base-200); padding-block: .78rem; }
+  .table :where(tbody) :where(td, th) { border-color: var(--color-base-200); padding-block: .65rem; }
   .table :where(tfoot) :where(td, th) { color: var(--color-base-content); }
+  /* A badge in a cell keeps its text on one line (the fixed badge height clipped wrapped text, e.g. "Asks: Head of Department") */
+  .table .badge { height: auto; min-height: 1.25rem; white-space: nowrap; }
   @media (hover: hover) {
     .table :where(tbody) tr:hover { background: color-mix(in oklab, var(--color-primary) 4%, transparent); }
   }
