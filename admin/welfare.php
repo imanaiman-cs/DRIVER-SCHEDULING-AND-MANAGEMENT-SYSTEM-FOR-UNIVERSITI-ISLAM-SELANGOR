@@ -119,6 +119,26 @@ $initials = function (string $name): string {
         </div>
         <button class="btn btn-primary mt-4" type="submit"><i class="fas fa-floppy-disk"></i>Save</button>
     </form>
+    <script>
+    // A day left without a vehicle is marked in red on the page itself (the server checks it again)
+    (function () {
+        var f = document.currentScript.previousElementSibling;
+        f.addEventListener('submit', function (e) {
+            var first = null;
+            f.querySelectorAll('select[required]').forEach(function (s) {
+                var box = s.parentNode, msg = box.querySelector('.js-err');
+                if (msg) { msg.remove(); }
+                s.classList.remove('select-error');
+                if (s.value === '') {
+                    s.classList.add('select-error'); first = first || s;
+                    msg = document.createElement('div'); msg.className = 'js-err mt-1 text-xs text-error'; msg.textContent = 'Select the vehicle.';
+                    box.appendChild(msg);
+                }
+            });
+            if (first) { e.preventDefault(); first.focus(); }
+        });
+    })();
+    </script>
     <?php cardEnd(); endif; ?>
 <?php else: ?>
 <form method="post" data-outside-check novalidate id="assignForm"><input type="hidden" name="action" value="assign"><input type="hidden" name="week" value="<?= h($monday) ?>"></form>
