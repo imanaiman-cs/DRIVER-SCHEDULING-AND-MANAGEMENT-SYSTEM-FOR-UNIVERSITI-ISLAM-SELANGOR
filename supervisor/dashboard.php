@@ -28,6 +28,6 @@ foreach (array_slice($pending, 0, 8) as $r) {
        . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . ' &middot; ' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</span></span>'
        . '<span class="text-xs text-warning">Lapses in ' . $left . ' h</span></a>';
 }
-echo '</section><h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
+echo dashMore(count($pending), 8, 'approvals.php') . '</section><h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
 dashMyRequestsSection($me);
 adminPageEnd();
