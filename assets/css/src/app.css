@@ -19,17 +19,17 @@
   name: "uis";
   color-scheme: dark;
 
-  /* Forest: green-black surfaces, emerald (readable on dark) as primary, UIS gold as secondary */
-  --color-base-100: #121b17;     /* cards, fields, dialogs */
-  --color-base-200: #0b120f;     /* the page, tiles */
-  --color-base-300: #24302a;     /* hairlines, borders */
-  --color-base-content: #e7eeea;
+  /* Warm dark paper: walnut surfaces, soft green primary, gold accent. (was: Forest: green-black surfaces, emerald (readable on dark) as primary, UIS gold as secondary */
+  --color-base-100: #211c14;     /* cards, fields, dialogs */
+  --color-base-200: #16130d;     /* the page, tiles */
+  --color-base-300: #3a3225;     /* hairlines, borders */
+  --color-base-content: #f0e6d0;
 
-  --color-primary: #10b981;
+  --color-primary: #5fbf8f;
   --color-primary-content: #04140d;
-  --color-secondary: #d4a017;
+  --color-secondary: #e0b44a;
   --color-secondary-content: #1b1400;
-  --color-accent: #34d399;
+  --color-accent: #e0b44a;
   --color-accent-content: #04140d;
   --color-neutral: #0a0f0c;
   --color-neutral-content: #f8faf9;
@@ -44,8 +44,8 @@
   --color-error-content: #1a0505;
 
   --radius-selector: 9999px;
-  --radius-field: 0.75rem;
-  --radius-box: 1.25rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.5rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -267,16 +267,14 @@
     --ember-dark: #e7eeea;
     --uis-ink: #e7eeea;
     --uis-ink-content: #0b120f;
-    --uis-chip-fg: #6ee7b7;
-    --uis-page: radial-gradient(ellipse 90% 42% at 50% -10%, rgb(16 185 129 / .085) 0%, transparent 70%),
-                radial-gradient(ellipse 45% 35% at 94% 94%, rgb(212 160 23 / .045) 0%, transparent 65%),
-                #0b120f;
-    --uis-rail: var(--color-base-100);
+    --uis-chip-fg: #8fd6af;
+    --uis-page: #16130d;
+    --uis-rail: #0f2d1f;
     --uis-btn: var(--color-base-100);
     --uis-line: var(--color-base-300);
-    --uis-chip-bg: #182520;
-    --uis-chip-hover: #21322b;
-    --uis-active-bg: rgb(16 185 129 / .16);
+    --uis-chip-bg: #2b251a;
+    --uis-chip-hover: #382f20;
+    --uis-active-bg: #e9dfc6;
     --uis-stripe-a: rgb(16 185 129 / .30);
     --uis-stripe-b: rgb(16 185 129 / .08);
     --focus-ring: 3px solid color-mix(in oklab, var(--color-primary) 35%, transparent);
@@ -1045,3 +1043,22 @@
 [data-theme=uis-light] .uis-topbar { background: #f4ecdc; }
 .dash-kpi-value, h1, h2 { font-optical-sizing: auto; }
 [data-theme=uis-light] .login-bg { background-color: #f4ecdc; background-image: radial-gradient(ellipse 80% 55% at 50% -10%, rgb(20 69 47 / .1), transparent 65%), radial-gradient(ellipse 55% 45% at 92% 92%, rgb(184 134 11 / .1), transparent 60%), linear-gradient(180deg, #f7f0e1 0%, #f1e8d4 100%); }
+
+/* ---- Warm paper theme (dark): walnut paper, deep green sidebar with a cream active pill, gold accents ---- */
+[data-theme=uis] .ember-rail { border-inline-end-color: #0f2d1f; }
+[data-theme=uis] .ember-rail .rail-item { color: #e9dfc6; }
+[data-theme=uis] .ember-rail .rail-item i { color: #c9bb92; }
+@media (hover: hover) {
+  [data-theme=uis] .ember-rail .rail-item:hover { background: rgb(255 250 240 / .1); color: #fff7e6; }
+  [data-theme=uis] .ember-rail .rail-item:hover i { color: #f1d98a; }
+}
+[data-theme=uis] .ember-rail .rail-item.is-active { background: #e9dfc6; color: #14452f; }
+[data-theme=uis] .ember-rail .rail-item.is-active i { color: #14452f; }
+[data-theme=uis] .ember-rail .rail-section { color: #bdb085; }
+[data-theme=uis] .ember-rail .rail-label:not(.rail-section), [data-theme=uis] .ember-rail .rail-label:not(.rail-section) * { color: inherit; }
+[data-theme=uis] .ember-rail a.mx-3 { border-color: rgb(255 250 240 / .18); color: #fff7e6; }
+[data-theme=uis] .ember-rail .text-base-content\/65, [data-theme=uis] .ember-rail .text-base-content\/70 { color: #c9bb92; }
+[data-theme=uis] .ember-rail .rail-count { background: #f1d98a; color: #3d2c00; }
+[data-theme=uis] .ember-rail .rail-logout { color: #ffb4a8; }
+[data-theme=uis] .uis-topbar { background: #16130d; }
+[data-theme=uis] .login-bg { background-color: #16130d; background-image: radial-gradient(ellipse 80% 55% at 50% -10%, rgb(95 191 143 / .1), transparent 65%), radial-gradient(ellipse 55% 45% at 92% 92%, rgb(224 180 74 / .09), transparent 60%); }
