@@ -58,10 +58,10 @@
   name: "uis-light";
   default: true;
   color-scheme: light;
-  --color-base-100: #ffffff;
-  --color-base-200: #f4f6f5;
-  --color-base-300: #dde3e0;
-  --color-base-content: #17211c;
+  --color-base-100: #fffaf0;
+  --color-base-200: #f4ecdc;
+  --color-base-300: #e2d6bb;
+  --color-base-content: #2a2418;
   --color-primary: #0b5d3b;
   --color-primary-content: #ffffff;
   --color-secondary: #b8860b;
@@ -79,8 +79,8 @@
   --color-error: #b91c1c;
   --color-error-content: #ffffff;
   --radius-selector: 9999px;
-  --radius-field: 0.75rem;
-  --radius-box: 1.25rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.5rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -89,7 +89,7 @@
 }
 
 @theme {
-  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fraunces", "Georgia", "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: "Inter", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Inter", ui-sans-serif, system-ui, sans-serif;   /* times and counts: tabular figures */
   --font-plate: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
@@ -235,25 +235,23 @@
   :root {
     --ember-shadow: 0 0 0 1px var(--color-base-300);
     --ember-lift: 0 1px 1px rgb(16 24 20 / .03);
-    --uis-radius-card: .875rem;
+    --uis-radius-card: .5rem;
     --ember-lift-strong: 0 2px 4px rgba(0,0,0,0.12), 0 12px 28px -14px rgba(11,93,59,0.28);
     --curated-hover-shadow: 0 12px 28px -16px rgb(11 93 59 / .22);
     --ember-dark: #17211c;
     --uis-ink: #17211c;
     --uis-ink-content: #ffffff;
-    --uis-page: radial-gradient(ellipse 90% 42% at 50% -10%, rgb(11 93 59 / .06) 0%, transparent 70%),
-                radial-gradient(ellipse 45% 35% at 94% 94%, rgb(184 134 11 / .04) 0%, transparent 65%),
-                #f4f6f5;
+    --uis-page: #f4ecdc;
     --uis-panel: transparent;
-    --uis-rail: var(--color-base-100);
+    --uis-rail: #14452f;
     --uis-btn: var(--color-base-100);
-    --uis-line: #cfd8d3;
-    --uis-chip-bg: #eef2f0;
-    --uis-chip-hover: #e2eae6;
+    --uis-line: #e2d6bb;
+    --uis-chip-bg: #efe4cc;
+    --uis-chip-hover: #e6d9bb;
     --uis-chip-fg: var(--color-primary);
-    --uis-active-bg: #cdecd9;
-    --uis-stripe-a: #cfe9dc;
-    --uis-stripe-b: #eef8f3;
+    --uis-active-bg: #f4ecdc;
+    --uis-stripe-a: #e8dcc0;
+    --uis-stripe-b: #f4ecdc;
     --focus-ring: 3px solid color-mix(in oklab, var(--color-primary) 30%, transparent);
     --sp-0: 0;
     --sp-1: 0.25rem;
@@ -1026,3 +1024,24 @@
   .lg\:drawer-open > .drawer-toggle ~ .drawer-side { position: fixed; inset-block: 0; inset-inline-start: 0; height: auto; width: var(--rail-w); transition: width .2s cubic-bezier(.22, 1, .36, 1); }
   .drawer.lg\:drawer-open > .drawer-content { margin-inline-start: var(--rail-w); transition: margin .2s cubic-bezier(.22, 1, .36, 1); }
 }
+
+/* ---- Warm paper theme (light): a dark green sidebar on cream paper, serif headings ---- */
+[data-theme=uis-light] .ember-rail { border-inline-end-color: #14452f; }
+[data-theme=uis-light] .ember-rail .rail-item { color: #e9dfc6; }
+[data-theme=uis-light] .ember-rail .rail-item i { color: #c9bb92; }
+@media (hover: hover) {
+  [data-theme=uis-light] .ember-rail .rail-item:hover { background: rgb(255 250 240 / .1); color: #fff7e6; }
+  [data-theme=uis-light] .ember-rail .rail-item:hover i { color: #f1d98a; }
+}
+[data-theme=uis-light] .ember-rail .rail-item.is-active { background: #f4ecdc; color: #14452f; }
+[data-theme=uis-light] .ember-rail .rail-item.is-active i { color: #14452f; }
+[data-theme=uis-light] .ember-rail .rail-section { color: #bdb085; }
+[data-theme=uis-light] .ember-rail .rail-label:not(.rail-section), [data-theme=uis-light] .ember-rail .rail-label:not(.rail-section) * { color: inherit; }
+[data-theme=uis-light] .ember-rail .text-base-content\/65, [data-theme=uis-light] .ember-rail .text-base-content\/70 { color: #c9bb92; }
+[data-theme=uis-light] .ember-rail a.mx-3 { border-color: rgb(255 250 240 / .18); color: #fff7e6; }
+[data-theme=uis-light] .ember-rail .rail-count { background: #f1d98a; color: #3d2c00; }
+[data-theme=uis-light] .ember-rail .rail-logout { color: #ffb4a8; }
+[data-theme=uis-light] .ember-rail > ul + div, [data-theme=uis-light] .ember-rail .divider { border-color: rgb(255 250 240 / .18); }
+[data-theme=uis-light] .uis-topbar { background: #f4ecdc; }
+.dash-kpi-value, h1, h2 { font-optical-sizing: auto; }
+[data-theme=uis-light] .login-bg { background-color: #f4ecdc; background-image: radial-gradient(ellipse 80% 55% at 50% -10%, rgb(20 69 47 / .1), transparent 65%), radial-gradient(ellipse 55% 45% at 92% 92%, rgb(184 134 11 / .1), transparent 60%), linear-gradient(180deg, #f7f0e1 0%, #f1e8d4 100%); }
