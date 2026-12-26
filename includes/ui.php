@@ -21,7 +21,7 @@ function pageHeader(string $title, string $icon, string $sub = '', string $actio
         $actions = trim($actions);
     }
     echo ($back !== '' ? '<div class="mb-2 -ms-2">' . $back . '</div>' : '')
-       . '<div class="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h1 class="text-2xl font-extrabold tracking-tight"><i class="fas fa-' . h($icon) . ' me-2 text-[0.8em] text-primary" aria-hidden="true"></i>'
+       . '<div class="page-band mb-5 flex flex-wrap items-end justify-between gap-3"><div><h1 class="text-2xl font-extrabold tracking-tight"><i class="fas fa-' . h($icon) . ' me-2 text-[0.8em] text-primary" aria-hidden="true"></i>'
        . h($title) . '</h1>' . ($sub !== '' ? '<p class="mt-1 text-sm text-base-content/65">' . h($sub) . '</p>' : '') . '</div>'
        . ($actions !== '' ? '<div class="flex flex-wrap gap-2">' . $actions . '</div>' : '') . '</div>';
 }

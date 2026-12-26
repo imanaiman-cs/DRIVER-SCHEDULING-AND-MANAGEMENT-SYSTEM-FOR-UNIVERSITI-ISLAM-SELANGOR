@@ -17,6 +17,8 @@
      - KPI numbers         count up from 0 (.dash-kpi-value), 700 ms
      - table rows          fade in down the list (first 12 rows in view)
      - score bars          fill from empty (Recommend Driver)
+     - progress bars and ring charts (data-draw)  draw themselves once
+     - after a successful action  the tick draws itself and the status badges pulse once
      - sign-in / auth      card rises in, crest pops in
    ============================================================================= */
 (function () {
@@ -136,9 +138,47 @@
             animate(bar, { width: ['0%', w], duration: 600, delay: 150 + i * 35, ease: 'outCubic', onComplete: function () { bar.style.width = w; } });
         });
 
+        // ----- Progress bars and charts draw themselves (score bars above; any other bar with a set width) ----
+        list('#mainContent [role="progressbar"] > *, #mainContent .progress-fill').forEach(function (bar, i) {
+            var w = bar.style.width;
+            if (!w || !onScreen(bar)) { return; }
+            animate(bar, { width: ['0%', w], duration: 600, delay: 150 + i * 35, ease: 'outCubic', onComplete: function () { bar.style.width = w; } });
+        });
+        list('#mainContent svg circle[stroke-dasharray][data-draw]').forEach(function (ring, i) {
+            var len = parseFloat(ring.getAttribute('stroke-dasharray')), to = parseFloat(ring.getAttribute('stroke-dashoffset') || '0');
+            if (!isFinite(len)) { return; }
+            animate(ring, { strokeDashoffset: [len, to], duration: 900, delay: 100 + i * 120, ease: 'outCubic', onComplete: function () { ring.setAttribute('stroke-dashoffset', String(to)); } });
+        });
+
+        // ----- After an action succeeds: the tick draws itself, and the status badges pulse once -------------
+        var ok = document.querySelector('#mainContent .alert-success[role="alert"]');
+        if (ok && inFlow(ok)) {
+            var icon = ok.querySelector('i.fa-circle-check');
+            if (icon) {
+                var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+                svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '20'); svg.setAttribute('height', '20'); svg.setAttribute('aria-hidden', 'true');
+                svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2.4'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+                svg.style.flex = 'none';
+                var ring = document.createElementNS(NS, 'circle'); ring.setAttribute('cx', '12'); ring.setAttribute('cy', '12'); ring.setAttribute('r', '9.5'); ring.setAttribute('stroke-dasharray', '60'); ring.setAttribute('stroke-dashoffset', '60');
+                var tick = document.createElementNS(NS, 'path'); tick.setAttribute('d', 'M7.5 12.5l3 3 6-6.5'); tick.setAttribute('stroke-dasharray', '20'); tick.setAttribute('stroke-dashoffset', '20');
+                svg.appendChild(ring); svg.appendChild(tick); icon.replaceWith(svg);
+                animate(ring, { strokeDashoffset: [60, 0], duration: 450, ease: 'outCubic', onComplete: function () { ring.setAttribute('stroke-dashoffset', '0'); } });
+                animate(tick, { strokeDashoffset: [20, 0], duration: 320, delay: 300, ease: 'outCubic', onComplete: function () { tick.setAttribute('stroke-dashoffset', '0'); } });
+            }
+            var badges = list('#mainContent .badge').filter(function (el) { return !ok.contains(el) && inFlow(el) && onScreen(el); }).slice(0, 4);
+            if (badges.length) {
+                animate(track(badges), { scale: [1, 1.3, 1], duration: 520, delay: stagger(60, { start: 350 }), ease: 'outBack(2)', onComplete: clean(['transform', 'scale']) });
+                var holder = badges[0].closest('tr, .card, .dash-row');
+                if (holder) {
+                    var light = document.documentElement.getAttribute('data-theme') === 'uis-light';
+                    animate(track([holder]), { backgroundColor: [light ? 'rgba(21,128,61,.22)' : 'rgba(52,211,153,.22)', 'rgba(0,0,0,0)'], duration: 1400, delay: 350, ease: 'outQuad', onComplete: clean(['backgroundColor']) });
+                }
+            }
+        }
+
         // ----- Safety net: whatever happens, after 2 s everything is visible and the numbers are real ---
         setTimeout(function () {
-            touched.forEach(function (el) { if (el && el.style) { ['opacity', 'transform', 'translate', 'scale'].forEach(function (p) { el.style[p] = ''; }); } });
+            touched.forEach(function (el) { if (el && el.style) { ['opacity', 'transform', 'translate', 'scale', 'backgroundColor'].forEach(function (p) { el.style[p] = ''; }); } });
             numbers.forEach(function (pair) { pair[0].nodeValue = pair[1]; });
         }, 2000);
     });

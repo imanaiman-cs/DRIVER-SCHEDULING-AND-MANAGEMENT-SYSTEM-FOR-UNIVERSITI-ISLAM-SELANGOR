@@ -58,7 +58,7 @@ function dashShortName(string $full): string
 /** The top of every dashboard: greeting on the left, up to two pill buttons on the right ([label, href, icon, primary?]). */
 function dashHeader(array $buttons, string $sub = ''): string
 {
-    $h = '<div class="mb-6 flex flex-wrap items-end justify-between gap-4" data-dashboard><div>';
+    $h = '<div class="page-band mb-6 flex flex-wrap items-end justify-between gap-4" data-dashboard><div>';
     if ($sub !== '') { $h .= '<p class="text-sm text-base-content/65">' . dh($sub) . '</p>'; }
     $h .= '<h1>' . dashGreeting() . ', ' . dh(dashShortName($_SESSION['full_name'] ?? '')) . '</h1></div><div class="flex flex-wrap items-center gap-2">';
     foreach ($buttons as [$label, $href, $icon, $primary]) {
