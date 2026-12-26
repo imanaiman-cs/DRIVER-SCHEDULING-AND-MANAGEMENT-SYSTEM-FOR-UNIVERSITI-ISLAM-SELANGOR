@@ -138,6 +138,23 @@ class Request
         return ['rows' => Database::query(self::SELECT . $where . " ORDER BY $order$limit", $p), 'total' => $total];
     }
 
+    /**
+     * How many requests depart in each month, by status, from $fromMonth ('YYYY-MM') to the end of $toMonth.
+     * Returns ['2026-12' => ['Pending' => 2, 'Approved' => 1, ...], ...] (only months that have requests).
+     */
+    public static function countByMonth(string $scope, array $params, string $fromMonth, string $toMonth): array
+    {
+        $out = [];
+        foreach (Database::query("SELECT DATE_FORMAT(r.depart_datetime, '%Y-%m') AS m, r.status, COUNT(*) AS n
+                                    FROM request r JOIN `user` u ON u.user_id = r.requester_id
+                                   WHERE $scope AND r.depart_datetime >= ? AND r.depart_datetime < ?
+                                   GROUP BY m, r.status",
+                                  array_merge($params, [$fromMonth . '-01 00:00:00', date('Y-m-d 00:00:00', strtotime($toMonth . '-01 +1 month'))])) as $r) {
+            $out[$r['m']][$r['status']] = (int)$r['n'];
+        }
+        return $out;
+    }
+
     /** Changes the status and writes RequestStatusHistory. $extra: other columns to set at the same time. */
     public static function updateStatus(int $requestID, string $newStatus, ?int $userID, ?string $remark = null, array $extra = []): bool
     {

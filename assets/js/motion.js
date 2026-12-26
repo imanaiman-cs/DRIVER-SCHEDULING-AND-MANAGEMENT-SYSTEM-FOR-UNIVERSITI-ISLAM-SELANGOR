@@ -144,6 +144,11 @@
             if (!w || !onScreen(bar)) { return; }
             animate(bar, { width: ['0%', w], duration: 600, delay: 150 + i * 35, ease: 'outCubic', onComplete: function () { bar.style.width = w; } });
         });
+        // dashboard charts: the columns grow up from the baseline, one after the other
+        var bars = list('#mainContent svg rect[data-bar]').filter(onScreen);
+        if (bars.length) {
+            animate(bars, { scaleY: [0, 1], duration: 650, delay: stagger(45, { start: 150 }), ease: 'outCubic', onComplete: clean(['transform', 'scale']) });
+        }
         list('#mainContent svg circle[stroke-dasharray][data-draw]').forEach(function (ring, i) {
             var len = parseFloat(ring.getAttribute('stroke-dasharray')), to = parseFloat(ring.getAttribute('stroke-dashoffset') || '0');
             if (!isFinite(len)) { return; }

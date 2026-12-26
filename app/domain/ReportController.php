@@ -20,6 +20,20 @@ class ReportController
         return Driver::findAll();
     }
 
+    /** Tasks of every active driver in one month ('YYYY-MM'), busiest first, for the admin dashboard chart. */
+    public function driverWorkload(string $month): array
+    {
+        $counts = Driver::monthCounts($month);
+        $rows = [];
+        foreach (Driver::findAll() as $d) {
+            if ($d['status'] !== 'Active') { continue; }
+            $c = $counts[(int)$d['driver_id']] ?? ['request' => 0, 'internal' => 0, 'welfare' => 0, 'tasks' => 0];
+            $rows[] = ['name' => $d['name'], 'request' => (int)$c['request'], 'internal' => (int)$c['internal'], 'welfare' => (int)$c['welfare'], 'tasks' => (int)$c['tasks']];
+        }
+        usort($rows, fn($a, $b) => [$b['tasks'], $a['name']] <=> [$a['tasks'], $b['name']]);
+        return $rows;
+    }
+
     /**
      * Builds a report (SDD 5.20.2.1).
      * @return array{title:string, month:string, headers:string[], rows:array, totals:array, widths:int[], note:string}

@@ -108,6 +108,93 @@ function dashWaiting($hours): string
     return $h < 48 ? max(0, $h) . ' h' : intdiv($h, 24) . ' days';
 }
 
+/** The tones the charts use: the theme's own colours, so light and dark mode both work. */
+const DASH_TONE = ['primary' => 'var(--color-primary)', 'warning' => 'var(--color-warning)', 'error' => 'var(--color-error)', 'info' => 'var(--color-info)', 'neutral' => 'var(--color-neutral)', 'secondary' => 'var(--color-secondary)'];
+
+/**
+ * Stacked column chart drawn as plain SVG (no chart library, so it also works offline).
+ * $labels: the x axis ("2026-12" turns into "Dec"); $series: [['label' => 'Done', 'tone' => 'primary', 'data' => [..]], ...].
+ * The columns grow from the baseline when the page opens (assets/js/motion.js, rect[data-bar]).
+ */
+function dashColumns(array $labels, array $series, string $title): string
+{
+    $n = count($labels);
+    $totals = [];
+    foreach ($labels as $i => $_) { $totals[$i] = array_sum(array_map(fn($s) => (int)($s['data'][$i] ?? 0), $series)); }
+    $max = max(1, ...$totals);
+    $step = max(1, (int)ceil($max / 4));
+    $top = $step * (int)ceil($max / $step);
+    $W = 440; $H = 200; $L = 30; $R = 8; $T = 20; $B = 30;
+    $pw = $W - $L - $R; $ph = $H - $T - $B;
+    $yOf = fn($v) => $T + $ph - ($ph * $v / $top);
+    $g = $pw / max(1, $n); $bw = min(44, $g * 0.56);
+    $aria = $title . ': ';
+    $svg = '<svg viewBox="0 0 ' . $W . ' ' . $H . '" class="dash-svg" role="img" aria-label="__ARIA__">';
+    for ($v = 0; $v <= $top; $v += $step) {
+        $y = round($yOf($v), 1);
+        $svg .= '<line x1="' . $L . '" x2="' . ($W - $R) . '" y1="' . $y . '" y2="' . $y . '" stroke="currentColor" stroke-opacity="' . ($v === 0 ? '.28' : '.1') . '"' . ($v === 0 ? '' : ' stroke-dasharray="3 4"') . '/>'
+              . '<text x="' . ($L - 6) . '" y="' . ($y + 3.5) . '" text-anchor="end" font-size="12.5" fill="currentColor" fill-opacity=".6">' . $v . '</text>';
+    }
+    $cur = date('Y-m');
+    $summary = [];
+    foreach ($labels as $i => $m) {
+        $x = $L + $g * $i + ($g - $bw) / 2;
+        $acc = 0;
+        foreach ($series as $s) {
+            $v = (int)($s['data'][$i] ?? 0);
+            if ($v <= 0) { continue; }
+            $y1 = $yOf($acc + $v); $h = $yOf($acc) - $y1;
+            $svg .= '<rect data-bar x="' . round($x, 1) . '" y="' . round($y1, 1) . '" width="' . round($bw, 1) . '" height="' . round($h, 1) . '" rx="3" fill="' . (DASH_TONE[$s['tone']] ?? $s['tone']) . '" stroke="var(--color-base-100)" stroke-width="1.5"><title>' . dh(date('M Y', strtotime($m . '-01')) . ' · ' . $s['label'] . ': ' . $v) . '</title></rect>';
+            $acc += $v;
+        }
+        if ($totals[$i] > 0) {
+            $svg .= '<text x="' . round($x + $bw / 2, 1) . '" y="' . round($yOf($totals[$i]) - 5, 1) . '" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">' . $totals[$i] . '</text>';
+        }
+        $svg .= '<text x="' . round($x + $bw / 2, 1) . '" y="' . ($H - 9) . '" text-anchor="middle" font-size="12.5" fill="currentColor" fill-opacity="' . ($m === $cur ? '1' : '.65') . '"' . ($m === $cur ? ' font-weight="700"' : '') . '>' . dh(date('M', strtotime($m . '-01'))) . '</text>';
+        $summary[] = date('M', strtotime($m . '-01')) . ' ' . $totals[$i];
+    }
+    $svg = str_replace('__ARIA__', dh($aria . implode(', ', $summary)), $svg) . '</svg>';
+    $legend = '<ul class="dash-legend">';
+    foreach ($series as $s) { $legend .= '<li><span style="background:' . (DASH_TONE[$s['tone']] ?? $s['tone']) . '"></span>' . dh($s['label']) . '</li>'; }
+    return '<div class="dash-chart-svg">' . $svg . '</div>' . $legend . '</ul>';
+}
+
+/**
+ * Horizontal bars, one row per person: [['name' => .., 'parts' => [n, n, n], 'total' => n]], with the legend from $series
+ * ([['label' => .., 'tone' => ..], ...]). Each bar grows from the left (the progress-bar motion in motion.js).
+ */
+function dashRows(array $rows, array $series, string $unit): string
+{
+    $max = max(1, ...array_column($rows, 'total'));
+    $h = '<div class="dash-rows">';
+    foreach ($rows as $r) {
+        $segs = '';
+        foreach ($r['parts'] as $i => $v) {
+            if ($v > 0) { $segs .= '<span style="width:' . round(100 * $v / $max, 2) . '%;background:' . (DASH_TONE[$series[$i]['tone']] ?? $series[$i]['tone']) . '" title="' . dh($series[$i]['label'] . ': ' . $v) . '"></span>'; }
+        }
+        $h .= '<div class="dash-rows-line"><span class="dash-rows-name" title="' . dh($r['name']) . '">' . dh(dashShortName($r['name'])) . '</span>'
+            . '<div class="dash-rows-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' . $max . '" aria-valuenow="' . (int)$r['total'] . '" aria-label="' . dh($r['name'] . ': ' . $r['total'] . ' ' . $unit) . '">' . $segs . '</div>'
+            . '<b class="dash-rows-n">' . (int)$r['total'] . '</b></div>';
+    }
+    $h .= '</div><ul class="dash-legend">';
+    foreach ($series as $s) { $h .= '<li><span style="background:' . (DASH_TONE[$s['tone']] ?? $s['tone']) . '"></span>' . dh($s['label']) . '</li>'; }
+    return $h . '</ul>';
+}
+
+/** The "requests per month" card, from RequestController::monthlyTrend(). Empty state when nothing is in the period. */
+function dashRequestsChart(array $trend, string $title, string $classes = ''): string
+{
+    $h = '<section class="dash-card ' . dh($classes) . '"><h2><span><i class="fas fa-chart-column"></i>' . dh($title) . '</span><small class="text-base-content/60">Last 6 months</small></h2>';
+    if (!array_sum($trend['done']) && !array_sum($trend['open']) && !array_sum($trend['closed'])) {
+        return $h . dashEmpty('No request in these months yet.', 'chart-column') . '</section>';
+    }
+    return $h . dashColumns($trend['months'], [
+        ['label' => 'Approved or completed', 'tone' => 'primary', 'data' => $trend['done']],
+        ['label' => 'In progress', 'tone' => 'warning', 'data' => $trend['open']],
+        ['label' => 'Rejected, cancelled or lapsed', 'tone' => 'error', 'data' => $trend['closed']],
+    ], $title) . '</section>';
+}
+
 /**
  * A chart. $type: doughnut|bar|line; $labels: string[]; $datasets: [['label'=>..., 'data'=>[...], 'color'=>'#hex'], ...].
  * A table with the same numbers is shown when the chart library cannot load (no internet).

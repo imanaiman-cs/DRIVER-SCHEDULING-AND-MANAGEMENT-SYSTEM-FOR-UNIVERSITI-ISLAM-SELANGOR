@@ -30,6 +30,19 @@ class DriverTaskController
         return Driver::monthCounts(date('Y-m'))[$driverID] ?? ['request' => 0, 'internal' => 0, 'welfare' => 0, 'weekend' => 0, 'tasks' => 0, 'hours' => 0];
     }
 
+    /** The driver's tasks in each of the last $months months (this one included), for the dashboard chart. */
+    public function monthlyTrend(int $driverID, int $months = 6): array
+    {
+        $out = ['months' => [], 'request' => [], 'internal' => [], 'welfare' => []];
+        for ($i = $months - 1; $i >= 0; $i--) {
+            $m = date('Y-m', strtotime('first day of this month -' . $i . ' months'));
+            $c = Driver::monthCounts($m)[$driverID] ?? ['request' => 0, 'internal' => 0, 'welfare' => 0];
+            $out['months'][] = $m;
+            foreach (['request', 'internal', 'welfare'] as $k) { $out[$k][] = (int)$c[$k]; }
+        }
+        return $out;
+    }
+
     /** The pending schedule change that names this task, or null. */
     public function pendingChangeForTask(int $driverID, int $taskID): ?array
     {

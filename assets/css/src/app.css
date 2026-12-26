@@ -193,6 +193,19 @@
   .dash-card > h2 small { @apply text-xs; }
   .dash-card > h2 .fas { --fa-display: inline-grid; @apply me-2 size-7 place-items-center rounded-full bg-primary/10 align-middle text-[0.75rem]; }
   .dash-card > h2 a { @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold text-primary no-underline transition-colors hover:bg-primary/10; }
+  /* charts (plain SVG and bars, no chart library) */
+  .dash-chart-svg { @apply text-base-content; }
+  .dash-svg { @apply mx-auto block h-auto w-full max-w-[560px]; }
+  .dash-svg rect[data-bar] { transform-box: fill-box; transform-origin: bottom; }
+  .dash-legend { @apply mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70; }
+  .dash-legend li { @apply inline-flex items-center gap-1.5; }
+  .dash-legend li span { @apply inline-block size-2.5 rounded-[3px]; }
+  .dash-rows { @apply flex flex-col gap-2.5; }
+  .dash-rows-line { @apply flex items-center gap-3 text-sm; }
+  .dash-rows-name { @apply w-24 shrink-0 truncate; }
+  .dash-rows-bar { @apply flex h-3 min-w-0 flex-1 gap-0.5 overflow-hidden rounded-full bg-base-200; }
+  .dash-rows-bar > span { @apply block h-full; }
+  .dash-rows-n { @apply w-6 shrink-0 text-end tabular-nums; }
   .dash-empty { @apply py-7 text-center text-sm text-base-content/65; }
   .dash-empty i { --fa-display: block; @apply mb-2 text-2xl text-base-content/20; }
   .dash-row { @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl px-2.5 py-2.5 text-sm transition-colors; }
