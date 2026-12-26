@@ -196,7 +196,6 @@
   /* charts (plain SVG and bars, no chart library) */
   .dash-chart-svg { @apply text-base-content; }
   .dash-svg { @apply mx-auto block h-auto w-full max-w-[560px]; }
-  .dash-svg rect[data-bar] { transform-box: fill-box; transform-origin: bottom; }
   .dash-legend { @apply mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70; }
   .dash-legend li { @apply inline-flex items-center gap-1.5; }
   .dash-legend li span { @apply inline-block size-2.5 rounded-[3px]; }
