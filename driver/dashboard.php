@@ -36,6 +36,12 @@ foreach ($next as $t) {
        . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($t['start_datetime'], $t['end_datetime'])) . '</span></span>'
        . '<span class="flex items-center gap-2 shrink-0">' . plate($t['plate_no']) . taskStatusBadge($t['status']) . '</span></a>';
 }
+echo '</section>';
+$tr = $dt->monthlyTrend($did);
+echo '<section class="dash-card mb-6"><h2><span><i class="fas fa-chart-column"></i>My tasks per month</span><small class="text-base-content/60">Last 6 months</small></h2>';
+echo array_sum($tr['request']) + array_sum($tr['internal']) + array_sum($tr['welfare'])
+    ? dashColumns($tr['months'], [['label' => 'Request task', 'tone' => 'primary', 'data' => $tr['request']], ['label' => 'Internal task', 'tone' => 'info', 'data' => $tr['internal']], ['label' => 'Welfare duty', 'tone' => 'secondary', 'data' => $tr['welfare']]], 'My tasks per month')
+    : dashEmpty('No task in these months yet.', 'chart-column');
 echo '</section><h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
 dashMyRequestsSection($me);
 adminPageEnd();

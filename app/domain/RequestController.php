@@ -314,6 +314,31 @@ class RequestController
         return Request::findByRequester((int)$user['user_id'], $filter);
     }
 
+    /**
+     * Requests per month for the dashboard charts, split into three groups: done (Approved, Completed), in progress
+     * (Pending, Approved by HoD, Driver Assigned) and not approved (Rejected, Cancelled, Lapsed). The last $months
+     * months up to this one, by departure date. $scope: 'mine', 'department' or 'all' (AA or HOA).
+     * @return array{labels:string[], done:int[], open:int[], closed:int[]}
+     */
+    public function monthlyTrend(array $user, string $scope, int $months = 6): array
+    {
+        $first = date('Y-m', strtotime('first day of this month -' . ($months - 1) . ' months'));
+        if ($scope === 'department') { [$sql, $p] = Request::departmentScope((int)$user['department_id'], (int)$user['user_id']); }
+        elseif ($scope === 'all' && in_array($user['role'], [User::AA, User::HOA], true)) { [$sql, $p] = ['1 = 1', []]; }
+        else { [$sql, $p] = ['r.requester_id = ?', [(int)$user['user_id']]]; }
+        $rows = Request::countByMonth($sql, $p, $first, date('Y-m'));
+        $out = ['months' => [], 'done' => [], 'open' => [], 'closed' => []];
+        for ($i = 0; $i < $months; $i++) {
+            $m = date('Y-m', strtotime($first . '-01 +' . $i . ' months'));
+            $c = $rows[$m] ?? [];
+            $out['months'][] = $m;
+            $out['done'][] = ($c[Request::APPROVED] ?? 0) + ($c[Request::COMPLETED] ?? 0);
+            $out['open'][] = ($c[Request::PENDING] ?? 0) + ($c[Request::APPROVED_BY_HOD] ?? 0) + ($c[Request::DRIVER_ASSIGNED] ?? 0);
+            $out['closed'][] = ($c[Request::REJECTED] ?? 0) + ($c[Request::CANCELLED] ?? 0) + ($c[Request::LAPSED] ?? 0);
+        }
+        return $out;
+    }
+
     /** Requests waiting for this head's approval (Urgent first). */
     public function listWaitingForHead(array $user): array
     {

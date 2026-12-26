@@ -18,12 +18,12 @@ function dashMyRequestsSection(array $me): void
        . dashKpi('Completed', $counts['Completed'] ?? 0, 'flag-checkered', 'secondary', SITE_URL . '/staff/my_requests.php?status=Completed')
        . dashKpi('Rejected / Lapsed', ($counts['Rejected'] ?? 0) + ($counts['Lapsed'] ?? 0), 'circle-xmark', 'danger', SITE_URL . '/staff/my_requests.php?status=Rejected')
        . '</div>';
-    echo '<section class="dash-card"><h2><span><i class="fas fa-list-check"></i>My active requests</span><a href="' . SITE_URL . '/staff/my_requests.php">See all</a></h2>';
+    echo '<div class="grid grid-cols-12 gap-5"><section class="dash-card col-span-12 xl:col-span-7"><h2><span><i class="fas fa-list-check"></i>My active requests</span><a href="' . SITE_URL . '/staff/my_requests.php">See all</a></h2>';
     if (!$active) { echo dashEmpty('You have no active request.', 'car-side'); }
     foreach (array_slice($active, 0, 6) as $r) {
         echo '<a class="dash-row" href="' . SITE_URL . '/staff/request.php?id=' . (int)$r['request_id'] . '"><span><strong>#' . (int)$r['request_id'] . '</strong> ' . h($r['destination']) . urgentBadge($r)
            . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . ' &middot; ' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</span></span>'
            . '<span class="text-end">' . requestStatusBadge($r['status']) . (($w = $rc->waitingText($r)) ? '<span class="block text-xs text-base-content/60">' . h($w) . '</span>' : '') . '</span></a>';
     }
-    echo '</section>';
+    echo '</section>' . dashRequestsChart($rc->monthlyTrend($me, 'mine'), 'My requests per month', 'col-span-12 xl:col-span-5') . '</div>';
 }
