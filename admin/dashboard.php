@@ -100,7 +100,8 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
         <div class="dash-row"><span>Requests this month</span><strong><?= $monthReq ?></strong></div>
     </section>
     <?= dashRequestsChart($trend, 'Requests per month', 'col-span-12 xl:col-span-7') ?>
-    <section class="dash-card col-span-12 xl:col-span-5">
+    <?= dashRequestsDonut($trend, 'How requests ended', 'col-span-12 xl:col-span-5') ?>
+    <section class="dash-card col-span-12">
         <h2><span><i class="fas fa-ranking-star"></i>Driver workload this month</span><a href="reports.php">Report</a></h2>
         <?php if (!$workload): ?><?= dashEmpty('No driver has a task this month.', 'mug-hot') ?><?php else: ?>
         <?= dashRows(array_map(fn($w) => ['name' => $w['name'], 'parts' => [$w['request'], $w['internal'], $w['welfare']], 'total' => $w['tasks']], $workload),

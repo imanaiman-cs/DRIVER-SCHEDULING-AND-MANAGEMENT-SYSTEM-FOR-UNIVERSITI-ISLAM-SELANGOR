@@ -144,11 +144,17 @@
             if (!w || !onScreen(bar)) { return; }
             animate(bar, { width: ['0%', w], duration: 600, delay: 150 + i * 35, ease: 'outCubic', onComplete: function () { bar.style.width = w; } });
         });
-        // dashboard charts: the columns grow up from the baseline, one after the other
-        var bars = list('#mainContent svg rect[data-bar]').filter(onScreen);
-        if (bars.length) {
-            animate(bars, { scaleY: [0, 1], duration: 650, delay: stagger(45, { start: 150 }), ease: 'outCubic', onComplete: clean(['transform', 'scale']) });
-        }
+        // dashboard charts: the line draws itself, its dots and bubble fade in, the ring fills segment by segment
+        list('#mainContent svg path[data-draw-path]').forEach(function (p, i) {
+            animate(p, { strokeDashoffset: [1, 0], duration: 1100, delay: 150 + i * 150, ease: 'outCubic', onComplete: function () { p.style.strokeDashoffset = ''; } });
+        });
+        list('#mainContent svg [data-fade]').forEach(function (el, i) {
+            animate(el, { opacity: [0, 1], duration: 500, delay: 500 + i * 70, ease: 'outCubic', onComplete: function () { el.style.opacity = ''; } });
+        });
+        list('#mainContent svg circle[data-seg]').forEach(function (c, i) {
+            var seg = parseFloat(c.getAttribute('data-seg')), full = parseFloat(c.getAttribute('data-c'));
+            animate(c, { strokeDasharray: ['0 ' + full, seg + ' ' + (full - seg)], duration: 800, delay: 150 + i * 220, ease: 'outCubic', onComplete: function () { c.style.strokeDasharray = ''; } });
+        });
         list('#mainContent svg circle[stroke-dasharray][data-draw]').forEach(function (ring, i) {
             var len = parseFloat(ring.getAttribute('stroke-dasharray')), to = parseFloat(ring.getAttribute('stroke-dashoffset') || '0');
             if (!isFinite(len)) { return; }

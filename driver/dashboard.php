@@ -38,10 +38,12 @@ foreach ($next as $t) {
 }
 echo '</section>';
 $tr = $dt->monthlyTrend($did);
-echo '<section class="dash-card mb-6"><h2><span><i class="fas fa-chart-column"></i>My tasks per month</span><small class="text-base-content/60">Last 6 months</small></h2>';
-echo array_sum($tr['request']) + array_sum($tr['internal']) + array_sum($tr['welfare'])
-    ? dashColumns($tr['months'], [['label' => 'Request task', 'tone' => 'primary', 'data' => $tr['request']], ['label' => 'Internal task', 'tone' => 'info', 'data' => $tr['internal']], ['label' => 'Welfare duty', 'tone' => 'secondary', 'data' => $tr['welfare']]], 'My tasks per month')
-    : dashEmpty('No task in these months yet.', 'chart-column');
-echo '</section><h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
+$taskSeries = [['label' => 'Request task', 'tone' => 'primary', 'data' => $tr['request']], ['label' => 'Internal task', 'tone' => 'info', 'data' => $tr['internal']], ['label' => 'Welfare duty', 'tone' => 'secondary', 'data' => $tr['welfare']]];
+$hasTasks = array_sum($tr['request']) + array_sum($tr['internal']) + array_sum($tr['welfare']) > 0;
+echo '<div class="mb-6 grid grid-cols-12 gap-5"><section class="dash-card col-span-12 xl:col-span-7"><h2><span><i class="fas fa-chart-line"></i>My tasks per month</span><small class="text-base-content/60">Last 6 months</small></h2>'
+   . ($hasTasks ? dashLine($tr['months'], $taskSeries, 'My tasks per month') : dashEmpty('No task in these months yet.', 'chart-line')) . '</section>'
+   . '<section class="dash-card col-span-12 xl:col-span-5"><h2><span><i class="fas fa-chart-pie"></i>Kinds of task</span></h2>'
+   . ($hasTasks ? dashDonut($tr['months'], $taskSeries, 'tasks') : dashEmpty('No task in these months yet.', 'chart-pie')) . '</section></div>';
+echo '<h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
 dashMyRequestsSection($me);
 adminPageEnd();
