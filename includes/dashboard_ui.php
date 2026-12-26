@@ -55,16 +55,25 @@ function dashShortName(string $full): string
     return explode(' bin ', explode(' binti ', trim($full))[0])[0];
 }
 
+/** Loads the Three.js touches (assets/js/vendor/uis-3d.js, built from assets/js/src/scene3d.js) once per page. */
+function dash3dScript(): string
+{
+    static $done = false;
+    if ($done) { return ''; }
+    $done = true;
+    return '<script src="' . SITE_URL . '/assets/js/vendor/uis-3d.js?v=' . @filemtime(__DIR__ . '/../assets/js/vendor/uis-3d.js') . '" defer></script>';
+}
+
 /** The top of every dashboard: greeting on the left, up to two pill buttons on the right ([label, href, icon, primary?]). */
 function dashHeader(array $buttons, string $sub = ''): string
 {
-    $h = '<div class="page-band mb-6 flex flex-wrap items-end justify-between gap-4" data-dashboard><div>';
+    $h = '<div class="page-band mb-6 flex flex-wrap items-end justify-between gap-4" data-dashboard data-band3d><div>';
     if ($sub !== '') { $h .= '<p class="text-sm text-base-content/65">' . dh($sub) . '</p>'; }
     $h .= '<h1>' . dashGreeting() . ', ' . dh(dashShortName($_SESSION['full_name'] ?? '')) . '</h1></div><div class="flex flex-wrap items-center gap-2">';
     foreach ($buttons as [$label, $href, $icon, $primary]) {
         $h .= '<a class="btn' . ($primary ? ' btn-neutral' : '') . '" href="' . dh($href) . '"><i class="fas fa-' . dh($icon) . '"></i>' . dh($label) . '</a>';
     }
-    return $h . '</div></div>';
+    return $h . '</div></div>' . dash3dScript();
 }
 
 /** Up to two initials of a name, for the small avatar circles. */
@@ -190,7 +199,7 @@ function dashDonut(array $labels, array $series, string $title): string
         $pct = $sum ? round(100 * $totals[$i] / $sum) : 0;
         $rows .= '<div class="flex items-center gap-3 text-sm"><span class="size-3 shrink-0 rounded-full" style="background:' . (DASH_TONE[$s['tone']] ?? $s['tone']) . '"></span><span class="min-w-0 flex-1">' . dh($s['label']) . '</span><b class="tabular-nums">' . $totals[$i] . '</b><span class="w-10 text-end text-xs text-base-content/55 tabular-nums">' . $pct . '%</span></div>';
     }
-    return '<div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-4"><div class="dash-chart-svg w-[190px] shrink-0">' . $svg . '</div><div class="flex min-w-[210px] flex-1 flex-col gap-3">' . $rows . '<div class="mt-1 text-xs text-base-content/55">Last 6 months</div></div></div>';
+    return '<div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-4"><div class="dash-chart-svg donut-box w-[190px] shrink-0" data-donut3d="' . dh(json_encode(array_values(array_filter(array_map(fn($i, $sr) => ['value' => $totals[$i], 'tone' => $sr['tone'], 'label' => $sr['label']], array_keys($series), $series), fn($d) => $d['value'] > 0)))) . '">' . $svg . '</div><div class="flex min-w-[210px] flex-1 flex-col gap-3">' . $rows . '<div class="mt-1 text-xs text-base-content/55">Last 6 months</div></div></div>';
 }
 
 /**
