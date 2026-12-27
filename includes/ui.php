@@ -53,13 +53,19 @@ function tabsNav(array $tabs, string $current, callable $url, array $counts = []
 /** Page links for paginate(). $url(page) builds the address. */
 function pagerHtml(array $pg, callable $url): string
 {
-    if ($pg['total_pages'] <= 1) { return ''; }
-    $h = '<nav class="join mt-4" aria-label="Pages">';
-    for ($i = 1; $i <= $pg['total_pages']; $i++) {
-        $on = $i === $pg['current_page'];
-        $h .= '<a class="join-item btn btn-sm' . ($on ? ' btn-active' : '') . '" href="' . h($url($i)) . '"' . ($on ? ' aria-current="page"' : '') . '>' . $i . '</a>';
+    $n = (int)$pg['total_pages']; $at = (int)$pg['current_page'];
+    if ($n <= 1) { return ''; }
+    $step = fn(int $to, string $text, string $icon, bool $after) => $to < 1 || $to > $n ? ''
+        : '<a class="btn btn-sm" rel="' . ($after ? 'next' : 'prev') . '" href="' . h($url($to)) . '">' . ($after ? '' : '<i class="fas fa-' . $icon . '" aria-hidden="true"></i>') . '<span>' . $text . '</span>' . ($after ? '<i class="fas fa-' . $icon . '" aria-hidden="true"></i>' : '') . '</a>';
+    $h = '<nav class="pager" aria-label="Pages"><span class="pager-at">Showing ' . ($pg['offset'] + 1) . ' to ' . min($pg['offset'] + $pg['rows_per_page'], $pg['total_rows']) . ' of ' . $pg['total_rows'] . '</span><div class="pager-go">' . $step($at - 1, 'Previous', 'chevron-left', false);
+    $last = 0;
+    foreach (array_unique([1, $at - 1, $at, $at + 1, $n]) as $i) {      // first, last and the pages beside this one
+        if ($i < 1 || $i > $n || $i <= $last) { continue; }
+        if ($i > $last + 1) { $h .= '<span class="pager-gap" aria-hidden="true">&hellip;</span>'; }
+        $h .= '<a class="btn btn-sm pager-n' . ($i === $at ? ' btn-primary" aria-current="page' : '') . '" href="' . h($url($i)) . '" aria-label="Page ' . $i . '">' . $i . '</a>';
+        $last = $i;
     }
-    return $h . '</nav>';
+    return $h . $step($at + 1, 'Next', 'chevron-right', true) . '</div></nav>';
 }
 
 /** "No record is found." row / box. */
@@ -151,6 +157,24 @@ function historyHtml(array $rows): string
     return $h . '</ol>';
 }
 
+/** Whole hours before a waiting request lapses: LAPSE_HOURS after submission, or the departure time if that comes first. */
+function lapseHoursLeft(array $r): int
+{
+    return max(0, (int)floor((min(strtotime($r['date_submitted']) + (int)setting('LAPSE_HOURS') * 3600, strtotime($r['depart_datetime'])) - time()) / 3600));
+}
+
+/** The last 24 hours are shown as late, everywhere the time left is shown. */
+function lapsesSoon(int $hours): bool
+{
+    return $hours < 24;
+}
+
+function lapseBadge(array $r): string
+{
+    $left = lapseHoursLeft($r);
+    return '<span class="badge badge-sm whitespace-nowrap ' . (lapsesSoon($left) ? 'badge-soft badge-warning' : 'badge-ghost') . '" title="Time left before this request lapses">' . ($left < 1 ? 'Under 1 h left' : $left . ' h left') . '</span>';
+}
+
 function urgentBadge(array $r): string
 {
     return !empty($r['is_urgent']) ? '<span class="badge badge-error badge-sm ms-1"><i class="fas fa-bolt me-1" aria-hidden="true"></i>Urgent</span>' : '';
@@ -213,7 +237,7 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
         if ($hasAssignedCard) {
             $ac = !$staffView ? new AssignmentController() : null;
             $cell = function (?array $t) use ($show, $staffView, $ac) {
-                if (!$t) { return '<span class="text-base-content/50">-</span>'; }
+                if (!$t) { return '<span class="text-base-content/70">-</span>'; }
                 if (!$show) { return '<span class="text-base-content/60">Shown after approval</span>'; }
                 if (!empty($t['vendor_name'])) { return '<span>' . h($t['vendor_name']) . ' (vendor driver)</span>'; }
                 $pendingRep = !$staffView && !empty($t['task_id']) ? DriverReplacement::findPendingByTask((int)$t['task_id']) : null;
@@ -258,8 +282,8 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
                     $h .= '<div class="text-xs text-base-content/65">Self Drive</div>';
                 } else {
                     $h .= '<div class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">'
-                        . '<div class="rounded-lg bg-base-100/80 px-2.5 py-1.5 ring-1 ring-base-300/70"><div class="text-[11px] text-base-content/55">Outbound driver</div><div class="mt-0.5">' . $cell($entry['Outbound']) . '</div></div>'
-                        . '<div class="rounded-lg bg-base-100/80 px-2.5 py-1.5 ring-1 ring-base-300/70"><div class="text-[11px] text-base-content/55">Return driver</div><div class="mt-0.5">' . $cell($entry['Return']) . '</div></div>'
+                        . '<div class="rounded-lg bg-base-100/80 px-2.5 py-1.5 ring-1 ring-base-300/70"><div class="text-[11px] text-base-content/70">Outbound driver</div><div class="mt-0.5">' . $cell($entry['Outbound']) . '</div></div>'
+                        . '<div class="rounded-lg bg-base-100/80 px-2.5 py-1.5 ring-1 ring-base-300/70"><div class="text-[11px] text-base-content/70">Return driver</div><div class="mt-0.5">' . $cell($entry['Return']) . '</div></div>'
                         . '</div>';
                 }
                 $h .= '</div></div>';
@@ -279,7 +303,7 @@ function requestDetailsHtml(array $r, array $me, RequestController $rc): string
         } else {
             $h .= '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Requested unit</th><th>Outbound driver</th><th>Return driver</th></tr></thead><tbody>';
             $cell = function (?array $t) use ($show) {
-                if (!$t) { return '<span class="text-base-content/50">-</span>'; }
+                if (!$t) { return '<span class="text-base-content/70">-</span>'; }
                 if (!$show) { return '<span class="text-base-content/60">Shown after approval</span>'; }
                 if (!empty($t['vendor_name'])) { return '<span class="text-xs">' . h($t['vendor_name']) . ' (vendor driver)</span>'; }
                 return h($t['driver_name']) . '<div class="text-xs text-base-content/65">' . h($t['driver_phone']) . ' &middot; ' . h(date('d M, g:i a', strtotime($t['start_datetime']))) . '</div>';
@@ -489,7 +513,7 @@ function reportHistoryHtml(array $history): string
     $labels = ['actual_depart' => 'Actual departure', 'actual_return' => 'Actual return', 'end_mileage' => 'End mileage', 'fuel_level' => 'Fuel level',
                'vehicle_condition' => 'Vehicle condition', 'problem_type' => 'Problem type', 'problem_desc' => 'Description', 'can_be_used' => 'Can be used', 'photo' => 'Photo'];
     $fmt = function (string $f, $v): string {
-        if ($v === null) { return '<span class="text-base-content/50">-</span>'; }
+        if ($v === null) { return '<span class="text-base-content/70">-</span>'; }
         return match ($f) {
             'actual_depart', 'actual_return' => h(fmtDT((string)$v)),
             'end_mileage' => number_format((int)$v) . ' km',

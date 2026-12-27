@@ -54,7 +54,7 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
         <div class="flex flex-1 flex-col gap-3 p-4">
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                    <a href="view_vehicle.php?id=<?= $id ?>" class="block truncate font-semibold text-base leading-snug hover:text-primary"><?= h($v['brand'] . ' ' . $v['model']) ?></a>
+                    <a href="view_vehicle.php?id=<?= $id ?>" class="block truncate py-0.5 font-semibold text-base leading-snug hover:text-primary"><?= h($v['brand'] . ' ' . $v['model']) ?></a>
                     <div class="mt-0.5 text-xs text-base-content/60">
                         Licence <?= h($v['licence_required']) ?><?php if (!empty($v['fuel_type'])): ?> &middot; <?= h($v['fuel_type']) ?><?php endif; ?>
                     </div>
@@ -64,11 +64,11 @@ pageHeader('Vehicle', 'bus', 'Cars, MPVs, vans, buses and lorries. A vehicle is 
 
             <div class="grid grid-cols-2 gap-2 rounded-xl bg-base-200/70 p-2.5 text-xs">
                 <div>
-                    <div class="text-base-content/55">Mileage</div>
+                    <div class="text-base-content/70">Mileage</div>
                     <div class="mt-0.5 font-semibold tabular-nums"><?= number_format((int)$v['current_mileage']) ?> km</div>
                 </div>
                 <div>
-                    <div class="text-base-content/55">Fuel</div>
+                    <div class="text-base-content/70">Fuel</div>
                     <div class="mt-0.5 font-semibold"><?= h($v['fuel_level']) ?></div>
                 </div>
             </div>

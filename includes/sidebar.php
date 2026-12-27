@@ -214,7 +214,7 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
                         <details class="dropdown dropdown-end" id="bellDeleteMenu">
                             <summary class="btn btn-ghost btn-xs text-error" title="Delete notifications"><i class="fas fa-trash-can" aria-hidden="true"></i><i class="fas fa-caret-down text-[0.65rem]" aria-hidden="true"></i></summary>
                             <ul class="menu dropdown-content z-[60] mt-1 w-56 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
-                                <li class="<?php echo $_app_read > 0 ? '' : 'menu-disabled'; ?>" id="bellDeleteReadItem"><button type="button" id="bellDeleteRead"><i class="fas fa-envelope-open" aria-hidden="true"></i>Delete read<span class="text-xs text-base-content/55">(keep unread)</span></button></li>
+                                <li class="<?php echo $_app_read > 0 ? '' : 'menu-disabled'; ?>" id="bellDeleteReadItem"><button type="button" id="bellDeleteRead"><i class="fas fa-envelope-open" aria-hidden="true"></i>Delete read<span class="text-xs text-base-content/70">(keep unread)</span></button></li>
                                 <li><button type="button" class="text-error" id="bellDeleteAll"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete all&hellip;</button></li>
                             </ul>
                         </details>
@@ -224,13 +224,13 @@ if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_
             <ul class="max-h-96 divide-y divide-base-200 overflow-y-auto" id="bellList">
                 <?php foreach ($_app_notifs as $_n): ?>
                 <li class="relative transition hover:bg-base-200/60 <?php echo $_n['is_read'] ? '' : 'bg-primary/5'; ?>" data-notif="<?php echo (int)$_n['notification_id']; ?>" data-read="<?php echo $_n['is_read'] ? '1' : '0'; ?>">
-                    <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-2 right-2 z-10 text-base-content/40 hover:text-error" data-notif-delete="<?php echo (int)$_n['notification_id']; ?>" aria-label="Remove this notification" title="Remove"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-ghost btn-xs btn-square absolute top-2 right-2 z-10 text-base-content/70 hover:text-error" data-notif-delete="<?php echo (int)$_n['notification_id']; ?>" aria-label="Remove this notification" title="Remove"><i class="fas fa-xmark" aria-hidden="true"></i></button>
                     <a href="<?php echo SITE_URL; ?>/notifications.php?open=<?php echo (int)$_n['notification_id']; ?>" class="flex flex-col gap-1 px-3.5 py-2.5 pe-10 text-start">
                         <span class="line-clamp-2 text-xs leading-relaxed <?php echo $_n['is_read'] ? 'text-base-content/70' : 'font-medium text-base-content'; ?>">
                             <?php if (!$_n['is_read']): ?><span class="me-1.5 inline-block size-2 rounded-full bg-primary align-middle"></span><?php endif; ?>
                             <?php echo htmlspecialchars($_n['message']); ?>
                         </span>
-                        <span class="text-[11px] text-base-content/55 tabular-nums"><?php echo date('d M Y, H:i', strtotime($_n['date_sent'])); ?></span>
+                        <span class="text-[11px] text-base-content/70 tabular-nums"><?php echo date('d M Y, H:i', strtotime($_n['date_sent'])); ?></span>
                     </a>
                 </li>
                 <?php endforeach; ?>
@@ -472,8 +472,8 @@ setInterval(function () {
         dlg.setAttribute('aria-label', 'Quick navigation');
         dlg.innerHTML = '<div class="modal-box uis-cmd-box max-w-lg">'
             + '<div class="flex items-center gap-3 border-b border-base-300 px-5 py-3.5">'
-            + '<i class="fas fa-magnifying-glass text-sm text-base-content/50" aria-hidden="true"></i>'
-            + '<input type="search" id="cmdSearchInput" class="w-full bg-transparent text-sm outline-none placeholder:text-base-content/45" placeholder="Jump to page or action…" autocomplete="off">'
+            + '<i class="fas fa-magnifying-glass text-sm text-base-content/70" aria-hidden="true"></i>'
+            + '<input type="search" id="cmdSearchInput" class="w-full bg-transparent text-sm outline-none placeholder:text-base-content/70" placeholder="Jump to page or action…" autocomplete="off">'
             + '<kbd class="uis-cmd-kbd">ESC</kbd></div>'
             + '<div id="cmdResults" class="max-h-80 overflow-y-auto p-2.5"></div>'
             + '</div><form method="dialog" class="modal-backdrop"><button>Close</button></form>';
@@ -513,7 +513,7 @@ setInterval(function () {
         });
         list.innerHTML = '';
         if (!filtered.length) {
-            list.innerHTML = '<div class="py-8 text-center text-sm text-base-content/55">' + tr('No matching page found.') + '</div>';
+            list.innerHTML = '<div class="py-8 text-center text-sm text-base-content/70">' + tr('No matching page found.') + '</div>';
             return;
         }
         filtered.forEach(function (it, i) {

@@ -33,14 +33,13 @@ if (!empty($_GET['drawer']) && ($reviewId = (int)($_GET['review'] ?? 0))) {
         exit();
     }
     $lapse = (int)setting('LAPSE_HOURS');
-    $left = max(0, (int)floor((min(strtotime($r['date_submitted']) + $lapse * 3600, strtotime($r['depart_datetime'])) - time()) / 3600));
     ?>
     <div class="flex items-start justify-between gap-3 border-b border-base-300 bg-base-200/70 px-5 py-4 shrink-0">
         <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-lg font-extrabold">Request #<?= $reviewId ?></h2>
                 <?= urgentBadge($r) ?>
-                <span class="badge badge-sm badge-warning badge-soft">Lapses in <?= $left ?> h</span>
+                <?= lapseBadge($r) ?>
             </div>
             <div class="mt-1 text-xs text-base-content/75">
                 <strong><?= h($r['requester_name']) ?></strong> (<?= h($r['department_name']) ?>) &middot; <?= h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) ?>
@@ -85,15 +84,14 @@ if ($tab === 'pending') {
     ?>
     <div class="card border border-base-300 bg-base-100"><div class="overflow-x-auto"><table class="table [&_tbody_tr:hover]:bg-base-200/60">
     <thead><tr><th>Request</th><th>Requester</th><th>Period</th><th>Vehicle</th><th>Destination</th><th>Lapses</th><th class="text-end">Action</th></tr></thead><tbody>
-    <?php foreach ($waiting as $r): $rid = (int)$r['request_id'];
-        $left = max(0, (int)floor((min(strtotime($r['date_submitted']) + $lapse * 3600, strtotime($r['depart_datetime'])) - time()) / 3600)); ?>
+    <?php foreach ($waiting as $r): $rid = (int)$r['request_id']; ?>
     <tr>
         <td class="whitespace-nowrap font-bold">#<?= $rid ?> <?= urgentBadge($r) ?></td>
         <td><?= h($r['requester_name']) ?><div class="text-xs text-base-content/60"><?= h($r['purpose_type']) ?></div></td>
         <td class="whitespace-nowrap text-sm"><?= h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) ?></td>
         <td class="whitespace-nowrap text-sm"><?= h($r['vehicle_type'] . ' x ' . $r['quantity']) ?><div class="text-xs text-base-content/60"><?= h($r['driver_option']) ?></div></td>
         <td><?= h($r['destination']) ?></td>
-        <td class="whitespace-nowrap text-xs font-semibold text-warning"><?= $left ?> h</td>
+        <td class="whitespace-nowrap"><?= lapseBadge($r) ?></td>
         <td class="text-end whitespace-nowrap">
             <a class="btn btn-sm btn-primary" href="../staff/request.php?id=<?= $rid ?>" data-review-modal="<?= $rid ?>"><i class="fas fa-stamp"></i>Review</a>
         </td>

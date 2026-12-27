@@ -22,18 +22,34 @@ function dashMyRequestsSection(array $me, string $main = ''): void
     $active = array_values(array_filter($all, fn($r) => in_array($r['status'], Request::ACTIVE_STATUSES, true)));
     usort($active, fn($a, $b) => strcmp($a['depart_datetime'], $b['depart_datetime']));
     $inProgress = ($counts['Pending'] ?? 0) + ($counts['Approved by HoD'] ?? 0) + ($counts['Driver Assigned'] ?? 0);
+    $lost = ($counts['Rejected'] ?? 0) + ($counts['Lapsed'] ?? 0);
+    $of = 'of ' . count($all) . ' requests';
     echo '<div class="dash-strip">'
-       . dashKpi('In progress', $inProgress, 'hourglass-half', 'warning', SITE_URL . '/staff/my_requests.php')
-       . dashKpi('Approved', $counts['Approved'] ?? 0, 'circle-check', 'success', SITE_URL . '/staff/my_requests.php?status=Approved')
-       . dashKpi('Completed', $counts['Completed'] ?? 0, 'flag-checkered', 'secondary', SITE_URL . '/staff/my_requests.php?status=Completed')
-       . dashKpi('Rejected / Lapsed', ($counts['Rejected'] ?? 0) + ($counts['Lapsed'] ?? 0), 'circle-xmark', 'danger', SITE_URL . '/staff/my_requests.php?status=Rejected')
+       . dashKpi('In progress', $inProgress, 'hourglass-half', SITE_URL . '/staff/my_requests.php', dashPips($inProgress), $inProgress ? 'Waiting for approval or a driver' : 'Nothing is waiting')
+       . dashKpi('Approved', $counts['Approved'] ?? 0, 'circle-check', SITE_URL . '/staff/my_requests.php?status=Approved', dashShare($counts['Approved'] ?? 0, count($all)), $of)
+       . dashKpi('Completed', $counts['Completed'] ?? 0, 'flag-checkered', SITE_URL . '/staff/my_requests.php?status=Completed', dashShare($counts['Completed'] ?? 0, count($all)), $of)
+       . dashKpi('Rejected / Lapsed', $lost, 'circle-xmark', SITE_URL . '/staff/my_requests.php?status=Rejected', dashShare($lost, count($all)), $of)
        . '</div>' . $main;
-    echo '<div class="grid grid-cols-12 gap-5"><section class="dash-card col-span-12 xl:col-span-7"><h2><span><i class="fas fa-list-check"></i>My active requests</span><a href="' . SITE_URL . '/staff/my_requests.php">See all</a></h2>';
+    // the finished requests go under the shorter column, so neither side is left empty
+    $past = array_values(array_filter($all, fn($r) => !in_array($r['status'], Request::ACTIVE_STATUSES, true)));
+    usort($past, fn($a, $b) => strcmp($b['depart_datetime'], $a['depart_datetime']));
+    $pastCard = '';
+    if ($past) {
+        $pastCard = '<section class="dash-card h-auto grow"><h2><span><i class="fas fa-clock-rotate-left"></i>Past requests</span><a href="' . SITE_URL . '/staff/my_requests.php">See all</a></h2>';
+        foreach (array_slice($past, 0, 3) as $r) {
+            $pastCard .= '<a class="dash-row" href="' . SITE_URL . '/staff/request.php?id=' . (int)$r['request_id'] . '"><span><strong>#' . (int)$r['request_id'] . '</strong> ' . h($r['destination'])
+                . '<span class="block text-xs text-base-content/65">' . h(fmtDT($r['depart_datetime'])) . '</span></span>' . requestStatusBadge($r['status']) . '</a>';
+        }
+        $pastCard .= '</section>';
+    }
+    $long = count($active) > 2;
+    echo '<div class="grid grid-cols-12 gap-5"><div class="col-span-12 flex flex-col gap-5 xl:col-span-7"><section class="dash-card h-auto' . ($long || !$past ? ' grow' : '') . '"><h2><span><i class="fas fa-list-check"></i>My active requests</span><a href="' . SITE_URL . '/staff/my_requests.php">See all</a></h2>';
     if (!$active) { echo dashEmpty('You have no active request.', 'car-side'); }
     foreach (array_slice($active, 0, 6) as $r) {
         echo '<a class="dash-row" href="' . SITE_URL . '/staff/request.php?id=' . (int)$r['request_id'] . '"><span><strong>#' . (int)$r['request_id'] . '</strong> ' . h($r['destination']) . urgentBadge($r)
-           . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . ' &middot; ' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</span></span>'
-           . '<span class="text-end">' . requestStatusBadge($r['status']) . dashMiniSteps($r) . (($w = $rc->waitingText($r)) ? '<span class="block text-xs text-base-content/60">' . h($w) . '</span>' : '') . '</span></a>';
+           . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . ' &middot; ' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</span>'
+           . dashMiniSteps($r) . (($w = $rc->waitingText($r)) ? '<span class="block text-xs text-base-content/65">' . h($w) . '</span>' : '') . '</span>' . requestStatusBadge($r['status']) . '</a>';
     }
-    echo '</section>' . dashRequestsChart($rc->monthlyTrend($me, 'mine'), 'My requests per month', 'col-span-12 xl:col-span-5') . '</div>';
+    echo '</section>' . ($long ? '' : $pastCard) . '</div><div class="col-span-12 flex flex-col gap-5 xl:col-span-5">'
+       . dashRequestsChart($rc->monthlyTrend($me, 'mine'), 'My requests per month', $long && $past ? 'h-auto' : 'h-auto grow') . ($long ? $pastCard : '') . '</div></div>';
 }

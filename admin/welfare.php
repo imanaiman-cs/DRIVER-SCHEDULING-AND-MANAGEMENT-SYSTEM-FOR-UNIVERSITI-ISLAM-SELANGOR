@@ -268,7 +268,7 @@ $initials = function (string $name): string {
             <?php endif; ?>
         </footer>
         <?php elseif ($passed): ?>
-        <footer class="wf-card-foot text-xs text-base-content/50"><span>Passed</span></footer>
+        <footer class="wf-card-foot text-xs text-base-content/70"><span>Passed</span></footer>
         <?php endif; ?>
     </article>
 <?php endforeach; ?>
@@ -289,7 +289,7 @@ $initials = function (string $name): string {
         </div>
         <div class="border-b border-base-200 px-5 py-3">
             <label class="input input-sm flex w-full items-center gap-2">
-                <i class="fas fa-magnifying-glass text-xs text-base-content/50" aria-hidden="true"></i>
+                <i class="fas fa-magnifying-glass text-xs text-base-content/70" aria-hidden="true"></i>
                 <input type="search" id="wfModalSearch" class="grow" placeholder="Search driver name..." autocomplete="off">
             </label>
         </div>
@@ -349,7 +349,7 @@ $initials = function (string $name): string {
     function renderSection(title, items, selectedId, isRec) {
         if (!items.length) { return ''; }
         var html = '<div><div class="mb-2 flex items-center justify-between"><span class="text-xs font-semibold uppercase tracking-wide '
-            + (isRec ? 'text-primary' : 'text-base-content/55') + '">' + esc(title) + '</span><span class="text-[11px] text-base-content/50">' + items.length + '</span></div><div class="space-y-2">';
+            + (isRec ? 'text-primary' : 'text-base-content/70') + '">' + esc(title) + '</span><span class="text-[11px] text-base-content/70">' + items.length + '</span></div><div class="space-y-2">';
         items.forEach(function (d) {
             var picked = String(d.id) === String(selectedId);
             html += '<button type="button" data-wf-choose="' + d.id + '" class="flex w-full flex-col gap-2 rounded-xl border p-3 text-start transition '
@@ -358,7 +358,7 @@ $initials = function (string $name): string {
                 + '<div class="flex min-w-0 items-center gap-2.5">'
                 + '<span class="wf-av shrink-0">' + esc(d.initials) + '</span>'
                 + '<div class="min-w-0"><div class="flex flex-wrap items-center gap-1.5">'
-                + '<span class="font-mono text-xs font-bold text-base-content/55">#' + d.rank + '</span>'
+                + '<span class="font-mono text-xs font-bold text-base-content/70">#' + d.rank + '</span>'
                 + '<span class="truncate text-sm font-bold">' + esc(d.name) + '</span>'
                 + (picked ? '<span class="badge badge-primary badge-xs">Selected</span>' : '')
                 + (d.on_welfare ? '<span class="badge badge-warning badge-xs">Welfare duty</span>' : '')

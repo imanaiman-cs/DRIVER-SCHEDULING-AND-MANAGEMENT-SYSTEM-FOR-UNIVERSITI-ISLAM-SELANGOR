@@ -1578,7 +1578,10 @@ $patterns = array_merge([
     ['^(\d+) replacement\(s\)$', '$1 penggantian'],
     ['^(\d+) schedule change\(s\) waiting$', '$1 pertukaran jadual menunggu'],
     ['^(\d+) Head of Department role\(s\) to confirm$', '$1 peranan Ketua Jabatan perlu disahkan'],
-    ['^Lapses in (\d+) h$', 'Luput dalam $1 jam'],
+    ['^(\d+) h left$', 'Tinggal $1 jam'],
+    ['^(\d+) lapses? within 24 h$', '$1 luput dalam 24 jam'],
+    ['^of (\d+) tasks$', 'daripada $1 tugasan'],
+    ['^of (\d+) requests$', 'daripada $1 permohonan'],
     ['^(\d+) h$', '$1 jam'],
     ['waiting (\d+) days?\b', 'menunggu $1 hari'],
     ['waiting (\d+) h\b', 'menunggu $1 jam'],
@@ -2054,5 +2057,38 @@ $patterns = array_merge($patterns, [
     ['· Bus x (\\d+),', '· Bas x $1,'],
     ['· Lorry x (\\d+),', '· Lori x $1,'],
 ]);
+
+$exact += [
+    'Internal tasks without a driver' => 'Tugasan dalaman tanpa pemandu',
+    'Welfare duty days without a driver' => 'Hari tugas kebajikan tanpa pemandu',
+    'Under 1 h left' => 'Kurang 1 jam lagi',
+    'Time left before this request lapses' => 'Masa yang tinggal sebelum permohonan ini luput',
+    'Past requests' => 'Permohonan lepas',
+    'Ends' => 'Tamat',
+    'Next' => 'Seterusnya',
+    'None' => 'Tiada',
+    'Open the letter' => 'Buka surat',
+    'Review' => 'Semak',
+];
+
+$exact += [
+    'Nothing is waiting' => 'Tiada yang menunggu',
+    'None lapse within 24 h' => 'Tiada yang luput dalam 24 jam',
+    'Decide these first' => 'Putuskan yang ini dahulu',
+    'Nothing urgent now' => 'Tiada yang segera sekarang',
+    'Department requests this month' => 'Permohonan jabatan bulan ini',
+    'Last month' => 'Bulan lepas',
+    'Next trip' => 'Perjalanan seterusnya',
+    'No trip request among them' => 'Tiada permohonan perjalanan',
+    'Asked by drivers' => 'Dipohon oleh pemandu',
+    'Replace the driver' => 'Gantikan pemandu',
+    'Every task has its driver' => 'Semua tugasan ada pemandu',
+    'Oldest' => 'Paling lama',
+    'All reports are done' => 'Semua laporan sudah siap',
+    'Waiting for approval or a driver' => 'Menunggu kelulusan atau pemandu',
+];
+
+$patterns[] = ['^Page (\d+)$', 'Halaman $1'];
+$patterns[] = ['^Showing (\d+) to (\d+) of (\d+)$', 'Memaparkan $1 hingga $2 daripada $3'];
 
 return ['exact' => $exact, 'patterns' => $patterns];
