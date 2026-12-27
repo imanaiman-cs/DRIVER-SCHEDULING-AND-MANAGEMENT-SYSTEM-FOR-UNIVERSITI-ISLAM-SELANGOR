@@ -1201,3 +1201,7 @@
   .rd-steps li, .rd-steps li:last-child { flex: none; padding: 0 0 1rem 2rem; }
   .rd-steps li::before { top: .6rem; bottom: -.6rem; left: .5rem; right: auto; width: 4px; height: auto; }
 }
+/* Dark mode: the vehicles on a task need more distance from the free ones */
+[data-theme=uis] .rd-veh.is-out, [data-theme=uis] .rd-key .is-out { background: var(--color-primary); color: var(--color-primary-content); }
+[data-theme=uis] .rd-key .is-free { background: color-mix(in oklab, var(--color-primary) 34%, var(--color-base-100)); }
+[data-theme=uis] .rd-key .is-fix { background: color-mix(in oklab, var(--color-warning) 48%, var(--color-base-100)); }
