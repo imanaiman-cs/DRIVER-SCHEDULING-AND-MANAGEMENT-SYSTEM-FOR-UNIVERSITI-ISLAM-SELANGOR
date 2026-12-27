@@ -339,6 +339,32 @@ class RequestController
         return $out;
     }
 
+    /**
+     * Every open request by the person it waits for, for the Head of Admin dashboard: head (a head of department),
+     * driver (driver assignment or the charge check), hoa (this Head of Admin) and approved (not departed yet).
+     */
+    public function pipeline(array $user): array
+    {
+        $out = ['head' => [], 'driver' => [], 'hoa' => [], 'approved' => []];
+        if (!in_array($user['role'], [User::AA, User::HOA], true)) { return $out; }
+        $rows = Request::search("(r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned') OR (r.status = 'Approved' AND r.depart_datetime > NOW()))", [], ['order' => 'r.is_urgent DESC, r.depart_datetime'])['rows'];
+        foreach ($rows as $r) {
+            if ($r['status'] === Request::APPROVED) { $k = 'approved'; }
+            elseif ($r['status'] === Request::DRIVER_ASSIGNED || $this->isWaitingForHoa($r) || $this->isWaitingForHead($r, (int)$user['user_id'])) { $k = 'hoa'; }
+            elseif ($this->isWaitingForAssignment($r)) { $k = 'driver'; }
+            else { $k = 'head'; }
+            $out[$k][] = $r;
+        }
+        return $out;
+    }
+
+    /** The department's active requests that travel in the next seven days (today included), for the week on the dashboard. */
+    public function listDepartmentWeek(array $user): array
+    {
+        return Request::findByDepartment((int)$user['department_id'], (int)$user['user_id'], ['order' => 'r.depart_datetime',
+            'where' => "r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned', 'Approved') AND r.return_datetime >= CURDATE() AND r.depart_datetime < DATE_ADD(CURDATE(), INTERVAL 7 DAY)"])['rows'];
+    }
+
     /** Requests waiting for this head's approval (Urgent first). */
     public function listWaitingForHead(array $user): array
     {

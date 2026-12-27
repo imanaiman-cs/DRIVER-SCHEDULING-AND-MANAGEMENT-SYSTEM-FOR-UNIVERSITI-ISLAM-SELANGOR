@@ -11,8 +11,11 @@ requireRoles([User::DRIVER]);
 $me = currentUser();
 $did = (int)$me['user_id'];
 $dt = new DriverTaskController();
-$next = array_slice($dt->listAssignedTasks($did, 'upcoming'), 0, 6);
-$toReport = count($dt->listAssignedTasks($did, 'report'));
+$next = array_slice($dt->listAssignedTasks($did, 'upcoming'), 0, 5);
+$reports = $dt->listAssignedTasks($did, 'report');
+$toReport = count($reports);
+$week = [];
+foreach ($dt->listWeek($did) as $t) { dashWeekAdd($week, $t['start_datetime'], $t['end_datetime'], [dashTaskTone($t), dashTaskName($t), 'task.php?id=' . (int)$t['task_id']]); }
 $c = $dt->monthCounts($did);
 adminPageStart('Dashboard');
 echo dashHeader([['My Task', 'tasks.php', 'route', true], ['Schedule Change', 'schedule_change.php', 'calendar-xmark', false]], 'Driver · ' . date('l, j F Y'));
@@ -26,8 +29,17 @@ echo '<div class="dash-strip">'
    . dashKpi('Weekend tasks this month', $c['weekend'], 'calendar-week', 'warning')
    . dashKpi('Welfare duties this month', $c['welfare'], 'moon', 'info')
    . dashKpi('Reports to write', $toReport, 'clipboard-check', $toReport ? 'danger' : 'success', 'tasks.php?view=report') . '</div>';
-echo '<section class="dash-card mb-6"><h2><span><i class="fas fa-route"></i>My next tasks</span><a href="tasks.php">See all</a></h2>';
-if (!$next) { echo dashEmpty('No task is assigned.', 'mug-hot'); }
+echo '<div class="mb-6 grid grid-cols-12 gap-5">';
+echo $next ? dashNextTask(array_shift($next))
+           : '<section class="dash-card col-span-12 xl:col-span-7"><h2><span><i class="fas fa-route"></i>My next task</span></h2>' . dashEmpty('No task is assigned.', 'mug-hot') . '</section>';
+echo '<div class="col-span-12 flex flex-col gap-5 xl:col-span-5">';
+if ($reports) {
+    $t = $reports[0];
+    echo '<section class="dash-card rd-due"><h2><span><i class="fas fa-clipboard-check"></i>Reports to write</span><b>' . $toReport . '</b></h2><p><strong>' . h(dashTaskName($t)) . '</strong><br><span class="text-xs">' . h(fmtPeriod($t['start_datetime'], $t['end_datetime'])) . '</span></p>'
+       . '<a class="btn btn-primary mt-3" href="task.php?id=' . (int)$t['task_id'] . '">Write report</a></section>';
+}
+echo '<section class="dash-card grow"><h2><span><i class="fas fa-list-ol"></i>After that</span><a href="tasks.php">See all</a></h2>';
+if (!$next) { echo dashEmpty('No other task is assigned.', 'mug-hot'); }
 foreach ($next as $t) {
     $sub = $t['task_source'] === Task::REQUEST
         ? ($t['destination'] ?: '')
@@ -36,12 +48,15 @@ foreach ($next as $t) {
        . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($t['start_datetime'], $t['end_datetime'])) . '</span></span>'
        . '<span class="flex items-center gap-2 shrink-0">' . plate($t['plate_no']) . taskStatusBadge($t['status']) . '</span></a>';
 }
-echo '</section>';
+echo '</section></div></div>';
+echo dashWeek('My week', $week, 'tasks.php', 'My Task');
 $tr = $dt->monthlyTrend($did);
-echo '<section class="dash-card mb-6"><h2><span><i class="fas fa-chart-column"></i>My tasks per month</span><small class="text-base-content/60">Last 6 months</small></h2>';
-echo array_sum($tr['request']) + array_sum($tr['internal']) + array_sum($tr['welfare'])
-    ? dashColumns($tr['months'], [['label' => 'Request task', 'tone' => 'primary', 'data' => $tr['request']], ['label' => 'Internal task', 'tone' => 'info', 'data' => $tr['internal']], ['label' => 'Welfare duty', 'tone' => 'secondary', 'data' => $tr['welfare']]], 'My tasks per month')
-    : dashEmpty('No task in these months yet.', 'chart-column');
-echo '</section><h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
+$taskSeries = [['label' => 'Request task', 'tone' => 'primary', 'data' => $tr['request']], ['label' => 'Internal task', 'tone' => 'info', 'data' => $tr['internal']], ['label' => 'Welfare duty', 'tone' => 'secondary', 'data' => $tr['welfare']]];
+$hasTasks = array_sum($tr['request']) + array_sum($tr['internal']) + array_sum($tr['welfare']) > 0;
+echo '<div class="mb-6 grid grid-cols-12 gap-5"><section class="dash-card col-span-12 xl:col-span-7"><h2><span><i class="fas fa-chart-line"></i>My tasks per month</span><small class="text-base-content/60">Last 6 months</small></h2>'
+   . ($hasTasks ? dashLine($tr['months'], $taskSeries, 'My tasks per month') : dashEmpty('No task in these months yet.', 'chart-line')) . '</section>'
+   . '<section class="dash-card col-span-12 xl:col-span-5"><h2><span><i class="fas fa-chart-pie"></i>Kinds of task</span></h2>'
+   . ($hasTasks ? dashDonut($tr['months'], $taskSeries, 'tasks') : dashEmpty('No task in these months yet.', 'chart-pie')) . '</section></div>';
+echo '<h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
 dashMyRequestsSection($me);
 adminPageEnd();

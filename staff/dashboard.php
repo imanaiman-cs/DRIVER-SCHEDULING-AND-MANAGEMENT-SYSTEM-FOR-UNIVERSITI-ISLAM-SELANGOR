@@ -14,5 +14,6 @@ echo dashHeader([['New Request', 'request_vehicle.php', 'car-side', true]], $me[
 if ($me['pending_role']) {
     echo '<div class="alert alert-soft alert-info mb-5"><i class="fas fa-hourglass-half"></i><span>Your Head of Department role is waiting for confirmation by the Administrative Assistant. Until then you use the system as Staff.</span></div>';
 }
-dashMyRequestsSection($me);
+$trip = dashNextTrip($me);
+dashMyRequestsSection($me, $trip ? dashTicket($trip) : '');
 adminPageEnd();

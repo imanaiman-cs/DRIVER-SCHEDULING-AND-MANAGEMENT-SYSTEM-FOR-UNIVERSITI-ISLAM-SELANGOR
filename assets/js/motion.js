@@ -14,7 +14,8 @@
    What moves:
      - page content        blocks rise and fade in, one after another (first 8 blocks in view)
      - sidebar menu        items slide in once after sign-in (not on every click)
-     - KPI numbers         count up from 0 (.dash-kpi-value), 700 ms
+     - KPI numbers         whole numbers roll like an odometer (.dash-kpi-value); other numbers count up. Tiles that need attention pop once
+     - page title          the words in the green band rise into place
      - table rows          fade in down the list (first 12 rows in view)
      - score bars          fill from empty (Recommend Driver)
      - progress bars and ring charts (data-draw)  draw themselves once
@@ -75,6 +76,74 @@
         });
     }
 
+    var restores = [];
+
+    /** Odometer: the digits of a whole number roll into place. The real text is put back at the end. */
+    function roll(node, from, to, delay, onDone) {
+        var parent = node.parentNode, el = parent;
+        var finalText = node.nodeValue, txt = String(to), start = String(from).padStart(txt.length, '0').slice(-txt.length);
+        var lh = parseFloat(window.getComputedStyle(el).lineHeight) || 40;
+        var wrap = document.createElement('span'), sr = document.createElement('span'), stacks = [];
+        wrap.setAttribute('aria-hidden', 'true'); wrap.style.cssText = 'display:inline-flex;flex-wrap:nowrap;vertical-align:bottom';
+        sr.className = 'sr-only'; sr.textContent = txt;
+        for (var i = 0; i < txt.length; i++) {
+            var col = document.createElement('span'), st = document.createElement('span');
+            col.style.cssText = 'display:block;height:' + lh + 'px;overflow:hidden';
+            st.style.cssText = 'display:flex;flex-direction:column';
+            for (var d = 0; d < 10; d++) { var cell = document.createElement('span'); cell.textContent = d; cell.style.cssText = 'display:block;height:' + lh + 'px;line-height:' + lh + 'px'; st.appendChild(cell); }
+            st.style.transform = 'translateY(' + (-(+start[i]) * lh) + 'px)';
+            col.appendChild(st); wrap.appendChild(col); stacks.push(st);
+        }
+        parent.insertBefore(wrap, node); parent.insertBefore(sr, node); node.nodeValue = '';
+        var done = false;
+        function restore() { if (done) { return; } done = true; wrap.remove(); sr.remove(); node.nodeValue = finalText; if (onDone) { onDone(); } }
+        restores.push(restore);
+        stacks.forEach(function (st, i) {
+            animate(st, {
+                translateY: [-(+start[i]) * lh, -(+txt[i]) * lh], duration: 700 + i * 90, delay: (delay || 0) + i * 40, ease: 'outExpo',
+                onComplete: i === stacks.length - 1 ? restore : undefined
+            });
+        });
+        return restore;
+    }
+
+    /** Title: the words rise out of a line, one after another. The original text is put back at the end. */
+    function revealWords(h) {
+        var walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), nodes = [], n;
+        while ((n = walker.nextNode())) { if (n.nodeValue.trim()) { nodes.push(n); } }
+        var inners = [], swaps = [];
+        nodes.forEach(function (node) {
+            var box = document.createElement('span');
+            node.nodeValue.split(/(\s+)/).forEach(function (part) {
+                if (!part) { return; }
+                if (/^\s+$/.test(part)) { box.appendChild(document.createTextNode(part)); return; }
+                var outer = document.createElement('span'), inner = document.createElement('span');
+                outer.style.cssText = 'display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.14em;margin-bottom:-.14em';
+                inner.style.cssText = 'display:inline-block'; inner.textContent = part;
+                outer.appendChild(inner); box.appendChild(outer); inners.push(inner);
+            });
+            node.parentNode.replaceChild(box, node); swaps.push([box, node]);
+        });
+        function restore() { swaps.forEach(function (p) { if (p[0].parentNode) { p[0].parentNode.replaceChild(p[1], p[0]); } }); swaps = []; }
+        restores.push(restore);
+        if (!inners.length) { return; }
+        animate(inners, { y: ['105%', '0%'], duration: 600, delay: stagger(70, { start: 120 }), ease: 'outCubic', onComplete: restore });
+    }
+
+    /** A tile that needs attention pops once after its number has rolled. */
+    function pop(tile, delay) { if (tile) { animate(track([tile]), { scale: [1, 1.04, 1], duration: 520, delay: delay || 0, ease: 'outBack(2)', onComplete: clean(['transform', 'scale']) }); } }
+
+    /** For pages that change a number without reloading: UIS.motion.updateNumber(el, 5) rolls it and pops its tile. */
+    function updateNumber(el, to) {
+        var node = null;
+        for (var c = el.firstChild; c; c = c.nextSibling) { if (c.nodeType === 3 && /^\s*\d{1,6}\s*$/.test(c.nodeValue)) { node = c; break; } }
+        var from = node ? parseInt(node.nodeValue, 10) : 0;
+        if (!node) { el.textContent = String(to); return; }
+        node.nodeValue = String(to);
+        if (from === to) { return; }
+        roll(node, from, to, 0, function () { pop(el.closest('.dash-kpi'), 0); });
+    }
+
     function ready(fn) {
         if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', fn); } else { fn(); }
     }
@@ -95,6 +164,10 @@
             rise(Array.prototype.slice.call(main.children).filter(inFlow).filter(onScreen).slice(0, 8), { step: 40, duration: 380 });
         }
 
+        // ----- Page title: the words rise into place ---------------------------------------------------
+        var bandTitle = document.querySelector('.page-band h1');
+        if (bandTitle && inFlow(bandTitle) && onScreen(bandTitle)) { revealWords(bandTitle); }
+
         // ----- Sidebar (once after sign-in, so it does not replay on every click) --------------
         var seen = false;
         try { seen = sessionStorage.getItem('uisMotionNav') === '1'; sessionStorage.setItem('uisMotionNav', '1'); } catch (e) {}
@@ -110,6 +183,14 @@
             var node = null;
             for (var n = el.firstChild; n; n = n.nextSibling) { if (n.nodeType === 3 && /\d/.test(n.nodeValue)) { node = n; break; } }
             if (!node) { return; }
+            if (/^\s*\d{1,6}\s*$/.test(node.nodeValue)) {            // a whole number: roll the digits like an odometer
+                var whole = parseInt(node.nodeValue, 10);
+                if (whole > 0) {
+                    var tile = el.closest('.dash-kpi'), hot = tile && tile.classList.contains('dash-kpi-hot');
+                    roll(node, 0, whole, 120 + i * 50, hot ? function () { pop(tile, 0); } : undefined);
+                }
+                return;
+            }
             var m = node.nodeValue.match(/^(\s*)(\d[\d,]*(?:\.\d+)?)/);
             if (!m) { return; }
             var raw = m[2], target = parseFloat(raw.replace(/,/g, ''));
@@ -124,6 +205,13 @@
                 onComplete: function () { node.nodeValue = finalText; }
             });
         });
+
+        // ----- Driver timeline: the bars grow from their start time ----------------------------------
+        var grow = list('[data-grow]').filter(inFlow).filter(onScreen).slice(0, 30);
+        if (grow.length) {
+            grow.forEach(function (b) { b.style.transformOrigin = 'left center'; });
+            animate(track(grow), { scaleX: [0, 1], duration: 460, delay: stagger(30, { start: 160 }), ease: 'outCubic', onComplete: clean(['transform', 'scale', 'transformOrigin']) });
+        }
 
         // ----- Tables: rows fade in down the list ---------------------------------------------------
         var rows = list('#mainContent table tbody tr').filter(inFlow).filter(onScreen).slice(0, 12);
@@ -144,11 +232,17 @@
             if (!w || !onScreen(bar)) { return; }
             animate(bar, { width: ['0%', w], duration: 600, delay: 150 + i * 35, ease: 'outCubic', onComplete: function () { bar.style.width = w; } });
         });
-        // dashboard charts: the columns grow up from the baseline, one after the other
-        var bars = list('#mainContent svg rect[data-bar]').filter(onScreen);
-        if (bars.length) {
-            animate(bars, { scaleY: [0, 1], duration: 650, delay: stagger(45, { start: 150 }), ease: 'outCubic', onComplete: clean(['transform', 'scale']) });
-        }
+        // dashboard charts: the line draws itself, its dots and bubble fade in, the ring fills segment by segment
+        list('#mainContent svg path[data-draw-path]').forEach(function (p, i) {
+            animate(p, { strokeDashoffset: [1, 0], duration: 1100, delay: 150 + i * 150, ease: 'outCubic', onComplete: function () { p.style.strokeDashoffset = ''; } });
+        });
+        list('#mainContent svg [data-fade]').forEach(function (el, i) {
+            animate(el, { opacity: [0, 1], duration: 500, delay: 500 + i * 70, ease: 'outCubic', onComplete: function () { el.style.opacity = ''; } });
+        });
+        list('#mainContent svg circle[data-seg]').forEach(function (c, i) {
+            var seg = parseFloat(c.getAttribute('data-seg')), full = parseFloat(c.getAttribute('data-c'));
+            animate(c, { strokeDasharray: ['0 ' + full, seg + ' ' + (full - seg)], duration: 800, delay: 150 + i * 220, ease: 'outCubic', onComplete: function () { c.style.strokeDasharray = ''; } });
+        });
         list('#mainContent svg circle[stroke-dasharray][data-draw]').forEach(function (ring, i) {
             var len = parseFloat(ring.getAttribute('stroke-dasharray')), to = parseFloat(ring.getAttribute('stroke-dashoffset') || '0');
             if (!isFinite(len)) { return; }
@@ -185,9 +279,10 @@
         setTimeout(function () {
             touched.forEach(function (el) { if (el && el.style) { ['opacity', 'transform', 'translate', 'scale', 'backgroundColor'].forEach(function (p) { el.style[p] = ''; }); } });
             numbers.forEach(function (pair) { pair[0].nodeValue = pair[1]; });
+            restores.forEach(function (r) { r(); });
         }, 2000);
     });
 
     window.UIS = window.UIS || {};
-    window.UIS.motion = { rise: rise };
+    window.UIS.motion = { rise: rise, updateNumber: updateNumber };
 })();
