@@ -6,7 +6,7 @@
 $current_page = 'dashboard.php';
 require_once '../config/database.php';
 require_once '../includes/ui.php';
-require_once '../includes/dashboard_ui.php';
+require_once '../includes/dashboard_roles.php';
 requireAdmin();
 
 $me = currentUser();
@@ -18,10 +18,13 @@ $assignQ = $ac->listWaiting('Request');
 $replace = $ac->listWaiting('Replacement');
 $pending = $ap->countPending($me);
 $hoaN = $isHoa ? $pending['head'] + $pending['request'] + $pending['internal'] + $pending['welfare'] + $pending['replacement'] : 0;
-$hodN = $rc->listRequests($me, 'all', ['status' => Request::PENDING])['total'];
+$pipe = $rc->pipeline($me);
+$hodN = count($pipe['head']);   // a Personal request is Pending too, but it waits for the Administrative Assistant
 $today = (new ReportController())->getSchedule(date('Y-m-d'), date('Y-m-d', strtotime('+1 day')));
 $vc = new VehicleController();
-$fleet = array_count_values(array_column($vc->listVehicles(), 'status'));
+$drivers = array_values(array_filter((new ReportController())->driverList(), fn($d) => $d['status'] === User::ACTIVE));
+$day = ($_GET['day'] ?? '') === 'tomorrow' ? date('Y-m-d', strtotime('+1 day')) : date('Y-m-d');
+$dayTasks = $day === date('Y-m-d') ? $today : (new ReportController())->getSchedule($day, date('Y-m-d', strtotime($day . ' +1 day')));
 $problems = $vc->recentProblems();
 $expiring = (new AccountController())->expiringLicences();
 $pendingRoles = (new AccountController())->listAccounts(['pending' => true])['total'];
@@ -33,6 +36,8 @@ adminPageStart('Dashboard');
 echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], ['Driver Schedule', 'schedule.php', 'calendar-days', false]]
                        : [['Assign Request Task', 'assign_driver.php', 'user-plus', true], ['Driver Schedule', 'schedule.php', 'calendar-days', false]],
                 $me['role'] . ' · ' . date('l, j F Y'));
+if ($isHoa) { echo '<div class="mb-6">' . dashPipeline($pipe) . '</div>'; }
+else { echo '<div class="mb-6">' . dashTimeline($dayTasks, $drivers, $day) . '</div>'; }
 ?>
 <div class="dash-strip">
     <?php if ($isHoa): ?>
@@ -83,30 +88,16 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
         <?= dashMore(count($expiring), 5, 'users.php') ?>
         <?php if (!$any): ?><?= dashEmpty('Nothing needs attention.', 'circle-check') ?><?php endif; ?>
     </section>
-    <section class="dash-card col-span-12 xl:col-span-8">
-        <h2><span><i class="fas fa-calendar-day"></i>Today</span><a href="schedule.php">Driver Schedule</a></h2>
-        <?php if (!$today): ?><?= dashEmpty('No task today.', 'mug-hot') ?><?php endif; ?>
-        <?php foreach (array_slice($today, 0, 8) as $t): ?>
-        <a class="dash-row" href="task.php?id=<?= (int)$t['task_id'] ?>"><span><strong><?= $t['task_source'] === Task::WELFARE ? '24 h' : h(date('H:i', strtotime($t['start_datetime']))) ?></strong> <?= h(taskTypeLabel($t)) ?><?= $t['destination'] ? ' &rarr; ' . h($t['destination']) : '' ?>
-            <span class="block text-xs text-base-content/65"><?= h($t['driver_name'] ?? 'Waiting for driver') ?></span></span><span><?= plate($t['plate_no']) ?> <?= taskStatusBadge($t['status']) ?></span></a>
-        <?php endforeach; ?>
-        <?= dashMore(count($today), 8, 'schedule.php') ?>
-    </section>
-    <section class="dash-card col-span-12 xl:col-span-4">
-        <h2><span><i class="fas fa-bus"></i>Fleet</span><a href="vehicles.php">Vehicle</a></h2>
-        <div class="dash-row"><span>Active</span><strong><?= (int)($fleet['Active'] ?? 0) ?></strong></div>
-        <div class="dash-row"><span>Under Maintenance</span><strong><?= (int)($fleet['Under Maintenance'] ?? 0) ?></strong></div>
-        <div class="dash-row"><span>Inactive</span><strong><?= (int)($fleet['Inactive'] ?? 0) ?></strong></div>
-        <div class="dash-row"><span>Requests this month</span><strong><?= $monthReq ?></strong></div>
-    </section>
+    <?php if ($isHoa): ?><div class="col-span-12"><?= dashTimeline($dayTasks, $drivers, $day) ?></div><?php endif; ?>
     <?= dashRequestsChart($trend, 'Requests per month', 'col-span-12 xl:col-span-7') ?>
     <?= dashRequestsDonut($trend, 'How requests ended', 'col-span-12 xl:col-span-5') ?>
-    <section class="dash-card col-span-12">
+    <section class="dash-card col-span-12 xl:col-span-7">
         <h2><span><i class="fas fa-ranking-star"></i>Driver workload this month</span><a href="reports.php">Report</a></h2>
         <?php if (!$workload): ?><?= dashEmpty('No driver has a task this month.', 'mug-hot') ?><?php else: ?>
         <?= dashRows(array_map(fn($w) => ['name' => $w['name'], 'parts' => [$w['request'], $w['internal'], $w['welfare']], 'total' => $w['tasks']], $workload),
                      [['label' => 'Request task', 'tone' => 'primary'], ['label' => 'Internal task', 'tone' => 'info'], ['label' => 'Welfare duty', 'tone' => 'secondary']], 'tasks') ?>
         <?php endif; ?>
     </section>
+    <?= dashFleet($vc->listVehicles(), $today, 'col-span-12 xl:col-span-5') ?>
 </div>
 <?php adminPageEnd(); ?>

@@ -30,6 +30,17 @@ function dashMore(int $total, int $shown, string $href): string
     return $n > 0 ? '<a class="dash-row dash-more" href="' . dh($href) . '"><span>+ ' . $n . ' more</span><span class="text-xs">View all</span></a>' : '';
 }
 
+/** The approval steps of a request and the index of the last one done: [steps, at]. */
+function dashStepList(array $r): array
+{
+    $steps = $r['driver_option'] === Request::WITH_DRIVER
+        ? [Request::PENDING, Request::APPROVED_BY_HOD, Request::DRIVER_ASSIGNED, Request::APPROVED]
+        : [Request::PENDING, Request::APPROVED_BY_HOD, Request::APPROVED];
+    if ($r['purpose_type'] === Request::PERSONAL) { $steps = array_values(array_diff($steps, [Request::APPROVED_BY_HOD])); }
+    $at = array_search($r['status'], $steps, true);
+    return [$steps, $at === false ? ($r['status'] === Request::COMPLETED ? count($steps) : -1) : $at];
+}
+
 /** The steps of a request, with the current one marked. */
 function dashStepper(array $r): string
 {

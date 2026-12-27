@@ -206,6 +206,13 @@
             });
         });
 
+        // ----- Driver timeline: the bars grow from their start time ----------------------------------
+        var grow = list('[data-grow]').filter(inFlow).filter(onScreen).slice(0, 30);
+        if (grow.length) {
+            grow.forEach(function (b) { b.style.transformOrigin = 'left center'; });
+            animate(track(grow), { scaleX: [0, 1], duration: 460, delay: stagger(30, { start: 160 }), ease: 'outCubic', onComplete: clean(['transform', 'scale', 'transformOrigin']) });
+        }
+
         // ----- Tables: rows fade in down the list ---------------------------------------------------
         var rows = list('#mainContent table tbody tr').filter(inFlow).filter(onScreen).slice(0, 12);
         if (rows.length) {

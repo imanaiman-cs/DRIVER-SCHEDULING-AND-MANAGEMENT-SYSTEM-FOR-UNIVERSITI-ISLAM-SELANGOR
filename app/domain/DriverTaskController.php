@@ -24,6 +24,12 @@ class DriverTaskController
         };
     }
 
+    /** The driver's approved and completed tasks in the next seven days (today included), for the week on the dashboard. */
+    public function listWeek(int $driverID): array
+    {
+        return Task::findByDriver($driverID, date('Y-m-d 00:00:00'), date('Y-m-d 00:00:00', strtotime('+7 days')), [Task::APPROVED, Task::COMPLETED]);
+    }
+
     /** The driver's counts this month: request, internal, welfare, weekend, tasks, hours. */
     public function monthCounts(int $driverID): array
     {

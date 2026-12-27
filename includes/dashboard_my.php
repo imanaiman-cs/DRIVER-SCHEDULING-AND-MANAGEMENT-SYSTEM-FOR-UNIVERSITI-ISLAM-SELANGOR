@@ -2,7 +2,16 @@
 // ============================================================
 // includes/dashboard_my.php  -  View Layer: the "My requests" block of the dashboards (through RequestController)
 // ============================================================
-require_once __DIR__ . '/dashboard_ui.php';
+require_once __DIR__ . '/dashboard_roles.php';
+
+/** The user's next trip that is not over: an approved one first, otherwise the next one in progress. With its history and tasks, or null. */
+function dashNextTrip(array $me): ?array
+{
+    $rc = new RequestController();
+    $rows = array_filter($rc->listRequests($me, 'mine')['rows'], fn($r) => in_array($r['status'], Request::ACTIVE_STATUSES, true) && strtotime($r['return_datetime']) > time());
+    usort($rows, fn($a, $b) => [$a['status'] !== Request::APPROVED, $a['depart_datetime']] <=> [$b['status'] !== Request::APPROVED, $b['depart_datetime']]);
+    return $rows ? $rc->getRequestDetails((int)$rows[0]['request_id']) : null;
+}
 
 function dashMyRequestsSection(array $me): void
 {
@@ -23,7 +32,7 @@ function dashMyRequestsSection(array $me): void
     foreach (array_slice($active, 0, 6) as $r) {
         echo '<a class="dash-row" href="' . SITE_URL . '/staff/request.php?id=' . (int)$r['request_id'] . '"><span><strong>#' . (int)$r['request_id'] . '</strong> ' . h($r['destination']) . urgentBadge($r)
            . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . ' &middot; ' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</span></span>'
-           . '<span class="text-end">' . requestStatusBadge($r['status']) . (($w = $rc->waitingText($r)) ? '<span class="block text-xs text-base-content/60">' . h($w) . '</span>' : '') . '</span></a>';
+           . '<span class="text-end">' . requestStatusBadge($r['status']) . dashMiniSteps($r) . (($w = $rc->waitingText($r)) ? '<span class="block text-xs text-base-content/60">' . h($w) . '</span>' : '') . '</span></a>';
     }
     echo '</section>' . dashRequestsChart($rc->monthlyTrend($me, 'mine'), 'My requests per month', 'col-span-12 xl:col-span-5') . '</div>';
 }

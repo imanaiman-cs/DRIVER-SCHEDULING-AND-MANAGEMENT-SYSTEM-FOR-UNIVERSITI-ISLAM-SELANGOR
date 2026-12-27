@@ -2007,4 +2007,52 @@ $patterns = array_merge($patterns, [
     ['^Member since (.+)$', 'Ahli sejak $1'],
 ]);
 
+// The main component of each role's dashboard (includes/dashboard_roles.php)
+$exact = array_merge($exact, [
+    'Drivers by the hour' => 'Pemandu mengikut jam',
+    'Tomorrow' => 'Esok',
+    'No driver yet' => 'Belum ada pemandu',
+    'No task tomorrow.' => 'Tiada tugasan esok.',
+    'On a task now' => 'Sedang bertugas',
+    'Free now' => 'Kosong sekarang',
+    'Where every request is now' => 'Kedudukan setiap permohonan',
+    'Waiting for a head' => 'Menunggu ketua',
+    'Waiting for you' => 'Menunggu anda',
+    'Approved, not yet departed' => 'Diluluskan, belum bertolak',
+    'No request here.' => 'Tiada permohonan di sini.',
+    'Decide this first' => 'Putuskan yang ini dahulu',
+    'until it lapses' => 'sebelum luput',
+    'Next in line' => 'Seterusnya',
+    'No other request is waiting for you.' => 'Tiada permohonan lain menunggu anda.',
+    'Department trips this week' => 'Perjalanan jabatan minggu ini',
+    'Solid: approved. Dashed: still waiting for approval.' => 'Penuh: diluluskan. Putus-putus: masih menunggu kelulusan.',
+    'No trip' => 'Tiada perjalanan',
+    'My week' => 'Minggu saya',
+    'My next trip, not approved yet' => 'Perjalanan saya seterusnya, belum diluluskan',
+    'My next task' => 'Tugasan saya seterusnya',
+    'In progress now' => 'Sedang berlangsung',
+    'After that' => 'Selepas itu',
+    'No other task is assigned.' => 'Tiada tugasan lain.',
+    'Write report' => 'Tulis laporan',
+    'View task' => 'Lihat tugasan',
+    'Location' => 'Lokasi',
+]);
+$patterns = array_merge($patterns, [
+    ['^(\\d+) tasks?$', '$1 tugasan'],
+    ['^No task \\((\\d+)\\)$', 'Tiada tugasan ($1)'],
+    ['^In (\\d+) min$', '$1 minit lagi'],
+    ['^In (\\d+) h (\\d+) min$', '$1 jam $2 minit lagi'],
+    ['^In (\\d+) days$', '$1 hari lagi'],
+    ['^Waiting for my approval \\((\\d+)\\)$', 'Menunggu kelulusan saya ($1)'],
+    ['^(\\d+) h$', '$1 jam'],
+    ['^\\+ (\\d+) more$', '+ $1 lagi'],
+    ['^Menunggu driver assignment', 'Menunggu penugasan pemandu'],
+    ['^Request assignments & .+$', 'Penugasan permohonan, Bayar & Tuntut dan Pandu Sendiri'],
+    [': ([A-Z]+) licence expired ', ': lesen $1 tamat pada '],
+    [': ([A-Z]+) licence expires ', ': lesen $1 akan tamat pada '],
+    ['· Car x (\\d+),', '· Kereta x $1,'],
+    ['· Bus x (\\d+),', '· Bas x $1,'],
+    ['· Lorry x (\\d+),', '· Lori x $1,'],
+]);
+
 return ['exact' => $exact, 'patterns' => $patterns];
