@@ -13,7 +13,7 @@ $rc = new RequestController();
 $pending = $rc->listWaitingForHead($me);
 $urgentCnt = count(array_filter($pending, fn($r) => !empty($r['is_urgent'])));
 $deptTotal = $rc->listRequests($me, 'department', ['limit' => 1])['total'];
-usort($pending, fn($a, $b) => dashHoursLeft($a) <=> dashHoursLeft($b));   // the one that lapses first is decided first
+usort($pending, fn($a, $b) => lapseHoursLeft($a) <=> lapseHoursLeft($b));   // the one that lapses first is decided first
 $week = [];
 foreach ($rc->listDepartmentWeek($me) as $r) {
     dashWeekAdd($week, $r['depart_datetime'], $r['return_datetime'], [$r['status'] === Request::APPROVED ? 'is-trip' : 'is-open', $r['destination'], '../staff/request.php?id=' . (int)$r['request_id']]);
@@ -31,8 +31,9 @@ if ($pending) {
     echo '<section class="dash-card col-span-12 xl:col-span-4"><h2><span><i class="fas fa-list-ol"></i>Next in line</span><a href="approvals.php">Open</a></h2>';
     foreach (array_slice($rest, 0, 4) as $r) {
         echo '<a class="dash-row" href="../staff/request.php?id=' . (int)$r['request_id'] . '"><span><strong>' . h($r['destination']) . '</strong>' . urgentBadge($r)
-           . '<span class="block text-xs text-base-content/65">' . h($r['requester_name']) . '</span><span class="block text-xs text-base-content/65">' . h(fmtDT($r['depart_datetime'])) . '</span></span>'
-           . '<span class="shrink-0 text-xs font-semibold text-warning">Lapses in ' . dashHoursLeft($r) . ' h</span></a>';
+           . '<span class="block text-xs text-base-content/65">' . h($r['requester_name']) . '</span><span class="block text-xs text-base-content/65">' . h(fmtDT($r['depart_datetime'])) . '</span>'
+           . '<span class="block text-xs text-base-content/65">' . h($r['purpose']) . '</span><span class="block text-xs text-base-content/65">' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</span></span>'
+           . lapseBadge($r) . '</a>';
     }
     echo dashMore(count($rest), 4, 'approvals.php') . '</section>';
     }

@@ -207,7 +207,10 @@
   .dash-rows-n { @apply w-6 shrink-0 text-end tabular-nums; }
   .dash-empty { @apply py-7 text-center text-sm text-base-content/65; }
   .dash-empty i { --fa-display: block; @apply mb-2 text-2xl text-base-content/20; }
-  .dash-row { @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl px-2.5 py-2.5 text-sm transition-colors; }
+  /* the text wraps, the status, count or button never moves: it stays at the top right of its row */
+  .dash-row { @apply flex items-start justify-between gap-3 rounded-xl px-2.5 py-2.5 text-sm transition-colors; }
+  .dash-row > :first-child { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  .dash-row > :last-child:not(:first-child) { flex: none; margin-top: .05rem; }
   .dash-row + .dash-row { border-top: 1px solid var(--color-base-200); }
   a.dash-row:hover { @apply bg-primary/5; }
   .dash-group { @apply mt-3 mb-1 flex items-center gap-1.5 text-xs font-bold tracking-[0.06em] text-base-content/65 uppercase first:mt-0; }
@@ -1138,7 +1141,7 @@
 .rd-event span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .rd-event { margin-top: .35rem; padding: .25rem .5rem; font-size: .75rem; line-height: 1.35; overflow-wrap: anywhere; }
 .rd-nil { display: none; }
-.rd-mini { display: flex; justify-content: flex-end; gap: .2rem; margin: .4rem 0 .2rem; }
+.rd-mini { display: flex; gap: .2rem; margin: .4rem 0 .2rem; }
 .rd-mini i { width: 1.4rem; height: .35rem; border-radius: 9px; background: var(--color-base-300); }
 .rd-mini .done { background: var(--color-primary); }
 .rd-mini .now { background: var(--color-warning); }
@@ -1166,8 +1169,6 @@
 .rd-steps small { font-size: .75rem; color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }
 .rd-decide-body p, .rd-ticket p, .rd-next p { margin: 0; }
 .rd-pax i { font-size: .8rem; }
-.dash-row:has(.rd-mini) { flex-wrap: nowrap; }
-.dash-row:has(.rd-mini) > span:last-child { flex: 0 1 auto; max-width: 46%; }
 .rd-in { font-size: .85rem; font-weight: 700; color: var(--color-primary); }
 .rd-time { font-family: var(--font-display); font-size: 2.9rem; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
 .rd-date { font-size: 1rem; font-weight: 600; }
@@ -1226,7 +1227,4 @@
 }
 @media (max-width: 639px) {
   .dash-strip > :last-child:nth-child(odd) { flex-basis: 100%; grid-column: 1 / -1; }   /* three tiles: no hole beside the last one */
-  .dash-row:has(.rd-mini) { flex-wrap: wrap; }
-  .dash-row:has(.rd-mini) > span:last-child { max-width: 100%; text-align: start; }
-  .rd-mini { justify-content: flex-start; }
 }

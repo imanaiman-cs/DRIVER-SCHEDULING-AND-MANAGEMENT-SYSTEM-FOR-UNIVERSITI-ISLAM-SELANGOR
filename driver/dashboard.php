@@ -45,8 +45,8 @@ foreach ($next as $t) {
         ? ($t['destination'] ?: '')
         : ($t['task_source'] === Task::INTERNAL ? trim((string)$t['description'] . (!empty($t['waiting_point']) ? ' · ' . $t['waiting_point'] : '')) : '24-hour welfare standby');
     echo '<a class="dash-row" href="task.php?id=' . (int)$t['task_id'] . '"><span><strong>' . h(taskTypeLabel($t)) . '</strong>' . ($sub ? ' &rarr; ' . h($sub) : '')
-       . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($t['start_datetime'], $t['end_datetime'])) . '</span></span>'
-       . '<span class="flex items-center gap-2 shrink-0">' . plate($t['plate_no']) . taskStatusBadge($t['status']) . '</span></a>';
+       . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($t['start_datetime'], $t['end_datetime'])) . '</span>'
+       . (!empty($t['plate_no']) ? '<span class="mt-1 block">' . plate($t['plate_no']) . '</span>' : '') . '</span>' . taskStatusBadge($t['status']) . '</a>';
 }
 echo '</section></div></div>';
 echo dashWeek('My week', $week, 'tasks.php', 'My Task');

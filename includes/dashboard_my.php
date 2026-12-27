@@ -45,8 +45,8 @@ function dashMyRequestsSection(array $me, string $main = ''): void
     if (!$active) { echo dashEmpty('You have no active request.', 'car-side'); }
     foreach (array_slice($active, 0, 6) as $r) {
         echo '<a class="dash-row" href="' . SITE_URL . '/staff/request.php?id=' . (int)$r['request_id'] . '"><span><strong>#' . (int)$r['request_id'] . '</strong> ' . h($r['destination']) . urgentBadge($r)
-           . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . ' &middot; ' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</span></span>'
-           . '<span class="text-end">' . requestStatusBadge($r['status']) . dashMiniSteps($r) . (($w = $rc->waitingText($r)) ? '<span class="block text-xs text-base-content/60">' . h($w) . '</span>' : '') . '</span></a>';
+           . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . ' &middot; ' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</span>'
+           . dashMiniSteps($r) . (($w = $rc->waitingText($r)) ? '<span class="block text-xs text-base-content/65">' . h($w) . '</span>' : '') . '</span>' . requestStatusBadge($r['status']) . '</a>';
     }
     echo '</section>' . ($long ? '' : $pastCard) . '</div><div class="col-span-12 flex flex-col gap-5 xl:col-span-5">'
        . dashRequestsChart($rc->monthlyTrend($me, 'mine'), 'My requests per month', $long && $past ? 'h-auto' : 'h-auto grow') . ($long ? $pastCard : '') . '</div></div>';

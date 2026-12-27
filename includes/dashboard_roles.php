@@ -135,12 +135,6 @@ function dashPipeline(array $p): string
     return $h . '</div></section>';
 }
 
-/** Hours left before a request lapses. */
-function dashHoursLeft(array $r): int
-{
-    return max(0, (int)floor((min(strtotime($r['date_submitted']) + (int)setting('LAPSE_HOURS') * 3600, strtotime($r['depart_datetime'])) - time()) / 3600));
-}
-
 /** Label and value pairs that fill the width of a card: [[label, value HTML], ...]. Empty values are left out. */
 function dashFacts(array $facts): string
 {
@@ -152,10 +146,10 @@ function dashFacts(array $facts): string
 /** The request that lapses first, large, with the decision buttons. $r: a request waiting for this head. */
 function dashDecision(array $r, int $total, bool $wide = false): string
 {
-    $id = (int)$r['request_id']; $left = dashHoursLeft($r); $lapse = max(1, (int)setting('LAPSE_HOURS'));
+    $id = (int)$r['request_id']; $left = lapseHoursLeft($r); $lapse = max(1, (int)setting('LAPSE_HOURS'));
     $c = 2 * M_PI * 57; $on = $c * min(1, $left / $lapse);
     return '<section class="dash-card rd-decide col-span-12' . ($wide ? '' : ' xl:col-span-8') . '"><h2><span><i class="fas fa-stamp"></i>Decide this first</span><small class="text-base-content/65">Waiting for my approval (' . $total . ')</small></h2>'
-         . '<div class="rd-decide-body"><div class="rd-dial' . ($left <= 12 ? ' is-late' : '') . '"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="57"/><circle class="on" cx="66" cy="66" r="57" stroke-dasharray="' . round($on, 1) . ' ' . round($c, 1) . '"/></svg>'
+         . '<div class="rd-decide-body"><div class="rd-dial' . (lapsesSoon($left) ? ' is-late' : '') . '"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="57"/><circle class="on" cx="66" cy="66" r="57" stroke-dasharray="' . round($on, 1) . ' ' . round($c, 1) . '"/></svg>'
          . '<div><b>' . $left . ' h</b><span>until it lapses</span></div></div>'
          . '<div class="min-w-0 grow"><h3>' . h($r['destination']) . urgentBadge($r) . '</h3>'
          . dashFacts([

@@ -151,6 +151,24 @@ function historyHtml(array $rows): string
     return $h . '</ol>';
 }
 
+/** Whole hours before a waiting request lapses: LAPSE_HOURS after submission, or the departure time if that comes first. */
+function lapseHoursLeft(array $r): int
+{
+    return max(0, (int)floor((min(strtotime($r['date_submitted']) + (int)setting('LAPSE_HOURS') * 3600, strtotime($r['depart_datetime'])) - time()) / 3600));
+}
+
+/** The last 24 hours are shown as late, everywhere the time left is shown. */
+function lapsesSoon(int $hours): bool
+{
+    return $hours < 24;
+}
+
+function lapseBadge(array $r): string
+{
+    $left = lapseHoursLeft($r);
+    return '<span class="badge badge-sm badge-soft whitespace-nowrap ' . (lapsesSoon($left) ? 'badge-warning' : 'badge-neutral') . '" title="Time left before this request lapses">' . ($left < 1 ? 'Under 1 h left' : $left . ' h left') . '</span>';
+}
+
 function urgentBadge(array $r): string
 {
     return !empty($r['is_urgent']) ? '<span class="badge badge-error badge-sm ms-1"><i class="fas fa-bolt me-1" aria-hidden="true"></i>Urgent</span>' : '';
