@@ -13,7 +13,8 @@ function dashNextTrip(array $me): ?array
     return $rows ? $rc->getRequestDetails((int)$rows[0]['request_id']) : null;
 }
 
-function dashMyRequestsSection(array $me): void
+/** The number tiles, then $main (the main component of the page, if any), then the active requests and the chart. */
+function dashMyRequestsSection(array $me, string $main = ''): void
 {
     $rc = new RequestController();
     $all = $rc->listRequests($me, 'mine')['rows'];
@@ -26,7 +27,7 @@ function dashMyRequestsSection(array $me): void
        . dashKpi('Approved', $counts['Approved'] ?? 0, 'circle-check', 'success', SITE_URL . '/staff/my_requests.php?status=Approved')
        . dashKpi('Completed', $counts['Completed'] ?? 0, 'flag-checkered', 'secondary', SITE_URL . '/staff/my_requests.php?status=Completed')
        . dashKpi('Rejected / Lapsed', ($counts['Rejected'] ?? 0) + ($counts['Lapsed'] ?? 0), 'circle-xmark', 'danger', SITE_URL . '/staff/my_requests.php?status=Rejected')
-       . '</div>';
+       . '</div>' . $main;
     echo '<div class="grid grid-cols-12 gap-5"><section class="dash-card col-span-12 xl:col-span-7"><h2><span><i class="fas fa-list-check"></i>My active requests</span><a href="' . SITE_URL . '/staff/my_requests.php">See all</a></h2>';
     if (!$active) { echo dashEmpty('You have no active request.', 'car-side'); }
     foreach (array_slice($active, 0, 6) as $r) {

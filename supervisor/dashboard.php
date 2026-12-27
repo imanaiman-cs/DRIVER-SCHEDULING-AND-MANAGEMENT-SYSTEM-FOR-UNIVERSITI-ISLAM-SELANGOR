@@ -20,6 +20,10 @@ foreach ($rc->listDepartmentWeek($me) as $r) {
 }
 adminPageStart('Dashboard');
 echo dashHeader([['New Request', '../staff/request_vehicle.php', 'car-side', false], ['Department Request', 'approvals.php', 'stamp', true]], 'Head of Department · ' . $me['department_name']);
+echo '<div class="dash-strip">'
+   . dashKpi('Waiting for my approval', count($pending), 'stamp', count($pending) ? 'warning' : 'success', 'approvals.php')
+   . dashKpi('Urgent requests', $urgentCnt, 'bolt', $urgentCnt ? 'danger' : 'info', 'approvals.php')
+   . dashKpi('Department requests', $deptTotal, 'building', 'primary', 'approvals.php?tab=all') . '</div>';
 if ($pending) {
     $rest = array_slice($pending, 1);
     echo '<div class="mb-6 grid grid-cols-12 gap-5">' . dashDecision($pending[0], count($pending))
@@ -34,10 +38,6 @@ if ($pending) {
 } else {
     echo '<section class="dash-card mb-6"><h2><span><i class="fas fa-stamp"></i>Waiting for my approval (0)</span><a href="approvals.php">Open</a></h2>' . dashEmpty('No request is waiting for you.', 'circle-check') . '</section>';
 }
-echo '<div class="dash-strip">'
-   . dashKpi('Waiting for my approval', count($pending), 'stamp', count($pending) ? 'warning' : 'success', 'approvals.php')
-   . dashKpi('Urgent requests', $urgentCnt, 'bolt', $urgentCnt ? 'danger' : 'info', 'approvals.php')
-   . dashKpi('Department requests', $deptTotal, 'building', 'primary', 'approvals.php?tab=all') . '</div>';
 echo dashWeek('Department trips this week', $week, 'approvals.php?tab=all', 'All department requests', 'Solid: approved. Dashed: still waiting for approval.');
 $deptTrend = $rc->monthlyTrend($me, 'department');
 echo '<div class="mb-6 grid grid-cols-12 gap-5">' . dashRequestsChart($deptTrend, 'Department requests per month', 'col-span-12 xl:col-span-7')

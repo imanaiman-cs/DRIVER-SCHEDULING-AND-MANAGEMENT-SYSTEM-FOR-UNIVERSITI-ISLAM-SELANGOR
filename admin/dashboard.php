@@ -36,8 +36,6 @@ adminPageStart('Dashboard');
 echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], ['Driver Schedule', 'schedule.php', 'calendar-days', false]]
                        : [['Assign Request Task', 'assign_driver.php', 'user-plus', true], ['Driver Schedule', 'schedule.php', 'calendar-days', false]],
                 $me['role'] . ' · ' . date('l, j F Y'));
-if ($isHoa) { echo '<div class="mb-6">' . dashPipeline($pipe) . '</div>'; }
-else { echo '<div class="mb-6">' . dashTimeline($dayTasks, $drivers, $day) . '</div>'; }
 ?>
 <div class="dash-strip">
     <?php if ($isHoa): ?>
@@ -52,6 +50,10 @@ else { echo '<div class="mb-6">' . dashTimeline($dayTasks, $drivers, $day) . '</
         <?= dashKpi('Tasks needing a new driver', count($replace), 'user-pen', count($replace) ? 'danger' : 'success', 'assign_driver.php?tab=replace') ?>
     <?php endif; ?>
 </div>
+<?php
+if ($isHoa) { echo '<div class="mb-6">' . dashPipeline($pipe) . '</div>'; }
+else { echo '<div class="mb-6">' . dashTimeline($dayTasks, $drivers, $day) . '</div>'; }
+?>
 <div class="grid grid-cols-12 gap-5">
     <?php if ($isHoa): ?>
     <section class="dash-card<?= ($hoaN || $pending['schedule']) ? ' dash-need' : '' ?> col-span-12 xl:col-span-7">

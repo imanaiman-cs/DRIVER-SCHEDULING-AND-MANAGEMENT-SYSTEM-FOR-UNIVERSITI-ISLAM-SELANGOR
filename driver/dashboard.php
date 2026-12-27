@@ -24,6 +24,11 @@ foreach (Driver::licenceMap($me) as $cls => $exp) {
         echo '<div class="alert alert-soft alert-warning mb-5"><i class="fas fa-id-card"></i><span>Your ' . h($cls) . ' licence ' . ($exp < date('Y-m-d') ? 'expired' : 'expires') . ' on ' . h(fmtD($exp)) . '. Please renew it and inform the Vehicle Section.</span></div>';
     }
 }
+echo '<div class="dash-strip">'
+   . dashKpi('Tasks this month', $c['tasks'], 'route', 'primary', 'tasks.php')
+   . dashKpi('Weekend tasks this month', $c['weekend'], 'calendar-week', 'warning')
+   . dashKpi('Welfare duties this month', $c['welfare'], 'moon', 'info')
+   . dashKpi('Reports to write', $toReport, 'clipboard-check', $toReport ? 'danger' : 'success', 'tasks.php?view=report') . '</div>';
 echo '<div class="mb-6 grid grid-cols-12 gap-5">';
 echo $next ? dashNextTask(array_shift($next))
            : '<section class="dash-card col-span-12 xl:col-span-7"><h2><span><i class="fas fa-route"></i>My next task</span></h2>' . dashEmpty('No task is assigned.', 'mug-hot') . '</section>';
@@ -44,11 +49,6 @@ foreach ($next as $t) {
        . '<span class="flex items-center gap-2 shrink-0">' . plate($t['plate_no']) . taskStatusBadge($t['status']) . '</span></a>';
 }
 echo '</section></div></div>';
-echo '<div class="dash-strip">'
-   . dashKpi('Tasks this month', $c['tasks'], 'route', 'primary', 'tasks.php')
-   . dashKpi('Weekend tasks this month', $c['weekend'], 'calendar-week', 'warning')
-   . dashKpi('Welfare duties this month', $c['welfare'], 'moon', 'info')
-   . dashKpi('Reports to write', $toReport, 'clipboard-check', $toReport ? 'danger' : 'success', 'tasks.php?view=report') . '</div>';
 echo dashWeek('My week', $week, 'tasks.php', 'My Task');
 $tr = $dt->monthlyTrend($did);
 $taskSeries = [['label' => 'Request task', 'tone' => 'primary', 'data' => $tr['request']], ['label' => 'Internal task', 'tone' => 'info', 'data' => $tr['internal']], ['label' => 'Welfare duty', 'tone' => 'secondary', 'data' => $tr['welfare']]];
