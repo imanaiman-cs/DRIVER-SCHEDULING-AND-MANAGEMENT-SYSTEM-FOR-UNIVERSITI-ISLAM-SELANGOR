@@ -31,31 +31,49 @@ $expiring = (new AccountController())->expiringLicences();
 $pendingRoles = (new AccountController())->listAccounts(['pending' => true])['total'];
 $trend = $rc->monthlyTrend($me, 'all');
 $months = dashMonthTotals($trend);
-$hodSoon = count(array_filter($pipe['head'], fn($r) => lapsesSoon(lapseHoursLeft($r))));
 $workload = array_slice(array_values(array_filter((new ReportController())->driverWorkload(date('Y-m')), fn($w) => $w['tasks'] > 0)), 0, 8);
+
+
+// The overview: the first queue with something in it takes the wide cell, and the others stay in the small cells
+$first = fn(array $rows, string $key) => array_reduce($rows, fn($m, $r) => !$m || $r[$key] < $m[$key] ? $r : $m);   // the one that leaves first
+$trips = fn(array $rows): array => ['title' => h($first($rows, 'depart_datetime')['destination']), 'meta' => '<span>First to leave</span>: <span>' . h(dashSoon($first($rows, 'depart_datetime')['depart_datetime'])) . '</span>'];
+$queues = [];
+if ($isHoa) {
+    $other = $pending['internal'] ? 'Internal task assignments' : ($pending['welfare'] ? 'Welfare duty schedules' : 'Driver replacements');
+    $queues[] = ['n' => $hoaN, 'label' => 'Waiting for your approval', 'href' => 'approvals.php', 'note' => 'Nothing is waiting', 'say' => ['1 approval is waiting for you.', "$hoaN approvals are waiting for you."]]
+              + ($pipe['hoa'] ? $trips($pipe['hoa']) : ['title' => $other, 'meta' => 'No trip request among them']);
+    $n = (int)$pending['schedule'];
+    $queues[] = ['n' => $n, 'label' => 'Schedule changes', 'href' => 'schedule_changes.php', 'note' => $n ? 'Asked by drivers' : 'Nothing is waiting', 'title' => 'Drivers ask for a change', 'meta' => 'Approve or reject each one',
+                 'say' => ['1 schedule change is waiting for you.', "$n schedule changes are waiting for you."]];
+} else {
+    $n = count($assignQ);
+    $queues[] = ['n' => $n, 'label' => 'Waiting for a driver', 'href' => 'assign_driver.php', 'note' => 'Every request has a driver', 'say' => ['1 request needs a driver.', "$n requests need a driver."]] + ($n ? $trips($assignQ) : []);
+    $n = count($replace); $t = $n ? $first($replace, 'start_datetime') : null;
+    $queues[] = ['n' => $n, 'label' => 'Need a new driver', 'href' => 'assign_driver.php?tab=replace', 'note' => $n ? h(dashTaskName($t)) : 'Every task has its driver', 'say' => ['1 task needs a new driver.', "$n tasks need a new driver."]]
+              + ($n ? ['title' => h(dashTaskName($t)), 'meta' => '<span>First to leave</span>: <span>' . h(dashSoon($t['start_datetime'])) . '</span>'] : []);
+    foreach ($openTasks as [$label, $list, , $href]) {              // internal tasks and welfare days: only in the wide cell, when no request needs a driver
+        $n = count($list);
+        $queues[] = ['n' => $n, 'extra' => true, 'label' => 'Tasks without a driver', 'href' => $href, 'title' => $label, 'meta' => $n ? '<span>Next</span>: <span>' . h(dashSoon($list[0]['start_datetime'])) . '</span>' : '', 'say' => ['1 task has no driver yet.', "$n tasks have no driver yet."]];
+    }
+}
+$top = null; $cells = [];
+foreach ($queues as $q) { if (!$top && $q['n']) { $top = $q; } }
+foreach ($queues as $q) { if (empty($q['extra']) && $q['label'] !== ($top['label'] ?? $queues[0]['label'])) { $cells[] = $q + ['hot' => true]; } }
+$cells = array_slice($cells, -1);
+$cells[] = ['label' => 'Waiting for a head', 'n' => $hodN, 'note' => dashFootLapse($pipe['head']), 'href' => 'vehicle_requests.php?status=Pending'];
+$cells[] = ['label' => 'Requests this month', 'n' => $months[5], 'note' => dashVersus($months), 'href' => 'vehicle_requests.php', 'months' => $months];
+if ($top) { $wide = $top + ['hot' => true]; }
+else {
+    $trip = $pipe['approved'] ? $first($pipe['approved'], 'depart_datetime') : null;
+    $wide = dashOverTrip($trip, '../staff/request.php?id=' . (int)($trip['request_id'] ?? 0), 'schedule.php', 'Approved trips show here');
+    $who = $trip ? array_values(array_filter(array_column($rc->getRequestDetails((int)$trip['request_id'])['tasks'], 'driver_name'))) : [];
+    if ($who) { $wide['meta'] .= ', ' . h(dashShortName($who[0])); }
+}
 
 adminPageStart('Dashboard');
 echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], ['Driver Schedule', 'schedule.php', 'calendar-days', false]]
                        : [['Assign Request Task', 'assign_driver.php', 'user-plus', true], ['Driver Schedule', 'schedule.php', 'calendar-days', false]],
-                $me['role'] . ' · ' . date('l, j F Y'));
-?>
-<div class="dash-strip">
-    <?php
-    $soonest = fn(array $rows, string $key) => $rows ? dashFoot('Next trip', fmtDT(min(array_column($rows, $key)))) : 'Nothing is waiting';
-    $month = dashKpi('Requests this month', $months[5], 'file-signature', 'vehicle_requests.php', dashBars($months), dashFoot('Last month', (string)$months[4]));
-    $atHead = dashKpi('Pending (waiting for a head)', $hodN, 'hourglass-half', 'vehicle_requests.php?status=Pending', dashPips($hodN, $hodSoon), dashFootLapse($pipe['head']));
-    if ($isHoa) {
-        echo dashKpi('Waiting for your approval', $hoaN, 'stamp', 'approvals.php', dashPips($hoaN), $pipe['hoa'] ? $soonest($pipe['hoa'], 'depart_datetime') : ($hoaN ? 'No trip request among them' : 'Nothing is waiting'), true)
-           . dashKpi('Schedule changes waiting', (int)$pending['schedule'], 'calendar-xmark', 'schedule_changes.php', dashPips((int)$pending['schedule']), $pending['schedule'] ? 'Asked by drivers' : 'Nothing is waiting', true)
-           . $atHead . $month;
-    } else {
-        echo dashKpi('Waiting for driver assignment', count($assignQ), 'user-plus', 'assign_driver.php', dashPips(count($assignQ)), $soonest($assignQ, 'depart_datetime'), true)
-           . dashKpi('Tasks needing a new driver', count($replace), 'user-pen', 'assign_driver.php?tab=replace', dashPips(count($replace), count($replace)), $replace ? 'Replace the driver' : 'Every task has its driver', true)
-           . $atHead . $month;
-    }
-    ?>
-</div>
-<?php
+                $me['role'] . ' · ' . date('l, j F Y'), $top ? $top['say'][$top['n'] === 1 ? 0 : 1] : 'Nothing is waiting for you.', dashOver($wide, $cells), (bool)$top);
 if ($isHoa) { echo '<div class="mb-6">' . dashPipeline($pipe) . '</div>'; }
 else { echo '<div class="mb-6">' . dashTimeline($dayTasks, $drivers, $day) . '</div>'; }
 ?>

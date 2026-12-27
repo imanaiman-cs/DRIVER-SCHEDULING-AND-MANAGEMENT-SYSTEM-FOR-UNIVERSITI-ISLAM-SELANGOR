@@ -13,23 +13,40 @@ function dashNextTrip(array $me): ?array
     return $rows ? $rc->getRequestDetails((int)$rows[0]['request_id']) : null;
 }
 
-/** The number tiles, then $main (the main component of the page, if any), then the active requests and the chart. */
-function dashMyRequestsSection(array $me, string $main = ''): void
+/** The overview of the user's own requests, as the two arguments of dashOver(). $trip: the next trip, shown when nothing is in progress. */
+function dashMyOver(array $me, ?array $trip = null): array
 {
     $rc = new RequestController();
     $all = $rc->listRequests($me, 'mine')['rows'];
-    $counts = array_count_values(array_column($all, 'status'));
+    $n = array_count_values(array_column($all, 'status'));
+    $url = SITE_URL . '/staff/my_requests.php';
+    $by = [];                                                   // who the open requests wait for
+    foreach ($all as $r) {
+        if (!in_array($r['status'], [Request::PENDING, Request::APPROVED_BY_HOD, Request::DRIVER_ASSIGNED], true)) { continue; }
+        $k = $rc->isWaitingForAssignment($r) ? 'the Administrative Assistant' : ($r['status'] === Request::DRIVER_ASSIGNED || $rc->isWaitingForHoa($r) ? 'the Head of Admin' : 'a head');
+        $by[$k] = ($by[$k] ?? 0) + 1;
+    }
+    arsort($by); $lines = [];
+    foreach ($by as $who => $x) { $lines[] = '<span>' . $x . ($x === 1 ? ' waits' : ' wait') . ' for ' . $who . '</span>'; }
+    $of = $all ? 'of ' . count($all) . (count($all) === 1 ? ' request' : ' requests') : 'No request yet';
+    $lost = ($n['Rejected'] ?? 0) + ($n['Lapsed'] ?? 0);
+    $wide = $by ? ['n' => array_sum($by), 'label' => 'In progress', 'title' => array_shift($lines), 'meta' => implode(', ', $lines), 'href' => $url]
+          : ($trip ? dashOverTrip($trip, SITE_URL . '/staff/request.php?id=' . (int)$trip['request_id'], '', '')
+                   : ['n' => 0, 'label' => 'In progress', 'title' => 'Nothing is waiting', 'meta' => 'Your open requests show here', 'href' => $url]);
+    return [$wide, [
+        ['label' => 'Approved', 'n' => $n['Approved'] ?? 0, 'note' => $of, 'href' => $url . '?status=Approved'],
+        ['label' => 'Completed', 'n' => $n['Completed'] ?? 0, 'note' => $of, 'href' => $url . '?status=Completed'],
+        ['label' => 'Rejected / Lapsed', 'n' => $lost, 'note' => $of, 'href' => $url . '?status=Rejected'],
+    ]];
+}
+
+/** The active requests, the past ones and the chart. */
+function dashMyRequestsSection(array $me): void
+{
+    $rc = new RequestController();
+    $all = $rc->listRequests($me, 'mine')['rows'];
     $active = array_values(array_filter($all, fn($r) => in_array($r['status'], Request::ACTIVE_STATUSES, true)));
     usort($active, fn($a, $b) => strcmp($a['depart_datetime'], $b['depart_datetime']));
-    $inProgress = ($counts['Pending'] ?? 0) + ($counts['Approved by HoD'] ?? 0) + ($counts['Driver Assigned'] ?? 0);
-    $lost = ($counts['Rejected'] ?? 0) + ($counts['Lapsed'] ?? 0);
-    $of = 'of ' . count($all) . ' requests';
-    echo '<div class="dash-strip">'
-       . dashKpi('In progress', $inProgress, 'hourglass-half', SITE_URL . '/staff/my_requests.php', dashPips($inProgress), $inProgress ? 'Waiting for approval or a driver' : 'Nothing is waiting')
-       . dashKpi('Approved', $counts['Approved'] ?? 0, 'circle-check', SITE_URL . '/staff/my_requests.php?status=Approved', dashShare($counts['Approved'] ?? 0, count($all)), $of)
-       . dashKpi('Completed', $counts['Completed'] ?? 0, 'flag-checkered', SITE_URL . '/staff/my_requests.php?status=Completed', dashShare($counts['Completed'] ?? 0, count($all)), $of)
-       . dashKpi('Rejected / Lapsed', $lost, 'circle-xmark', SITE_URL . '/staff/my_requests.php?status=Rejected', dashShare($lost, count($all)), $of)
-       . '</div>' . $main;
     // the finished requests go under the shorter column, so neither side is left empty
     $past = array_values(array_filter($all, fn($r) => !in_array($r['status'], Request::ACTIVE_STATUSES, true)));
     usort($past, fn($a, $b) => strcmp($b['depart_datetime'], $a['depart_datetime']));

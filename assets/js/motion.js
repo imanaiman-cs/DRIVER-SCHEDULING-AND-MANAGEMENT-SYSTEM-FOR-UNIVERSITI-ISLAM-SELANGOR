@@ -14,7 +14,7 @@
    What moves:
      - page content        blocks rise and fade in, one after another (first 8 blocks in view)
      - sidebar menu        items slide in once after sign-in (not on every click)
-     - KPI numbers         whole numbers roll like an odometer (.dash-kpi-value); other numbers count up. Tiles that need attention pop once
+     - KPI numbers         whole numbers roll like an odometer (.dash-kpi-value); other numbers count up. The number that needs action pops once
      - page title          the words in the green band rise into place
      - table rows          fade in down the list (first 12 rows in view)
      - score bars          fill from empty (Recommend Driver)
@@ -130,10 +130,10 @@
         animate(inners, { y: ['105%', '0%'], duration: 600, delay: stagger(70, { start: 120 }), ease: 'outCubic', onComplete: restore });
     }
 
-    /** A tile that needs attention pops once after its number has rolled. */
-    function pop(tile, delay) { if (tile) { animate(track([tile]), { scale: [1, 1.04, 1], duration: 520, delay: delay || 0, ease: 'outBack(2)', onComplete: clean(['transform', 'scale']) }); } }
+    /** The number that needs action pops once after it has rolled. */
+    function pop(el, delay) { if (el) { animate(track([el]), { scale: [1, 1.04, 1], duration: 520, delay: delay || 0, ease: 'outBack(2)', onComplete: clean(['transform', 'scale']) }); } }
 
-    /** For pages that change a number without reloading: UIS.motion.updateNumber(el, 5) rolls it and pops its tile. */
+    /** For pages that change a number without reloading: UIS.motion.updateNumber(el, 5) rolls it and pops it. */
     function updateNumber(el, to) {
         var node = null;
         for (var c = el.firstChild; c; c = c.nextSibling) { if (c.nodeType === 3 && /^\s*\d{1,6}\s*$/.test(c.nodeValue)) { node = c; break; } }
@@ -141,7 +141,7 @@
         if (!node) { el.textContent = String(to); return; }
         node.nodeValue = String(to);
         if (from === to) { return; }
-        roll(node, from, to, 0, function () { pop(el.closest('.dash-kpi'), 0); });
+        roll(node, from, to, 0, function () { pop(el, 0); });
     }
 
     function ready(fn) {
@@ -186,8 +186,8 @@
             if (/^\s*\d{1,6}\s*$/.test(node.nodeValue)) {            // a whole number: roll the digits like an odometer
                 var whole = parseInt(node.nodeValue, 10);
                 if (whole > 0) {
-                    var tile = el.closest('.dash-kpi'), hot = tile && tile.classList.contains('dash-kpi-hot');
-                    roll(node, 0, whole, 120 + i * 50, hot ? function () { pop(tile, 0); } : undefined);
+                    var hot = el.closest('.ov-wide.is-hot');
+                    roll(node, 0, whole, 120 + i * 50, hot ? function () { pop(el, 0); } : undefined);
                 }
                 return;
             }

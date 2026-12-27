@@ -2091,4 +2091,58 @@ $exact += [
 $patterns[] = ['^Page (\d+)$', 'Halaman $1'];
 $patterns[] = ['^Showing (\d+) to (\d+) of (\d+)$', 'Memaparkan $1 hingga $2 daripada $3'];
 
+// The overview in the green band (dashOver() in includes/dashboard_ui.php)
+$exact += [
+    'Waiting for a driver' => 'Menunggu pemandu',
+    'Need a new driver' => 'Perlu pemandu baru',
+    'Every request has a driver' => 'Semua permohonan ada pemandu',
+    'Tasks without a driver' => 'Tugasan tanpa pemandu',
+    'First to leave' => 'Paling awal bertolak',
+    'Schedule changes' => 'Perubahan jadual',
+    'Drivers ask for a change' => 'Pemandu memohon perubahan',
+    'Approve or reject each one' => 'Luluskan atau tolak setiap satu',
+    'No trip is planned' => 'Tiada perjalanan dirancang',
+    'Approved trips show here' => 'Perjalanan yang diluluskan dipaparkan di sini',
+    'Approved trips of this week show here' => 'Perjalanan minggu ini yang diluluskan dipaparkan di sini',
+    'Nothing is waiting for you.' => 'Tiada apa-apa menunggu anda.',
+    'Same as last month' => 'Sama seperti bulan lepas',
+    'Waiting for your decision' => 'Menunggu keputusan anda',
+    'The first one has under 1 h left' => 'Yang pertama tinggal kurang 1 jam',
+    'Next task' => 'Tugasan seterusnya',
+    'No task is assigned' => 'Tiada tugasan',
+    'No task this month' => 'Tiada tugasan bulan ini',
+    'Weekend tasks' => 'Tugasan hujung minggu',
+    'Welfare duties' => 'Tugas kebajikan',
+    'You have no coming task.' => 'Anda tiada tugasan akan datang.',
+    'You have no coming trip.' => 'Anda tiada perjalanan akan datang.',
+    'Your next trip is not approved yet.' => 'Perjalanan anda yang seterusnya belum diluluskan.',
+    'Your trip is in progress now.' => 'Perjalanan anda sedang berlangsung.',
+    'Your task is in progress now.' => 'Tugasan anda sedang berlangsung.',
+    'No request yet' => 'Belum ada permohonan',
+    'Your open requests show here' => 'Permohonan anda yang masih dibuka dipaparkan di sini',
+];
+$patterns = array_merge($patterns, [
+    ['^(\d+) more than last month$', '$1 lebih daripada bulan lepas'],
+    ['^(\d+) fewer than last month$', '$1 kurang daripada bulan lepas'],
+    ['^(\d+) approvals? (?:is|are) waiting for you\.$', '$1 kelulusan menunggu anda.'],
+    ['^(\d+) schedule changes? (?:is|are) waiting for you\.$', '$1 perubahan jadual menunggu anda.'],
+    ['^(\d+) requests? needs? a driver\.$', '$1 permohonan perlukan pemandu.'],
+    ['^(\d+) tasks? needs? a new driver\.$', '$1 tugasan perlukan pemandu baru.'],
+    ['^(\d+) tasks? (?:has|have) no driver yet\.$', '$1 tugasan belum ada pemandu.'],
+    ['^(\d+) requests? needs? your decision\.$', '$1 permohonan perlukan keputusan anda.'],
+    ['^Your department has (\d+) trips? this week\.$', 'Jabatan anda ada $1 perjalanan minggu ini.'],
+    ['^The first one has (\d+) h left$', 'Yang pertama tinggal $1 jam lagi'],
+    ['^of (\d+) tasks? this month$', 'daripada $1 tugasan bulan ini'],
+    ['^of 1 request$', 'daripada 1 permohonan'],
+    ['^(\d+) waits? for a head$', '$1 menunggu ketua'],
+    ['^(\d+) waits? for the (?:Head of Admin|Ketua Pentadbiran)$', '$1 menunggu Ketua Pentadbiran'],
+    ['^(\d+) waits? for the (?:Administrative Assistant|Pembantu Tadbir)$', '$1 menunggu Pembantu Tadbir'],
+    ['^Your next trip is today at (.+)\.$', 'Perjalanan anda seterusnya hari ini, $1.'],
+    ['^Your next trip is tomorrow at (.+)\.$', 'Perjalanan anda seterusnya esok, $1.'],
+    ['^Your next trip is on (.+)\.$', 'Perjalanan anda seterusnya pada $1.'],
+    ['^Your next task is today at (.+)\.$', 'Tugasan anda seterusnya hari ini, $1.'],
+    ['^Your next task is tomorrow at (.+)\.$', 'Tugasan anda seterusnya esok, $1.'],
+    ['^Your next task is on (.+)\.$', 'Tugasan anda seterusnya pada $1.'],
+]);
+
 return ['exact' => $exact, 'patterns' => $patterns];

@@ -16,16 +16,24 @@ $soon = count(array_filter($pending, fn($r) => lapsesSoon(lapseHoursLeft($r))));
 $deptTrend = $rc->monthlyTrend($me, 'department');
 $deptMonths = dashMonthTotals($deptTrend);
 usort($pending, fn($a, $b) => lapseHoursLeft($a) <=> lapseHoursLeft($b));   // the one that lapses first is decided first
-$week = [];
-foreach ($rc->listDepartmentWeek($me) as $r) {
+$week = []; $weekTrips = $rc->listDepartmentWeek($me); $trip = null;
+foreach ($weekTrips as $r) {
+    if (!$trip && $r['status'] === Request::APPROVED && strtotime($r['depart_datetime']) > time()) { $trip = $r; }
     dashWeekAdd($week, $r['depart_datetime'], $r['return_datetime'], [$r['status'] === Request::APPROVED ? 'is-trip' : 'is-open', $r['destination'], '../staff/request.php?id=' . (int)$r['request_id']]);
 }
+$n = count($pending);
+if ($n) {
+    $left = lapseHoursLeft($pending[0]);
+    $wide = ['n' => $n, 'hot' => true, 'label' => 'Waiting for your decision', 'title' => $soon ? dashFootLapse($pending) : h($pending[0]['destination']), 'href' => 'approvals.php',
+             'meta' => $left < 1 ? 'The first one has under 1 h left' : "The first one has $left h left"];
+} else { $wide = dashOverTrip($trip, '../staff/request.php?id=' . (int)($trip['request_id'] ?? 0), 'approvals.php?tab=all', 'Approved trips of this week show here'); }
+$w = count($weekTrips);
+$say = $w ? 'Your department has ' . $w . ($w === 1 ? ' trip' : ' trips') . ' this week.' : ($n ? ($n === 1 ? '1 request needs your decision.' : "$n requests need your decision.") : 'Nothing is waiting for you.');
 adminPageStart('Dashboard');
-echo dashHeader([['New Request', '../staff/request_vehicle.php', 'car-side', false], ['Department Request', 'approvals.php', 'stamp', true]], 'Head of Department · ' . $me['department_name']);
-echo '<div class="dash-strip">'
-   . dashKpi('Waiting for my approval', count($pending), 'stamp', 'approvals.php', dashPips(count($pending), $soon), dashFootLapse($pending), true)
-   . dashKpi('Urgent requests', $urgentCnt, 'bolt', 'approvals.php', dashPips($urgentCnt, $urgentCnt), $urgentCnt ? 'Decide these first' : 'Nothing urgent now', true)
-   . dashKpi('Department requests this month', $deptMonths[5], 'building', 'approvals.php?tab=all', dashBars($deptMonths), dashFoot('Last month', (string)$deptMonths[4])) . '</div>';
+echo dashHeader([['New Request', '../staff/request_vehicle.php', 'car-side', false], ['Department Request', 'approvals.php', 'stamp', true]], 'Head of Department · ' . $me['department_name'], $say, dashOver($wide, [
+    ['label' => 'Urgent requests', 'n' => $urgentCnt, 'note' => $urgentCnt ? 'Decide these first' : 'Nothing urgent now', 'href' => 'approvals.php', 'hot' => true],
+    ['label' => 'Department requests this month', 'n' => $deptMonths[5], 'note' => dashVersus($deptMonths), 'href' => 'approvals.php?tab=all', 'months' => $deptMonths],
+]), $n > 0);
 if ($pending) {
     $rest = array_slice($pending, 1);
     echo '<div class="mb-6 grid grid-cols-12 gap-5">' . dashDecision($pending[0], count($pending), !$rest);
@@ -46,5 +54,7 @@ if ($pending) {
 echo dashWeek('Department trips this week', $week, 'approvals.php?tab=all', 'All department requests', 'Solid: approved. Dashed: still waiting for approval.');
 echo '<div class="mb-6 grid grid-cols-12 gap-5">' . dashRequestsChart($deptTrend, 'Department requests per month', 'col-span-12 xl:col-span-7')
    . dashRequestsDonut($deptTrend, 'How department requests ended', 'col-span-12 xl:col-span-5') . '</div><h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
+[$wide, $cells] = dashMyOver($me);
+echo dashOver($wide, $cells, true);
 dashMyRequestsSection($me);
 adminPageEnd();
