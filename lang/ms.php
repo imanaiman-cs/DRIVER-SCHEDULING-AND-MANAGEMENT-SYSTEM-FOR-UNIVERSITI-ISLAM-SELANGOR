@@ -2089,5 +2089,6 @@ $exact += [
 ];
 
 $patterns[] = ['^Page (\d+)$', 'Halaman $1'];
+$patterns[] = ['^Showing (\d+) to (\d+) of (\d+)$', 'Memaparkan $1 hingga $2 daripada $3'];
 
 return ['exact' => $exact, 'patterns' => $patterns];

@@ -57,7 +57,7 @@ function pagerHtml(array $pg, callable $url): string
     if ($n <= 1) { return ''; }
     $step = fn(int $to, string $text, string $icon, bool $after) => $to < 1 || $to > $n ? ''
         : '<a class="btn btn-sm" rel="' . ($after ? 'next' : 'prev') . '" href="' . h($url($to)) . '">' . ($after ? '' : '<i class="fas fa-' . $icon . '" aria-hidden="true"></i>') . '<span>' . $text . '</span>' . ($after ? '<i class="fas fa-' . $icon . '" aria-hidden="true"></i>' : '') . '</a>';
-    $h = '<nav class="pager" aria-label="Pages">' . $step($at - 1, 'Previous', 'chevron-left', false);
+    $h = '<nav class="pager" aria-label="Pages"><span class="pager-at">Showing ' . ($pg['offset'] + 1) . ' to ' . min($pg['offset'] + $pg['rows_per_page'], $pg['total_rows']) . ' of ' . $pg['total_rows'] . '</span><div class="pager-go">' . $step($at - 1, 'Previous', 'chevron-left', false);
     $last = 0;
     foreach (array_unique([1, $at - 1, $at, $at + 1, $n]) as $i) {      // first, last and the pages beside this one
         if ($i < 1 || $i > $n || $i <= $last) { continue; }
@@ -65,7 +65,7 @@ function pagerHtml(array $pg, callable $url): string
         $h .= '<a class="btn btn-sm pager-n' . ($i === $at ? ' btn-primary" aria-current="page' : '') . '" href="' . h($url($i)) . '" aria-label="Page ' . $i . '">' . $i . '</a>';
         $last = $i;
     }
-    return $h . $step($at + 1, 'Next', 'chevron-right', true) . '<span class="pager-at">Page ' . $at . ' of ' . $n . '</span></nav>';
+    return $h . $step($at + 1, 'Next', 'chevron-right', true) . '</div></nav>';
 }
 
 /** "No record is found." row / box. */

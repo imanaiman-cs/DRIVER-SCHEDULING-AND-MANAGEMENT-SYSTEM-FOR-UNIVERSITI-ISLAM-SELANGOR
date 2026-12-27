@@ -1240,11 +1240,12 @@ a:active > .dash-kpi { transform: scale(.985); }
 .ember-panel .tab-sm:not(.tab-active) { color: color-mix(in oklab, var(--color-base-content) 75%, transparent); }
 [data-theme=uis-light] .wf-av { color: #0b4a2f; }
 
-/* Page numbers: on the left where the list starts, the current page in green, Previous and Next beside them */
-.pager { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: 1rem; }
+/* Page numbers: at the far right under the list, the current page in green; how many rows are shown is on the left */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-top: 1rem; }
+.pager-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .4rem; margin-inline-start: auto; }
 .pager-n { min-width: 2.25rem; padding-inline: .6rem; }
 .pager-gap { padding-inline: .1rem; color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }
-.pager-at { margin-inline-start: .5rem; font-size: .8125rem; color: color-mix(in oklab, var(--color-base-content) 72%, transparent); }
+.pager-at { font-size: .8125rem; color: color-mix(in oklab, var(--color-base-content) 72%, transparent); }
 
 /* Phone: controls are tall enough for a thumb */
 @media (max-width: 639px) {
@@ -1254,5 +1255,4 @@ a:active > .dash-kpi { transform: scale(.985); }
   .ember-panel label:has(> .checkbox) { min-height: 2rem; align-items: center; }
   .rd-facts a { padding-block: .3rem; }
   .pager-n { min-width: 2.5rem; }
-  .pager-at { flex-basis: 100%; margin: .15rem 0 0; }
 }
