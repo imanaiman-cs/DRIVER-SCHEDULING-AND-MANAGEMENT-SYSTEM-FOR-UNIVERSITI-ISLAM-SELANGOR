@@ -16,6 +16,7 @@ $ap = new ApprovalController();
 $rc = new RequestController();
 $assignQ = $ac->listWaiting('Request');
 $replace = $ac->listWaiting('Replacement');
+$openTasks = [['Internal tasks without a driver', $ac->listWaiting('Internal'), 'wrench', 'internal_tasks.php'], ['Welfare duty days without a driver', $ac->listWaiting('Welfare Duty'), 'moon', 'welfare.php']];
 $pending = $ap->countPending($me);
 $hoaN = $isHoa ? $pending['head'] + $pending['request'] + $pending['internal'] + $pending['welfare'] + $pending['replacement'] : 0;
 $pipe = $rc->pipeline($me);
@@ -77,6 +78,9 @@ else { echo '<div class="mb-6">' . dashTimeline($dayTasks, $drivers, $day) . '</
             <span class="btn btn-xs btn-primary">Assign</span></a>
         <?php endforeach; ?>
         <?= dashMore(count($assignQ), 6, 'assign_driver.php') ?>
+        <?php foreach ($openTasks as [$label, $list, $icon, $href]): if ($list): ?>
+        <a class="dash-row" href="<?= $href ?>"><span><i class="fas fa-<?= $icon ?> me-1 text-warning"></i><?= $label ?><span class="block text-xs text-base-content/65"><span>Next</span>: <span><?= h(fmtDT($list[0]['start_datetime'])) ?></span></span></span><span class="badge badge-warning"><?= count($list) ?></span></a>
+        <?php endif; endforeach; ?>
     </section>
     <?php endif; ?>
     <section class="dash-card<?= ($problems || $expiring || $pendingRoles) ? ' dash-need' : '' ?> col-span-12 xl:col-span-5">

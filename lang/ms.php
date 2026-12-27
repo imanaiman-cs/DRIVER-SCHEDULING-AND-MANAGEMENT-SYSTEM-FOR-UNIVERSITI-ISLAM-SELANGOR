@@ -2055,4 +2055,15 @@ $patterns = array_merge($patterns, [
     ['· Lorry x (\\d+),', '· Lori x $1,'],
 ]);
 
+$exact += [
+    'Internal tasks without a driver' => 'Tugasan dalaman tanpa pemandu',
+    'Welfare duty days without a driver' => 'Hari tugas kebajikan tanpa pemandu',
+    'Past requests' => 'Permohonan lepas',
+    'Ends' => 'Tamat',
+    'Next' => 'Seterusnya',
+    'None' => 'Tiada',
+    'Open the letter' => 'Buka surat',
+    'Review' => 'Semak',
+];
+
 return ['exact' => $exact, 'patterns' => $patterns];

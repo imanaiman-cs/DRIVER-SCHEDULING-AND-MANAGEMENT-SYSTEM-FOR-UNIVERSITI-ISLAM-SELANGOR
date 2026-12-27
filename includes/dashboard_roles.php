@@ -125,7 +125,8 @@ function dashPipeline(array $p): string
         $n = count($p[$k]);
         $h .= '<div class="rd-stage' . ($k === 'hoa' && $n ? ' is-mine' : '') . '"><b>' . $n . '</b><h3>' . $label . '</h3>';
         foreach (array_slice($p[$k], 0, 3) as $r) {
-            $h .= '<a class="rd-slip" href="../staff/request.php?id=' . (int)$r['request_id'] . '"><strong>' . h($r['destination']) . '</strong>' . urgentBadge($r) . '<small>' . h(fmtDT($r['depart_datetime'])) . '</small></a>';
+            $h .= '<a class="rd-slip" href="../staff/request.php?id=' . (int)$r['request_id'] . '"><strong>' . h($r['destination']) . '</strong>' . urgentBadge($r) . '<small>' . h(fmtDT($r['depart_datetime'])) . '</small>'
+                . ($k === 'hoa' ? '<small>' . h($r['requester_name']) . '</small><small>' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</small><span class="btn btn-sm btn-primary mt-2">Review</span>' : '') . '</a>';
         }
         if (!$n) { $h .= '<p class="rd-none">No request here.</p>'; }
         if ($n > 3) { $h .= '<a class="rd-more" href="' . $href . '">+ ' . ($n - 3) . ' more</a>'; }
@@ -140,16 +141,33 @@ function dashHoursLeft(array $r): int
     return max(0, (int)floor((min(strtotime($r['date_submitted']) + (int)setting('LAPSE_HOURS') * 3600, strtotime($r['depart_datetime'])) - time()) / 3600));
 }
 
+/** Label and value pairs that fill the width of a card: [[label, value HTML], ...]. Empty values are left out. */
+function dashFacts(array $facts): string
+{
+    $h = '';
+    foreach ($facts as [$label, $value]) { if (trim(strip_tags($value)) !== '') { $h .= '<div><dt>' . h($label) . '</dt><dd>' . $value . '</dd></div>'; } }
+    return $h === '' ? '' : '<dl class="rd-facts">' . $h . '</dl>';
+}
+
 /** The request that lapses first, large, with the decision buttons. $r: a request waiting for this head. */
-function dashDecision(array $r, int $total): string
+function dashDecision(array $r, int $total, bool $wide = false): string
 {
     $id = (int)$r['request_id']; $left = dashHoursLeft($r); $lapse = max(1, (int)setting('LAPSE_HOURS'));
     $c = 2 * M_PI * 57; $on = $c * min(1, $left / $lapse);
-    return '<section class="dash-card rd-decide col-span-12 xl:col-span-8"><h2><span><i class="fas fa-stamp"></i>Decide this first</span><small class="text-base-content/65">Waiting for my approval (' . $total . ')</small></h2>'
+    return '<section class="dash-card rd-decide col-span-12' . ($wide ? '' : ' xl:col-span-8') . '"><h2><span><i class="fas fa-stamp"></i>Decide this first</span><small class="text-base-content/65">Waiting for my approval (' . $total . ')</small></h2>'
          . '<div class="rd-decide-body"><div class="rd-dial' . ($left <= 12 ? ' is-late' : '') . '"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="57"/><circle class="on" cx="66" cy="66" r="57" stroke-dasharray="' . round($on, 1) . ' ' . round($c, 1) . '"/></svg>'
          . '<div><b>' . $left . ' h</b><span>until it lapses</span></div></div>'
-         . '<div class="min-w-0"><h3>' . h($r['destination']) . urgentBadge($r) . '</h3><p>' . h($r['requester_name']) . '</p><p>' . h($r['purpose']) . '</p><p>' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . '</p>'
-         . '<p>' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</p></div></div>'
+         . '<div class="min-w-0 grow"><h3>' . h($r['destination']) . urgentBadge($r) . '</h3>'
+         . dashFacts([
+               ['Requester', h($r['requester_name'])],
+               ['Purpose', h($r['purpose'])],
+               ['Period', h(fmtPeriod($r['depart_datetime'], $r['return_datetime']))],
+               ['Vehicle', '<span>' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</span>'],
+               ['Passengers', (string)(int)$r['no_of_passengers']],
+               ['Pickup location', h($r['pickup_location_name'] ?? '')],
+               ['Supporting letter', $r['document_path'] ? '<a class="link link-primary" target="_blank" rel="noopener" href="' . h(SITE_URL . '/ajax/get_document.php?id=' . $id) . '">Open the letter</a>' : 'None'],
+               ['Submitted', h(fmtDT($r['date_submitted']))],
+           ]) . '</div></div>'
          . '<form method="post" action="approvals.php" class="rd-actions"><input type="hidden" name="request_id" value="' . $id . '">'
          . '<button class="btn btn-primary" name="action" value="approve" type="submit"><i class="fas fa-check"></i>Approve</button>'
          . '<button class="btn btn-outline btn-error" name="action" value="reject" type="submit" data-reason="Give the reason for rejecting this request. The requester will be notified." data-reason-title="Reject request #' . $id . '?" data-reason-button="Reject"><i class="fas fa-xmark"></i>Reject</button>'
@@ -202,12 +220,16 @@ function dashTicket(array $r): string
         foreach ($r['tasks'] as $t) { if ($t['plate_no'] || $t['vendor_plate_no']) { $car[$t['plate_no'] ?: $t['vendor_plate_no']] = $t['driver_name'] ?: $t['vendor_driver_name']; } }
     }
     $h = '<a class="rd-ticket mb-6" href="' . SITE_URL . '/staff/request.php?id=' . (int)$r['request_id'] . '"><div class="rd-stub"><span>' . date('l', $s) . '</span><b>' . date('j', $s) . '</b><span>' . date('F Y', $s) . '</span><strong>' . date('g:i a', $s) . '</strong></div>'
-       . '<div class="rd-ticket-body"><div class="rd-ticket-top"><div class="min-w-0"><small>' . ($r['status'] === Request::APPROVED ? 'My next trip' : 'My next trip, not approved yet') . '</small><h2>' . h($r['destination']) . '</h2><p>' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . '</p>'
-       . '<p>' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</p>';
-    if (count($car) === 1 && reset($car)) { $h .= '<p><span>Driver</span>: <strong>' . h((string)reset($car)) . '</strong></p>'; }
+       . '<div class="rd-ticket-body"><div class="rd-ticket-top"><div class="min-w-0"><small>' . ($r['status'] === Request::APPROVED ? 'My next trip' : 'My next trip, not approved yet') . '</small><h2>' . h($r['destination']) . '</h2><p>' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . '</p>';
     $h .= '</div><div class="rd-plates">';
     foreach (array_slice(array_keys($car), 0, 4) as $p) { $h .= plate((string)$p); }
-    $h .= '</div></div><ol class="rd-steps">';
+    $h .= '</div></div>' . dashFacts([
+        ['Vehicle', '<span>' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</span>'],
+        ['Driver', count($car) === 1 ? h((string)reset($car)) : ''],
+        ['Pickup location', h($r['pickup_location_name'] ?? '')],
+        ['Passengers', (string)(int)$r['no_of_passengers']],
+        ['Purpose', h($r['purpose'])],
+    ]) . '<ol class="rd-steps">';
     foreach ($steps as $i => $k) {
         $h .= '<li class="' . ($i <= $at ? 'done' : ($i === $at + 1 ? 'now' : '')) . '"><strong>' . $names[$k] . '</strong><small>' . ($i <= $at && isset($when[$k]) ? h(date('d M Y', strtotime($when[$k]))) : ($i === $at + 1 ? 'Waiting' : '')) . '</small></li>';
     }
@@ -227,14 +249,22 @@ function dashNextTask(array $t): string
         $stops = [[(string)$t['waiting_point'], 'Waiting point'], [(string)$t['locations'], 'Location']];
     }
     $h = '<section class="dash-card rd-next col-span-12 xl:col-span-7"><h2><span><i class="fas fa-route"></i>My next task</span>' . plate($t['plate_no']) . '</h2>'
-       . '<p class="rd-in">' . $in . '</p><p class="rd-time">' . ($welfare ? '24 h' : date('g:i a', $s)) . '</p><p class="rd-date">' . h(date('l, j F Y', $s)) . '</p><p class="rd-kind">' . h(taskTypeLabel($t)) . '</p>';
-    if ($t['task_source'] !== Task::REQUEST && $t['description']) { $h .= '<p>' . h($t['description']) . '</p>'; }
+       . '<div class="rd-next-body"><div><p class="rd-in">' . $in . '</p><p class="rd-time">' . ($welfare ? '24 h' : date('g:i a', $s)) . '</p><p class="rd-date">' . h(date('l, j F Y', $s)) . '</p><p class="rd-kind">' . h(taskTypeLabel($t)) . '</p>';
+    $h .= '<a class="btn btn-primary mt-4" href="task.php?id=' . (int)$t['task_id'] . '">View task</a></div><div class="rd-next-side">';
     $stops = array_filter($stops, fn($x) => trim($x[0]) !== '');
     if ($stops) {
         $h .= '<ol class="rd-route">';
         foreach ($stops as [$name, $label]) { $h .= '<li><small>' . $label . '</small><strong>' . h($name) . '</strong></li>'; }
         $h .= '</ol>';
     }
-    if ($t['no_of_passengers']) { $h .= '<p class="rd-pax"><i class="fas fa-users me-2"></i><span>Passengers</span>: <strong>' . (int)$t['no_of_passengers'] . '</strong></p>'; }
-    return $h . '<a class="btn btn-primary mt-4" href="task.php?id=' . (int)$t['task_id'] . '">View task</a></section>';
+    $own = $t['task_source'] === Task::REQUEST;
+    $officer = $own ? (string)$t['officer_name'] : (string)$t['internal_officer_name'];
+    $phone = $own ? (string)$t['officer_phone'] : (string)$t['internal_officer_phone'];
+    $h .= dashFacts([
+        ['Purpose', h($own ? (string)$t['purpose'] : (string)$t['description'])],
+        ['Passengers', $t['no_of_passengers'] ? (string)(int)$t['no_of_passengers'] : ''],
+        ['Officer', h($officer) . ($phone !== '' ? '<a class="link link-primary block" href="tel:' . h((string)preg_replace('/[^0-9+]/', '', $phone)) . '">' . h($phone) . '</a>' : '')],
+        ['Ends', h(fmtDT($t['end_datetime']))],
+    ]);
+    return $h . '</div></div></section>';
 }

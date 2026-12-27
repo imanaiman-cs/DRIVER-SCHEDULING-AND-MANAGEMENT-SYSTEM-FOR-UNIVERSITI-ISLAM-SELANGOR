@@ -26,15 +26,17 @@ echo '<div class="dash-strip">'
    . dashKpi('Department requests', $deptTotal, 'building', 'primary', 'approvals.php?tab=all') . '</div>';
 if ($pending) {
     $rest = array_slice($pending, 1);
-    echo '<div class="mb-6 grid grid-cols-12 gap-5">' . dashDecision($pending[0], count($pending))
-       . '<section class="dash-card col-span-12 xl:col-span-4"><h2><span><i class="fas fa-list-ol"></i>Next in line</span><a href="approvals.php">Open</a></h2>';
-    if (!$rest) { echo dashEmpty('No other request is waiting for you.', 'circle-check'); }
+    echo '<div class="mb-6 grid grid-cols-12 gap-5">' . dashDecision($pending[0], count($pending), !$rest);
+    if ($rest) {
+    echo '<section class="dash-card col-span-12 xl:col-span-4"><h2><span><i class="fas fa-list-ol"></i>Next in line</span><a href="approvals.php">Open</a></h2>';
     foreach (array_slice($rest, 0, 4) as $r) {
         echo '<a class="dash-row" href="../staff/request.php?id=' . (int)$r['request_id'] . '"><span><strong>' . h($r['destination']) . '</strong>' . urgentBadge($r)
            . '<span class="block text-xs text-base-content/65">' . h($r['requester_name']) . '</span><span class="block text-xs text-base-content/65">' . h(fmtDT($r['depart_datetime'])) . '</span></span>'
            . '<span class="shrink-0 text-xs font-semibold text-warning">Lapses in ' . dashHoursLeft($r) . ' h</span></a>';
     }
-    echo dashMore(count($rest), 4, 'approvals.php') . '</section></div>';
+    echo dashMore(count($rest), 4, 'approvals.php') . '</section>';
+    }
+    echo '</div>';
 } else {
     echo '<section class="dash-card mb-6"><h2><span><i class="fas fa-stamp"></i>Waiting for my approval (0)</span><a href="approvals.php">Open</a></h2>' . dashEmpty('No request is waiting for you.', 'circle-check') . '</section>';
 }
