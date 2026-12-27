@@ -19,18 +19,25 @@ foreach ($dt->listWeek($did) as $t) { dashWeekAdd($week, $t['start_datetime'], $
 $c = $dt->monthCounts($did);
 $tr = $dt->monthlyTrend($did);
 $taskMonths = dashMonthTotals($tr);
+$of = $c['tasks'] ? 'of ' . (int)$c['tasks'] . ((int)$c['tasks'] === 1 ? ' task' : ' tasks') . ' this month' : 'No task this month';
+if ($toReport) {
+    usort($reports, fn($a, $b) => strcmp($a['end_datetime'], $b['end_datetime']));      // the oldest report first
+    $wide = ['n' => $toReport, 'hot' => true, 'label' => 'Reports to write', 'title' => h(dashTaskName($reports[0])), 'meta' => '<span>Oldest</span>: <span>' . h(fmtD($reports[0]['end_datetime'])) . '</span>', 'href' => 'tasks.php?view=report'];
+} elseif ($next) {
+    $wide = ['ts' => strtotime($next[0]['start_datetime']), 'label' => 'Next task', 'title' => h(dashTaskName($next[0])), 'meta' => dashWhen($next[0]['start_datetime']), 'href' => 'task.php?id=' . (int)$next[0]['task_id']];
+} else { $wide = ['label' => 'Next task', 'title' => 'No task is assigned', 'meta' => 'All reports are done', 'href' => 'tasks.php']; }
 adminPageStart('Dashboard');
-echo dashHeader([['My Task', 'tasks.php', 'route', true], ['Schedule Change', 'schedule_change.php', 'calendar-xmark', false]], 'Driver · ' . date('l, j F Y'));
+echo dashHeader([['My Task', 'tasks.php', 'route', true], ['Schedule Change', 'schedule_change.php', 'calendar-xmark', false]], 'Driver · ' . date('l, j F Y'),
+    $next ? dashSayNext('task', $next[0]['start_datetime']) : 'You have no coming task.', dashOver($wide, [
+        ['label' => 'Weekend tasks', 'n' => (int)$c['weekend'], 'note' => $of],
+        ['label' => 'Welfare duties', 'n' => (int)$c['welfare'], 'note' => $of],
+        ['label' => 'Tasks this month', 'n' => (int)$c['tasks'], 'note' => dashVersus($taskMonths), 'href' => 'tasks.php', 'months' => $taskMonths],
+    ]), $toReport > 0);
 foreach (Driver::licenceMap($me) as $cls => $exp) {
     if ($exp < date('Y-m-d', strtotime('+30 days'))) {
         echo '<div class="alert alert-soft alert-warning mb-5"><i class="fas fa-id-card"></i><span>Your ' . h($cls) . ' licence ' . ($exp < date('Y-m-d') ? 'expired' : 'expires') . ' on ' . h(fmtD($exp)) . '. Please renew it and inform the Vehicle Section.</span></div>';
     }
 }
-echo '<div class="dash-strip">'
-   . dashKpi('Tasks this month', (int)$c['tasks'], 'route', 'tasks.php', dashBars($taskMonths), dashFoot('Last month', (string)$taskMonths[4]))
-   . dashKpi('Weekend tasks this month', (int)$c['weekend'], 'calendar-week', null, dashShare((int)$c['weekend'], (int)$c['tasks']), 'of ' . (int)$c['tasks'] . ' tasks')
-   . dashKpi('Welfare duties this month', (int)$c['welfare'], 'moon', null, dashShare((int)$c['welfare'], (int)$c['tasks']), 'of ' . (int)$c['tasks'] . ' tasks')
-   . dashKpi('Reports to write', $toReport, 'clipboard-check', 'tasks.php?view=report', dashPips($toReport, $toReport), $toReport ? dashFoot('Oldest', fmtD(min(array_column($reports, 'end_datetime')))) : 'All reports are done', true) . '</div>';
 echo '<div class="mb-6 grid grid-cols-12 gap-5">';
 echo $next ? dashNextTask(array_shift($next))
            : '<section class="dash-card col-span-12 xl:col-span-7"><h2><span><i class="fas fa-route"></i>My next task</span></h2>' . dashEmpty('No task is assigned.', 'mug-hot') . '</section>';
@@ -59,5 +66,7 @@ echo '<div class="mb-6 grid grid-cols-12 gap-5"><section class="dash-card col-sp
    . '<section class="dash-card col-span-12 xl:col-span-5"><h2><span><i class="fas fa-chart-pie"></i>Kinds of task</span></h2>'
    . ($hasTasks ? dashDonut($tr['months'], $taskSeries, 'tasks') : dashEmpty('No task in these months yet.', 'chart-pie')) . '</section></div>';
 echo '<h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
+[$wide, $cells] = dashMyOver($me);
+echo dashOver($wide, $cells, true);
 dashMyRequestsSection($me);
 adminPageEnd();

@@ -7,38 +7,73 @@
 function dh($s): string { return htmlspecialchars((string)($s ?? ''), ENT_QUOTES, 'UTF-8'); }
 
 /**
- * An overview tile: the number, a small picture of what is behind it and one line that explains it.
- * $visual: dashBars(), dashPips() or dashShare(). $foot: HTML. $hot: the number needs action. The first tile of a strip is the large one.
+ * The overview: one wide cell with what matters most now, then two or three small cells, split by thin lines.
+ * $wide: ['n' => number] or ['ts' => time of a trip] or neither (an empty calendar), with 'label', 'title', 'meta', 'href' and
+ *        'hot' (it needs action: the cell turns gold). 'title' and 'meta' are HTML, one span for each text that is translated.
+ * $cells: [['label' => .., 'n' => .., 'note' => HTML, 'href' => ?.., 'hot' => ?bool, 'months' => ?int[]], ...]
  */
-function dashKpi(string $label, int $value, string $icon, ?string $href, string $visual, string $foot, bool $hot = false): string
+function dashOver(array $wide, array $cells, bool $solo = false): string
 {
-    $inner = '<div class="dash-kpi' . ($hot && $value > 0 ? ' dash-kpi-hot' : '') . '"><div class="dash-kpi-top"><span class="dash-kpi-label">' . dh($label) . '</span><i class="dash-kpi-icon fas fa-' . dh($icon) . '" aria-hidden="true"></i></div>'
-           . '<div class="dash-kpi-mid"><div class="dash-kpi-value">' . $value . '</div>' . $visual . '</div><div class="dash-kpi-foot">' . $foot . '</div></div>';
-    return $href ? '<a class="block h-full no-underline" href="' . dh($href) . '">' . $inner . '</a>' : $inner;
+    $lead = isset($wide['n']) ? '<b class="ov-big dash-kpi-value">' . (int)$wide['n'] . '</b>'
+          : (isset($wide['ts']) ? '<span class="ov-day"><span>' . date('D', $wide['ts']) . '</span><b>' . date('j', $wide['ts']) . '</b></span>'
+                                : '<span class="ov-day"><i class="fas fa-calendar-check" aria-hidden="true"></i></span>');
+    $h = '<div class="dash-over' . ($solo ? ' is-solo' : '') . '"><div class="ov-grid' . (count($cells) === 2 ? ' is-three' : '') . '">'
+       . '<a class="ov-wide' . (isset($wide['n']) && !$wide['n'] ? ' is-zero' : '') . (!empty($wide['hot']) ? ' is-hot' : '') . '" href="' . dh($wide['href']) . '">' . $lead
+       . '<span class="ov-text"><span class="ov-label">' . dh($wide['label']) . '</span><strong>' . $wide['title'] . '</strong>' . (($wide['meta'] ?? '') !== '' ? '<span class="ov-note">' . $wide['meta'] . '</span>' : '') . '</span>'
+       . '<span class="ov-go" aria-hidden="true"><i class="fas fa-arrow-right"></i></span></a>';
+    foreach ($cells as $c) {
+        $cls = 'ov-cell' . ($c['n'] ? '' : ' is-zero') . (!empty($c['hot']) && $c['n'] ? ' is-hot' : '');
+        $in = '<span class="ov-label">' . dh($c['label']) . '</span><span class="ov-mid"><b class="dash-kpi-value">' . (int)$c['n'] . '</b>' . (isset($c['months']) ? dashSpark($c['months']) : '') . '</span><span class="ov-note">' . $c['note'] . '</span>';
+        $h .= !empty($c['href']) ? '<a class="' . $cls . '" href="' . dh($c['href']) . '">' . $in . '</a>' : '<div class="' . $cls . '">' . $in . '</div>';
+    }
+    return $h . '</div></div>';
 }
 
-/** One bar a month, the last one is this month. */
-function dashBars(array $values): string
+/** A small line of the last months, this month at the right end. Nothing when every month is empty. */
+function dashSpark(array $values): string
 {
-    $max = max(1, ...$values); $h = '';
-    foreach (array_values($values) as $i => $v) { $h .= '<i' . ($i === count($values) - 1 ? ' class="on"' : '') . ' style="height:' . max(8, (int)round($v / $max * 100)) . '%"></i>'; }
-    return '<span class="kpi-bars" aria-hidden="true">' . $h . '</span>';
+    if (!array_sum($values)) { return ''; }
+    $values = array_values($values); $max = max($values); $pts = [];
+    foreach ($values as $i => $v) { $pts[] = [$i * 100 / max(1, count($values) - 1), 30 - 26 * $v / $max]; }
+    $d = dashSmooth($pts, 4, 30);
+    return '<svg class="ov-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="' . $d . ' L100 32 L0 32 Z"/><path class="line" d="' . $d . '"/></svg>';
 }
 
-/** One dot for each waiting item, the first $late of them in the warning colour. A tick when nothing waits. */
-function dashPips(int $total, int $late = 0): string
+/** This month against the one before, in words. */
+function dashVersus(array $months): string
 {
-    if ($total < 1) { return '<span class="kpi-clear" aria-hidden="true"><i class="fas fa-check"></i></span>'; }
-    $h = '';
-    for ($i = 0; $i < min($total, 8); $i++) { $h .= '<i' . ($i < $late ? ' class="late"' : '') . '></i>'; }
-    return '<span class="kpi-pips" aria-hidden="true">' . $h . ($total > 8 ? '<b>+' . ($total - 8) . '</b>' : '') . '</span>';
+    $d = $months[5] - $months[4];
+    return $d === 0 ? 'Same as last month' : abs($d) . ($d > 0 ? ' more' : ' fewer') . ' than last month';
 }
 
-/** The part of a whole as a ring. */
-function dashShare(int $part, int $whole): string
+/** "Tomorrow, 8:00 am" for the next days, otherwise the date. HTML: the day is translated on its own. */
+function dashWhen(string $dt): string
 {
-    $pct = $whole > 0 ? min(100, (int)round($part / $whole * 100)) : 0;
-    return '<svg class="kpi-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" pathLength="100"/>' . ($pct ? '<circle class="on" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="' . $pct . ' 100"/>' : '') . '</svg>';
+    $ts = strtotime($dt);
+    $day = [date('Y-m-d') => 'Today', date('Y-m-d', strtotime('+1 day')) => 'Tomorrow'][date('Y-m-d', $ts)] ?? null;
+    return $day ? '<span>' . $day . '</span>, ' . date('g:i a', $ts) : dashSoon($dt);
+}
+
+/** "Tue, 05 Jan, 9:00 am": a coming date without its year, so the line stays short. */
+function dashSoon(string $dt): string
+{
+    return date('D, d M, g:i a', strtotime($dt));
+}
+
+/** The sentence under the greeting: "Your next trip is tomorrow at 8:00 am." $what: 'trip' or 'task'. */
+function dashSayNext(string $what, string $dt): string
+{
+    $ts = strtotime($dt);
+    if ($ts <= time()) { return "Your $what is in progress now."; }
+    $day = [date('Y-m-d') => 'today', date('Y-m-d', strtotime('+1 day')) => 'tomorrow'][date('Y-m-d', $ts)] ?? null;
+    return "Your next $what is " . ($day ? $day . ' at ' . date('g:i a', $ts) : 'on ' . dashSoon($dt)) . '.';
+}
+
+/** The wide cell when nothing waits: the next trip, or an empty calendar. */
+function dashOverTrip(?array $r, string $href, string $emptyHref, string $emptyNote): array
+{
+    return $r ? ['ts' => strtotime($r['depart_datetime']), 'label' => 'Next trip', 'title' => dh($r['destination']), 'meta' => dashWhen($r['depart_datetime']), 'href' => $href]
+              : ['label' => 'Next trip', 'title' => 'No trip is planned', 'meta' => $emptyNote, 'href' => $emptyHref];
 }
 
 /** All the requests (or tasks) of each month of a monthlyTrend(). */
@@ -48,13 +83,7 @@ function dashMonthTotals(array $trend): array
     return array_map(fn(...$n) => array_sum($n), ...array_values($trend));
 }
 
-/** "Label: value" for the last line of a tile, in two parts so that both are translated. */
-function dashFoot(string $label, string $value): string
-{
-    return '<span>' . dh($label) . '</span>: <b>' . dh($value) . '</b>';
-}
-
-/** The last line of a tile that counts waiting requests: how many lapse within a day. */
+/** The note of a cell that counts waiting requests: how many lapse within a day. */
 function dashFootLapse(array $requests): string
 {
     $n = count(array_filter($requests, fn($r) => lapsesSoon(lapseHoursLeft($r))));
@@ -104,16 +133,20 @@ function dashShortName(string $full): string
     return explode(' bin ', explode(' binti ', trim($full))[0])[0];
 }
 
-/** The top of every dashboard: greeting on the left, up to two pill buttons on the right ([label, href, icon, primary?]). */
-function dashHeader(array $buttons, string $sub = ''): string
+/**
+ * The top of every dashboard: greeting and one sentence ($say) on the left, up to two pill buttons on the right
+ * ([label, href, icon, primary?]), and the overview ($over, from dashOver()) as the lower half of the band.
+ * When the overview has something to act on ($hot) it holds the only gold spot, so the buttons step back.
+ */
+function dashHeader(array $buttons, string $sub, string $say = '', string $over = '', bool $hot = false): string
 {
-    $h = '<div class="page-band mb-6 flex flex-wrap items-end justify-between gap-4" data-dashboard><div>';
-    if ($sub !== '') { $h .= '<p class="text-sm text-base-content/65">' . dh($sub) . '</p>'; }
-    $h .= '<h1>' . dashGreeting() . ', ' . dh(dashShortName($_SESSION['full_name'] ?? '')) . '</h1></div><div class="flex flex-wrap items-center gap-2">';
+    $h = '<div class="page-band page-band-over mb-6' . ($hot ? ' is-hot' : '') . '" data-dashboard><div class="ov-top"><div>'
+       . ($sub !== '' ? '<p class="text-sm">' . dh($sub) . '</p>' : '')
+       . '<h1>' . dashGreeting() . ', ' . dh(dashShortName($_SESSION['full_name'] ?? '')) . '</h1>' . ($say !== '' ? '<p class="ov-say">' . dh($say) . '</p>' : '') . '</div><div class="flex flex-wrap items-center gap-2">';
     foreach ($buttons as [$label, $href, $icon, $primary]) {
         $h .= '<a class="btn' . ($primary ? ' btn-neutral' : '') . '" href="' . dh($href) . '"><i class="fas fa-' . dh($icon) . '"></i>' . dh($label) . '</a>';
     }
-    return $h . '</div></div>';
+    return $h . '</div></div>' . $over . '</div>';
 }
 
 /** Up to two initials of a name, for the small avatar circles. */
