@@ -28,6 +28,9 @@ foreach (array_slice($pending, 0, 8) as $r) {
        . '<span class="block text-xs text-base-content/65">' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . ' &middot; ' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . '</span></span>'
        . '<span class="text-xs text-warning">Lapses in ' . $left . ' h</span></a>';
 }
-echo dashMore(count($pending), 8, 'approvals.php') . '</section>' . dashRequestsChart($rc->monthlyTrend($me, 'department'), 'Department requests per month', 'mb-6') . '<h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
+echo dashMore(count($pending), 8, 'approvals.php') . '</section>';
+$deptTrend = $rc->monthlyTrend($me, 'department');
+echo '<div class="mb-6 grid grid-cols-12 gap-5">' . dashRequestsChart($deptTrend, 'Department requests per month', 'col-span-12 xl:col-span-7')
+   . dashRequestsDonut($deptTrend, 'How department requests ended', 'col-span-12 xl:col-span-5') . '</div><h2 class="mb-4 text-xl font-bold tracking-tight">My own requests</h2>';
 dashMyRequestsSection($me);
 adminPageEnd();

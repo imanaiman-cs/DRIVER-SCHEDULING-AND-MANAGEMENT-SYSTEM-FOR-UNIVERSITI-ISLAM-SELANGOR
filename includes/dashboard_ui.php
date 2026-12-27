@@ -111,52 +111,86 @@ function dashWaiting($hours): string
 /** The tones the charts use: the theme's own colours, so light and dark mode both work. */
 const DASH_TONE = ['primary' => 'var(--color-primary)', 'warning' => 'var(--color-warning)', 'error' => 'var(--color-error)', 'info' => 'var(--color-info)', 'neutral' => 'var(--color-neutral)', 'secondary' => 'var(--color-secondary)'];
 
-/**
- * Stacked column chart drawn as plain SVG (no chart library, so it also works offline).
- * $labels: the x axis ("2026-12" turns into "Dec"); $series: [['label' => 'Done', 'tone' => 'primary', 'data' => [..]], ...].
- * The columns grow from the baseline when the page opens (assets/js/motion.js, rect[data-bar]).
- */
-function dashColumns(array $labels, array $series, string $title): string
+function dashSmooth(array $pts, float $yMin = -INF, float $yMax = INF): string
 {
-    $n = count($labels);
-    $totals = [];
-    foreach ($labels as $i => $_) { $totals[$i] = array_sum(array_map(fn($s) => (int)($s['data'][$i] ?? 0), $series)); }
-    $max = max(1, ...$totals);
-    $step = max(1, (int)ceil($max / 4));
-    $top = $step * (int)ceil($max / $step);
-    $W = 440; $H = 200; $L = 30; $R = 8; $T = 20; $B = 30;
-    $pw = $W - $L - $R; $ph = $H - $T - $B;
-    $yOf = fn($v) => $T + $ph - ($ph * $v / $top);
-    $g = $pw / max(1, $n); $bw = min(44, $g * 0.56);
-    $aria = $title . ': ';
-    $svg = '<svg viewBox="0 0 ' . $W . ' ' . $H . '" class="dash-svg" role="img" aria-label="__ARIA__">';
+    $d = 'M' . round($pts[0][0], 1) . ' ' . round($pts[0][1], 1);
+    for ($i = 0; $i < count($pts) - 1; $i++) {
+        $p0 = $pts[max(0, $i - 1)]; $p1 = $pts[$i]; $p2 = $pts[$i + 1]; $p3 = $pts[min(count($pts) - 1, $i + 2)];
+        $c1x = $p1[0] + ($p2[0] - $p0[0]) / 6; $c1y = $p1[1] + ($p2[1] - $p0[1]) / 6;
+        $c2x = $p2[0] - ($p3[0] - $p1[0]) / 6; $c2y = $p2[1] - ($p3[1] - $p1[1]) / 6;
+        $c1y = min($yMax, max($yMin, $c1y)); $c2y = min($yMax, max($yMin, $c2y));   // never dip below the baseline or above the top
+        $d .= ' C' . round($c1x, 1) . ' ' . round($c1y, 1) . ' ' . round($c2x, 1) . ' ' . round($c2y, 1) . ' ' . round($p2[0], 1) . ' ' . round($p2[1], 1);
+    }
+    return $d;
+}
+
+function dashTotals(array $labels, array $series): array
+{
+    $t = [];
+    foreach ($labels as $i => $_) { $t[$i] = array_sum(array_map(fn($s) => (int)($s['data'][$i] ?? 0), $series)); }
+    return $t;
+}
+
+/**
+ * Trend line drawn as plain SVG (no chart library, so it also works offline): the total per month as a smooth line with a soft
+ * fill, this month marked with a bubble. $series: [['label' => .., 'tone' => .., 'data' => [..]], ..], shown as count chips below.
+ * The line draws itself on load (assets/js/motion.js, path[data-draw-path]).
+ */
+function dashLine(array $labels, array $series, string $title): string
+{
+    static $n = 0; $n++;
+    $tot = dashTotals($labels, $series);
+    $max = max(1, ...$tot); $step = max(1, (int)ceil($max / 3)); $top = $step * (int)ceil($max / $step);
+    $W = 440; $H = 200; $L = 30; $R = 14; $T = 30; $B = 30; $pw = $W - $L - $R; $ph = $H - $T - $B; $c = count($labels); $g = $pw / max(1, $c);
+    $yOf = fn($v) => $T + $ph - $ph * $v / $top; $xOf = fn($i) => $L + $g * ($i + .5);
+    $svg = '<svg viewBox="0 0 ' . $W . ' ' . $H . '" class="dash-svg" role="img" aria-label="' . dh($title . ': ' . implode(', ', $tot)) . '"><defs><linearGradient id="lg' . $n . '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--color-primary)" stop-opacity=".34"/><stop offset="1" stop-color="var(--color-primary)" stop-opacity="0"/></linearGradient></defs>';
     for ($v = 0; $v <= $top; $v += $step) {
         $y = round($yOf($v), 1);
-        $svg .= '<line x1="' . $L . '" x2="' . ($W - $R) . '" y1="' . $y . '" y2="' . $y . '" stroke="currentColor" stroke-opacity="' . ($v === 0 ? '.28' : '.1') . '"' . ($v === 0 ? '' : ' stroke-dasharray="3 4"') . '/>'
-              . '<text x="' . ($L - 6) . '" y="' . ($y + 3.5) . '" text-anchor="end" font-size="12.5" fill="currentColor" fill-opacity=".6">' . $v . '</text>';
+        $svg .= '<line x1="' . $L . '" x2="' . ($W - $R) . '" y1="' . $y . '" y2="' . $y . '" stroke="currentColor" stroke-opacity="' . ($v ? '.09' : '.25') . '"' . ($v ? ' stroke-dasharray="3 5"' : '') . '/><text x="' . ($L - 8) . '" y="' . ($y + 4) . '" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".55">' . $v . '</text>';
     }
+    $pts = []; foreach ($tot as $i => $v) { $pts[] = [$xOf($i), $yOf($v)]; }
+    $line = dashSmooth($pts, $T, $yOf(0));
+    $svg .= '<path data-fade d="' . $line . ' L' . round($xOf($c - 1), 1) . ' ' . round($yOf(0), 1) . ' L' . round($xOf(0), 1) . ' ' . round($yOf(0), 1) . ' Z" fill="url(#lg' . $n . ')"/>';
+    $svg .= '<path data-draw-path pathLength="1" d="' . $line . '" fill="none" stroke="var(--color-primary)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1"/>';
     $cur = date('Y-m');
-    $summary = [];
     foreach ($labels as $i => $m) {
-        $x = $L + $g * $i + ($g - $bw) / 2;
-        $acc = 0;
-        foreach ($series as $s) {
-            $v = (int)($s['data'][$i] ?? 0);
-            if ($v <= 0) { continue; }
-            $y1 = $yOf($acc + $v); $h = $yOf($acc) - $y1;
-            $svg .= '<rect data-bar x="' . round($x, 1) . '" y="' . round($y1, 1) . '" width="' . round($bw, 1) . '" height="' . round($h, 1) . '" rx="3" fill="' . (DASH_TONE[$s['tone']] ?? $s['tone']) . '" stroke="var(--color-base-100)" stroke-width="1.5"><title>' . dh(date('M Y', strtotime($m . '-01')) . ' · ' . $s['label'] . ': ' . $v) . '</title></rect>';
-            $acc += $v;
-        }
-        if ($totals[$i] > 0) {
-            $svg .= '<text x="' . round($x + $bw / 2, 1) . '" y="' . round($yOf($totals[$i]) - 5, 1) . '" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">' . $totals[$i] . '</text>';
-        }
-        $svg .= '<text x="' . round($x + $bw / 2, 1) . '" y="' . ($H - 9) . '" text-anchor="middle" font-size="12.5" fill="currentColor" fill-opacity="' . ($m === $cur ? '1' : '.65') . '"' . ($m === $cur ? ' font-weight="700"' : '') . '>' . dh(date('M', strtotime($m . '-01'))) . '</text>';
-        $summary[] = date('M', strtotime($m . '-01')) . ' ' . $totals[$i];
+        [$x, $y] = $pts[$i]; $isCur = $m === $cur;
+        $svg .= '<g data-fade><circle cx="' . round($x, 1) . '" cy="' . round($y, 1) . '" r="' . ($isCur ? 6 : 4) . '" fill="var(--color-base-100)" stroke="var(--color-primary)" stroke-width="' . ($isCur ? 3.5 : 2.5) . '"><title>' . dh(date('M Y', strtotime($m . '-01')) . ': ' . $tot[$i]) . '</title></circle>';
+        if ($isCur) { $svg .= '<rect x="' . round($x - 15, 1) . '" y="' . round($y - 32, 1) . '" width="30" height="21" rx="10.5" fill="var(--color-primary)"/><text x="' . round($x, 1) . '" y="' . round($y - 17.5, 1) . '" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--color-primary-content)">' . $tot[$i] . '</text>'; }
+        $svg .= '</g><text x="' . round($x, 1) . '" y="' . ($H - 9) . '" text-anchor="middle" font-size="12.5" fill="currentColor" fill-opacity="' . ($isCur ? 1 : .6) . '"' . ($isCur ? ' font-weight="700"' : '') . '>' . dh(date('M', strtotime($m . '-01'))) . '</text>';
     }
-    $svg = str_replace('__ARIA__', dh($aria . implode(', ', $summary)), $svg) . '</svg>';
-    $legend = '<ul class="dash-legend">';
-    foreach ($series as $s) { $legend .= '<li><span style="background:' . (DASH_TONE[$s['tone']] ?? $s['tone']) . '"></span>' . dh($s['label']) . '</li>'; }
-    return '<div class="dash-chart-svg">' . $svg . '</div>' . $legend . '</ul>';
+    $totals = array_map(fn($s) => array_sum($s['data']), $series);
+    return '<div class="dash-chart-svg">' . $svg . '</svg></div><div class="mt-3 flex flex-wrap gap-2">' . dashSeriesChips($series, $totals) . '</div>';
+}
+
+function dashSeriesChips(array $series, array $totals): string
+{
+    $h = '';
+    foreach ($series as $i => $s) { $h .= '<span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold" style="background:color-mix(in oklab,' . (DASH_TONE[$s['tone']] ?? $s['tone']) . ' 14%,transparent)"><span class="size-2 rounded-full" style="background:' . (DASH_TONE[$s['tone']] ?? $s['tone']) . '"></span>' . dh($s['label']) . ' <b class="tabular-nums">' . (int)$totals[$i] . '</b></span>'; }
+    return $h;
+}
+
+/** A ring split by the series, with the total in the middle and a list with counts and percentages beside it. The segments draw one after the other (circle[data-seg]). */
+function dashDonut(array $labels, array $series, string $title): string
+{
+    $totals = array_map(fn($s) => (int)array_sum($s['data']), $series);
+    $sum = array_sum($totals);
+    $r = 56; $C = 2 * M_PI * $r; $gap = $sum > 0 && count(array_filter($totals)) > 1 ? 5 : 0;
+    $svg = '<svg viewBox="0 0 160 160" class="mx-auto block w-full" role="img" aria-label="' . dh($title . ': ' . $sum) . '"><circle cx="80" cy="80" r="' . $r . '" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="20"/>';
+    $off = 0;
+    foreach ($series as $i => $s) {
+        if ($totals[$i] <= 0) { continue; }
+        $len = $C * $totals[$i] / $sum;
+        $svg .= '<circle data-seg="' . round(max(0, $len - $gap), 2) . '" data-c="' . round($C, 2) . '" cx="80" cy="80" r="' . $r . '" fill="none" stroke="' . (DASH_TONE[$s['tone']] ?? $s['tone']) . '" stroke-width="20" stroke-linecap="butt" stroke-dasharray="' . round(max(0, $len - $gap), 2) . ' ' . round($C - max(0, $len - $gap), 2) . '" stroke-dashoffset="' . round(-$off, 2) . '" transform="rotate(-90 80 80)"><title>' . dh($s['label'] . ': ' . $totals[$i]) . '</title></circle>';
+        $off += $len;
+    }
+    $svg .= '<text x="80" y="82" text-anchor="middle" font-size="34" font-weight="800" fill="currentColor" style="font-variant-numeric:tabular-nums">' . $sum . '</text><text x="80" y="100" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity=".6">' . dh($title) . '</text></svg>';
+    $rows = '';
+    foreach ($series as $i => $s) {
+        $pct = $sum ? round(100 * $totals[$i] / $sum) : 0;
+        $rows .= '<div class="flex items-center gap-3 text-sm"><span class="size-3 shrink-0 rounded-full" style="background:' . (DASH_TONE[$s['tone']] ?? $s['tone']) . '"></span><span class="min-w-0 flex-1">' . dh($s['label']) . '</span><b class="tabular-nums">' . $totals[$i] . '</b><span class="w-10 text-end text-xs text-base-content/55 tabular-nums">' . $pct . '%</span></div>';
+    }
+    return '<div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-4"><div class="dash-chart-svg w-[190px] shrink-0">' . $svg . '</div><div class="flex min-w-[210px] flex-1 flex-col gap-3">' . $rows . '<div class="mt-1 text-xs text-base-content/55">Last 6 months</div></div></div>';
 }
 
 /**
@@ -181,18 +215,33 @@ function dashRows(array $rows, array $series, string $unit): string
     return $h . '</ul>';
 }
 
-/** The "requests per month" card, from RequestController::monthlyTrend(). Empty state when nothing is in the period. */
+/** The "requests per month" card (line), from RequestController::monthlyTrend(). Empty state when nothing is in the period. */
 function dashRequestsChart(array $trend, string $title, string $classes = ''): string
 {
-    $h = '<section class="dash-card ' . dh($classes) . '"><h2><span><i class="fas fa-chart-column"></i>' . dh($title) . '</span><small class="text-base-content/60">Last 6 months</small></h2>';
+    $h = '<section class="dash-card ' . dh($classes) . '"><h2><span><i class="fas fa-chart-line"></i>' . dh($title) . '</span><small class="text-base-content/60">Last 6 months</small></h2>';
     if (!array_sum($trend['done']) && !array_sum($trend['open']) && !array_sum($trend['closed'])) {
-        return $h . dashEmpty('No request in these months yet.', 'chart-column') . '</section>';
+        return $h . dashEmpty('No request in these months yet.', 'chart-line') . '</section>';
     }
-    return $h . dashColumns($trend['months'], [
+    return $h . dashLine($trend['months'], dashRequestSeries($trend), $title) . '</section>';
+}
+
+/** The same numbers as a ring: how the requests of the last 6 months ended up. */
+function dashRequestsDonut(array $trend, string $title, string $classes = ''): string
+{
+    $h = '<section class="dash-card ' . dh($classes) . '"><h2><span><i class="fas fa-chart-pie"></i>' . dh($title) . '</span></h2>';
+    if (!array_sum($trend['done']) && !array_sum($trend['open']) && !array_sum($trend['closed'])) {
+        return $h . dashEmpty('No request in these months yet.', 'chart-pie') . '</section>';
+    }
+    return $h . dashDonut($trend['months'], dashRequestSeries($trend), 'requests') . '</section>';
+}
+
+function dashRequestSeries(array $trend): array
+{
+    return [
         ['label' => 'Approved or completed', 'tone' => 'primary', 'data' => $trend['done']],
         ['label' => 'In progress', 'tone' => 'warning', 'data' => $trend['open']],
         ['label' => 'Rejected, cancelled or lapsed', 'tone' => 'error', 'data' => $trend['closed']],
-    ], $title) . '</section>';
+    ];
 }
 
 /**
