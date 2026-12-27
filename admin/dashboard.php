@@ -29,8 +29,9 @@ $dayTasks = $day === date('Y-m-d') ? $today : (new ReportController())->getSched
 $problems = $vc->recentProblems();
 $expiring = (new AccountController())->expiringLicences();
 $pendingRoles = (new AccountController())->listAccounts(['pending' => true])['total'];
-$monthReq = $rc->listRequests($me, 'all', ['from' => date('Y-m-01')])['total'];
 $trend = $rc->monthlyTrend($me, 'all');
+$months = dashMonthTotals($trend);
+$hodSoon = count(array_filter($pipe['head'], fn($r) => lapsesSoon(lapseHoursLeft($r))));
 $workload = array_slice(array_values(array_filter((new ReportController())->driverWorkload(date('Y-m')), fn($w) => $w['tasks'] > 0)), 0, 8);
 
 adminPageStart('Dashboard');
@@ -39,17 +40,20 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
                 $me['role'] . ' · ' . date('l, j F Y'));
 ?>
 <div class="dash-strip">
-    <?php if ($isHoa): ?>
-        <?= dashKpi('Waiting for your approval', $hoaN, 'stamp', $hoaN ? 'primary' : 'success', 'approvals.php') ?>
-        <?= dashKpi('Schedule changes waiting', (int)$pending['schedule'], 'calendar-xmark', $pending['schedule'] ? 'warning' : 'success', 'schedule_changes.php') ?>
-        <?= dashKpi('Pending (waiting for a head)', $hodN, 'hourglass-half', 'info', 'vehicle_requests.php?status=Pending') ?>
-        <?= dashKpi('Requests this month', $monthReq, 'file-signature', 'primary', 'vehicle_requests.php') ?>
-    <?php else: ?>
-        <?= dashKpi('Requests this month', $monthReq, 'file-signature', 'primary', 'vehicle_requests.php') ?>
-        <?= dashKpi('Waiting for driver assignment', count($assignQ), 'user-plus', 'warning', 'assign_driver.php') ?>
-        <?= dashKpi('Pending (waiting for a head)', $hodN, 'hourglass-half', 'info', 'vehicle_requests.php?status=Pending') ?>
-        <?= dashKpi('Tasks needing a new driver', count($replace), 'user-pen', count($replace) ? 'danger' : 'success', 'assign_driver.php?tab=replace') ?>
-    <?php endif; ?>
+    <?php
+    $soonest = fn(array $rows, string $key) => $rows ? dashFoot('Next trip', fmtDT(min(array_column($rows, $key)))) : 'Nothing is waiting';
+    $month = dashKpi('Requests this month', $months[5], 'file-signature', 'vehicle_requests.php', dashBars($months), dashFoot('Last month', (string)$months[4]));
+    $atHead = dashKpi('Pending (waiting for a head)', $hodN, 'hourglass-half', 'vehicle_requests.php?status=Pending', dashPips($hodN, $hodSoon), dashFootLapse($pipe['head']));
+    if ($isHoa) {
+        echo dashKpi('Waiting for your approval', $hoaN, 'stamp', 'approvals.php', dashPips($hoaN), $pipe['hoa'] ? $soonest($pipe['hoa'], 'depart_datetime') : ($hoaN ? 'No trip request among them' : 'Nothing is waiting'), true)
+           . dashKpi('Schedule changes waiting', (int)$pending['schedule'], 'calendar-xmark', 'schedule_changes.php', dashPips((int)$pending['schedule']), $pending['schedule'] ? 'Asked by drivers' : 'Nothing is waiting', true)
+           . $atHead . $month;
+    } else {
+        echo dashKpi('Waiting for driver assignment', count($assignQ), 'user-plus', 'assign_driver.php', dashPips(count($assignQ)), $soonest($assignQ, 'depart_datetime'), true)
+           . dashKpi('Tasks needing a new driver', count($replace), 'user-pen', 'assign_driver.php?tab=replace', dashPips(count($replace), count($replace)), $replace ? 'Replace the driver' : 'Every task has its driver', true)
+           . $atHead . $month;
+    }
+    ?>
 </div>
 <?php
 if ($isHoa) { echo '<div class="mb-6">' . dashPipeline($pipe) . '</div>'; }

@@ -6,6 +6,7 @@
 // ============================================================
 $current_page = 'notifications_all.php';
 require_once 'config/database.php';
+require_once 'includes/ui.php';
 require_once 'includes/admin_page.php';
 requireLogin();
 
@@ -59,7 +60,7 @@ adminPageStart('Notifications');
             <summary class="btn btn-sm btn-outline btn-error"><i class="fas fa-trash-can"></i>Delete<i class="fas fa-caret-down text-xs"></i></summary>
             <ul class="menu dropdown-content z-30 mt-1 w-64 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
                 <li class="<?= $total > $unread ? '' : 'menu-disabled' ?>"><form method="post" class="contents"><input type="hidden" name="action" value="delete_read">
-                    <button type="submit" <?= $total > $unread ? '' : 'disabled' ?> data-confirm="The notifications you have already read are removed. Unread ones stay." data-confirm-title="Delete read notifications?" data-confirm-button="Delete" data-confirm-tone="danger"><i class="fas fa-envelope-open"></i>Delete read<span class="text-xs text-base-content/55">(keep unread)</span></button></form></li>
+                    <button type="submit" <?= $total > $unread ? '' : 'disabled' ?> data-confirm="The notifications you have already read are removed. Unread ones stay." data-confirm-title="Delete read notifications?" data-confirm-button="Delete" data-confirm-tone="danger"><i class="fas fa-envelope-open"></i>Delete read<span class="text-xs text-base-content/70">(keep unread)</span></button></form></li>
                 <li><form method="post" class="contents"><input type="hidden" name="action" value="delete_all">
                     <button type="submit" class="text-error" data-confirm="Every notification is removed, including the unread ones. This cannot be undone." data-confirm-title="Delete all notifications?" data-confirm-button="Delete all" data-confirm-tone="danger"><i class="fas fa-trash-can"></i>Delete all&hellip;</button></form></li>
             </ul>
@@ -89,17 +90,13 @@ adminPageStart('Notifications');
         </a>
         <form method="post" class="shrink-0 py-2 pe-2">
             <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$n['notification_id'] ?>"><input type="hidden" name="page" value="<?= (int)$page ?>">
-            <button class="btn btn-ghost btn-sm btn-square text-base-content/50 hover:text-error" type="submit" aria-label="Remove this notification" title="Remove"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
+            <button class="btn btn-ghost btn-sm btn-square text-base-content/70 hover:text-error" type="submit" aria-label="Remove this notification" title="Remove"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
         </form>
         </div>
     <?php endforeach; ?>
     <?php if (!$rows): ?><p class="dash-empty">No notifications</p><?php endif; ?>
     </div>
-    <?php if ($pg['total_pages'] > 1): ?>
-    <nav class="join mt-4" aria-label="Pages">
-        <?php for ($i = 1; $i <= $pg['total_pages']; $i++): ?><a class="join-item btn btn-sm <?= $i === $pg['current_page'] ? 'btn-active' : '' ?>" href="?page=<?= $i ?>" <?= $i === $pg['current_page'] ? 'aria-current="page"' : '' ?>><?= $i ?></a><?php endfor; ?>
-    </nav>
-    <?php endif; ?>
+    <?= pagerHtml($pg, fn($i) => '?page=' . $i) ?>
 <script>
 (function () {
     var all = document.getElementById('selAll'), btn = document.getElementById('selDelete'), out = document.getElementById('selCount');

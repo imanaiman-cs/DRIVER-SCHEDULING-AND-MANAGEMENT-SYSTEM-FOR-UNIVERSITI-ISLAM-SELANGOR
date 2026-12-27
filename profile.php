@@ -68,7 +68,7 @@ if ($isDriver) {
         ['icon' => 'circle-check', 'label' => 'Tasks completed', 'value' => (string)$completedCount, 'tone' => 'text-success'],
         ['icon' => 'calendar-day', 'label' => 'Upcoming tasks', 'value' => (string)$upcomingCount, 'tone' => 'text-primary'],
         ['icon' => 'chart-simple', 'label' => 'This month', 'value' => (string)(int)$monthCounts['tasks'], 'tone' => 'text-base-content'],
-        ['icon' => 'award', 'label' => 'Experience', 'value' => Driver::getYearsOfExperience($me) . ' yrs', 'tone' => 'text-secondary'],
+        ['icon' => 'award', 'label' => 'Experience', 'value' => Driver::getYearsOfExperience($me) . ' yrs', 'tone' => 'text-warning'],
     ];
 } else {
     $userRequests = Request::findByRequester($uid)['rows'] ?? [];
@@ -159,14 +159,14 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
 
         <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-id-card text-primary/80" aria-hidden="true"></i>Staff ID
                 </div>
                 <div class="mt-1 font-mono text-sm font-semibold"><?= h($me['staff_id']) ?></div>
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-envelope text-primary/80" aria-hidden="true"></i>UIS email
                 </div>
                 <div class="mt-1 truncate text-sm font-semibold">
@@ -175,27 +175,27 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-phone text-primary/80" aria-hidden="true"></i>Phone number
                 </div>
                 <div class="mt-1 text-sm font-semibold tabular-nums">
                     <?php if (!empty($me['phone_no'])): ?>
                         <a class="link link-hover" href="tel:<?= h(preg_replace('/[^0-9+]/', '', $me['phone_no'])) ?>"><?= h($me['phone_no']) ?></a>
                     <?php else: ?>
-                        <span class="text-base-content/50">-</span>
+                        <span class="text-base-content/70">-</span>
                     <?php endif; ?>
                 </div>
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-building text-primary/80" aria-hidden="true"></i>Department
                 </div>
                 <div class="mt-1 text-sm font-semibold"><?= h($me['department_name'] ?? '-') ?></div>
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-user-tag text-primary/80" aria-hidden="true"></i>Role
                 </div>
                 <div class="mt-1 text-sm font-semibold">
@@ -207,14 +207,14 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-calendar-check text-primary/80" aria-hidden="true"></i>Joined
                 </div>
                 <div class="mt-1 text-sm font-semibold"><?= h(fmtD($me['created_at'] ?? null)) ?></div>
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5 sm:col-span-2 lg:col-span-3">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-location-dot text-primary/80" aria-hidden="true"></i>Address
                 </div>
                 <div class="mt-1 text-sm font-semibold"><?= nl2br(h($me['address'] ?: '-')) ?></div>
@@ -227,10 +227,10 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
             $soonCutoff = date('Y-m-d', strtotime('+30 days'));
         ?>
             <div class="mt-5 border-t border-base-200 pt-5">
-                <h4 class="mb-3 text-xs font-semibold uppercase tracking-wide text-base-content/55">Driver credentials</h4>
+                <h4 class="mb-3 text-xs font-semibold uppercase tracking-wide text-base-content/70">Driver credentials</h4>
                 <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                     <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5 sm:col-span-2">
-                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                             <i class="fas fa-id-badge text-primary/80" aria-hidden="true"></i>Licences &amp; expiry dates
                         </div>
                         <div class="mt-2 space-y-1.5">
@@ -248,7 +248,7 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
                         </div>
                     </div>
                     <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                             <i class="fas fa-briefcase text-primary/80" aria-hidden="true"></i>Join date
                         </div>
                         <div class="mt-1 text-sm font-semibold">
@@ -277,7 +277,7 @@ pageHeader('My Profile', 'user', 'Manage your account details and password.');
             <div class="col-span-2 flex flex-wrap items-center gap-4 rounded-xl border border-base-300 bg-base-200/40 p-3">
                 <img id="photoPreview" src="<?= $avatarUrl ? h($avatarUrl) : '' ?>" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover object-center ring-1 ring-base-300 <?= !$avatarUrl ? 'hidden' : '' ?>">
                 <div class="min-w-0 flex-1">
-                    <label class="mb-1 block text-sm font-medium" for="photo">Profile picture <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
+                    <label class="mb-1 block text-sm font-medium" for="photo">Profile picture <span class="text-xs font-normal text-base-content/70">(optional)</span></label>
                     <input type="file" class="file-input file-input-sm w-full<?= errClass($errors, 'photo', 'file-input') ?>" id="photo" name="photo" data-max-mb="2" accept="image/jpeg,image/png,image/webp">
                     <?= fieldError($errors, 'photo') ?>
                     <div class="mt-1 text-xs text-base-content/60">JPG, PNG or WebP, max 2 MB. Auto-cropped to 1:1 square.</div>

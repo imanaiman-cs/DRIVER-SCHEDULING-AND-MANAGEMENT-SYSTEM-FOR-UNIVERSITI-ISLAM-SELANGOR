@@ -93,7 +93,7 @@ if ($tab === 'head') {
         echo '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Day</th><th>Vehicle</th><th>Driver</th><th class="text-end">Tasks this month</th><th>Status</th></tr></thead><tbody>';
         foreach ($days as $d => $t) {
             echo '<tr><td class="whitespace-nowrap">' . h(date('l, d M', strtotime($d))) . '</td>' . ($t ? '<td>' . plate($t['plate_no']) . '</td><td>' . h($t['driver_name'] ?? '-') . '</td><td class="text-end">'
-               . ($t['driver_id'] ? $ap->driverTaskCount((int)$t['driver_id'], $t['start_datetime']) : '') . '</td><td>' . taskStatusBadge($t['status']) . '</td>' : '<td colspan="4" class="text-base-content/50">No duty</td>') . '</tr>';
+               . ($t['driver_id'] ? $ap->driverTaskCount((int)$t['driver_id'], $t['start_datetime']) : '') . '</td><td>' . taskStatusBadge($t['status']) . '</td>' : '<td colspan="4" class="text-base-content/70">No duty</td>') . '</tr>';
         }
         echo '</tbody></table></div></div></section>';
     }

@@ -47,7 +47,7 @@ if ($isDriver) {
         ['icon' => 'circle-check', 'label' => 'Tasks completed', 'value' => (string)$completedCount, 'tone' => 'text-success'],
         ['icon' => 'calendar-day', 'label' => 'Upcoming tasks', 'value' => (string)$upcomingCount, 'tone' => 'text-primary'],
         ['icon' => 'chart-simple', 'label' => 'This month', 'value' => (string)(int)$monthCounts['tasks'], 'tone' => 'text-base-content'],
-        ['icon' => 'award', 'label' => 'Experience', 'value' => Driver::getYearsOfExperience($u) . ' yrs', 'tone' => 'text-secondary'],
+        ['icon' => 'award', 'label' => 'Experience', 'value' => Driver::getYearsOfExperience($u) . ' yrs', 'tone' => 'text-warning'],
     ];
 } else {
     $userRequests = Request::findByRequester($uid)['rows'] ?? [];
@@ -164,14 +164,14 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
 
         <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-id-card text-primary/80" aria-hidden="true"></i>Staff ID
                 </div>
                 <div class="mt-1 font-mono text-sm font-semibold"><?= h($u['staff_id']) ?></div>
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-envelope text-primary/80" aria-hidden="true"></i>UIS email
                 </div>
                 <div class="mt-1 truncate text-sm font-semibold">
@@ -180,27 +180,27 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-phone text-primary/80" aria-hidden="true"></i>Phone number
                 </div>
                 <div class="mt-1 text-sm font-semibold tabular-nums">
                     <?php if (!empty($u['phone_no'])): ?>
                         <a class="link link-hover" href="tel:<?= h(preg_replace('/[^0-9+]/', '', $u['phone_no'])) ?>"><?= h($u['phone_no']) ?></a>
                     <?php else: ?>
-                        <span class="text-base-content/50">-</span>
+                        <span class="text-base-content/70">-</span>
                     <?php endif; ?>
                 </div>
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-building text-primary/80" aria-hidden="true"></i>Department
                 </div>
                 <div class="mt-1 text-sm font-semibold"><?= h($u['department_name'] ?? '-') ?></div>
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-user-tag text-primary/80" aria-hidden="true"></i>Role
                 </div>
                 <div class="mt-1 text-sm font-semibold">
@@ -212,14 +212,14 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-calendar-check text-primary/80" aria-hidden="true"></i>Account created
                 </div>
                 <div class="mt-1 text-sm font-semibold"><?= h(fmtDT($u['created_at'])) ?></div>
             </div>
 
             <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5 sm:col-span-2 lg:col-span-3">
-                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                     <i class="fas fa-location-dot text-primary/80" aria-hidden="true"></i>Address
                 </div>
                 <div class="mt-1 text-sm font-semibold"><?= nl2br(h($u['address'] ?: '-')) ?></div>
@@ -232,10 +232,10 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
             $soonCutoff = date('Y-m-d', strtotime('+30 days'));
         ?>
             <div class="mt-5 border-t border-base-200 pt-5">
-                <h4 class="mb-3 text-xs font-semibold uppercase tracking-wide text-base-content/55">Driver credentials</h4>
+                <h4 class="mb-3 text-xs font-semibold uppercase tracking-wide text-base-content/70">Driver credentials</h4>
                 <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                     <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5 sm:col-span-2">
-                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                             <i class="fas fa-id-badge text-primary/80" aria-hidden="true"></i>Licences &amp; expiry dates
                         </div>
                         <div class="mt-2 space-y-1.5">
@@ -253,7 +253,7 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
                         </div>
                     </div>
                     <div class="rounded-xl border border-base-300/75 bg-base-200/25 p-3.5">
-                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/55">
+                        <div class="flex items-center gap-1.5 text-xs font-medium text-base-content/70">
                             <i class="fas fa-briefcase text-primary/80" aria-hidden="true"></i>Join date
                         </div>
                         <div class="mt-1 text-sm font-semibold">
@@ -342,7 +342,7 @@ pageHeader('User Account', 'user', $u['role'] . ' · ' . $u['department_name'], 
     <section class="card border border-base-300 bg-base-100">
         <div class="card-body p-5 sm:p-6">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-base-200 pb-3">
-                <h3 class="text-base font-bold">Vehicle requests <span class="font-normal text-base-content/55">(<?= $totalReq ?>)</span></h3>
+                <h3 class="text-base font-bold">Vehicle requests <span class="font-normal text-base-content/70">(<?= $totalReq ?>)</span></h3>
                 <a class="btn btn-ghost btn-xs" href="vehicle_requests.php?q=<?= rawurlencode($u['name']) ?>">View all <i class="fas fa-arrow-right ms-1"></i></a>
             </div>
             <?php if (!$recentReq): ?>

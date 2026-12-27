@@ -17,6 +17,8 @@ $toReport = count($reports);
 $week = [];
 foreach ($dt->listWeek($did) as $t) { dashWeekAdd($week, $t['start_datetime'], $t['end_datetime'], [dashTaskTone($t), dashTaskName($t), 'task.php?id=' . (int)$t['task_id']]); }
 $c = $dt->monthCounts($did);
+$tr = $dt->monthlyTrend($did);
+$taskMonths = dashMonthTotals($tr);
 adminPageStart('Dashboard');
 echo dashHeader([['My Task', 'tasks.php', 'route', true], ['Schedule Change', 'schedule_change.php', 'calendar-xmark', false]], 'Driver · ' . date('l, j F Y'));
 foreach (Driver::licenceMap($me) as $cls => $exp) {
@@ -25,10 +27,10 @@ foreach (Driver::licenceMap($me) as $cls => $exp) {
     }
 }
 echo '<div class="dash-strip">'
-   . dashKpi('Tasks this month', $c['tasks'], 'route', 'primary', 'tasks.php')
-   . dashKpi('Weekend tasks this month', $c['weekend'], 'calendar-week', 'warning')
-   . dashKpi('Welfare duties this month', $c['welfare'], 'moon', 'info')
-   . dashKpi('Reports to write', $toReport, 'clipboard-check', $toReport ? 'danger' : 'success', 'tasks.php?view=report') . '</div>';
+   . dashKpi('Tasks this month', (int)$c['tasks'], 'route', 'tasks.php', dashBars($taskMonths), dashFoot('Last month', (string)$taskMonths[4]))
+   . dashKpi('Weekend tasks this month', (int)$c['weekend'], 'calendar-week', null, dashShare((int)$c['weekend'], (int)$c['tasks']), 'of ' . (int)$c['tasks'] . ' tasks')
+   . dashKpi('Welfare duties this month', (int)$c['welfare'], 'moon', null, dashShare((int)$c['welfare'], (int)$c['tasks']), 'of ' . (int)$c['tasks'] . ' tasks')
+   . dashKpi('Reports to write', $toReport, 'clipboard-check', 'tasks.php?view=report', dashPips($toReport, $toReport), $toReport ? dashFoot('Oldest', fmtD(min(array_column($reports, 'end_datetime')))) : 'All reports are done', true) . '</div>';
 echo '<div class="mb-6 grid grid-cols-12 gap-5">';
 echo $next ? dashNextTask(array_shift($next))
            : '<section class="dash-card col-span-12 xl:col-span-7"><h2><span><i class="fas fa-route"></i>My next task</span></h2>' . dashEmpty('No task is assigned.', 'mug-hot') . '</section>';
@@ -50,7 +52,6 @@ foreach ($next as $t) {
 }
 echo '</section></div></div>';
 echo dashWeek('My week', $week, 'tasks.php', 'My Task');
-$tr = $dt->monthlyTrend($did);
 $taskSeries = [['label' => 'Request task', 'tone' => 'primary', 'data' => $tr['request']], ['label' => 'Internal task', 'tone' => 'info', 'data' => $tr['internal']], ['label' => 'Welfare duty', 'tone' => 'secondary', 'data' => $tr['welfare']]];
 $hasTasks = array_sum($tr['request']) + array_sum($tr['internal']) + array_sum($tr['welfare']) > 0;
 echo '<div class="mb-6 grid grid-cols-12 gap-5"><section class="dash-card col-span-12 xl:col-span-7"><h2><span><i class="fas fa-chart-line"></i>My tasks per month</span><small class="text-base-content/60">Last 6 months</small></h2>'

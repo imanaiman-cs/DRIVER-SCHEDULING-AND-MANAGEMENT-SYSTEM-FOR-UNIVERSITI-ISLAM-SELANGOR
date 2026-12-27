@@ -60,7 +60,7 @@ if ($formError && !$errors) { echo '<div class="alert alert-soft alert-error mb-
     <form method="get" class="flex flex-wrap items-center gap-2 shrink-0">
         <?php if ($status !== ''): ?><input type="hidden" name="status" value="<?= h($status) ?>"><?php endif; ?>
         <label class="input input-sm flex w-64 max-w-full items-center gap-2 rounded-full">
-            <i class="fas fa-magnifying-glass text-xs text-base-content/50" aria-hidden="true"></i>
+            <i class="fas fa-magnifying-glass text-xs text-base-content/70" aria-hidden="true"></i>
             <input type="search" id="q" name="q" class="grow" value="<?= h($q) ?>" placeholder="Search location..." aria-label="Search location">
         </label>
         <button class="btn btn-sm btn-primary" type="submit">Search</button>

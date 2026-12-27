@@ -247,7 +247,7 @@ endif;
                     <?php foreach ($vehicles as $v): ?><option value="<?= (int)$v['vehicle_id'] ?>" <?= (int)$form['vehicle_id'] === (int)$v['vehicle_id'] ? 'selected' : '' ?>><?= h($v['plate_no'] . ' - ' . $v['type'] . ' ' . $v['brand'] . ' ' . $v['model']) ?></option><?php endforeach; ?></select><?= fieldError($errors, 'vehicle_id') ?></div>
             <div class="col-span-12"><label class="mb-1 block text-sm font-medium" for="description">Purpose / Description</label>
                 <input class="input w-full<?= errClass($errors, 'description') ?>" id="description" name="description" maxlength="255" required value="<?= h($form['description']) ?>" placeholder="e.g. Hantar & ambil pelajar ke dobi layan diri / Service 20,000 km"><?= fieldError($errors, 'description') ?></div>
-            <div class="col-span-12"><label class="mb-1 block text-sm font-medium" for="locations">Locations <span class="text-xs font-normal text-base-content/55">(optional, one per line)</span></label>
+            <div class="col-span-12"><label class="mb-1 block text-sm font-medium" for="locations">Locations <span class="text-xs font-normal text-base-content/70">(optional, one per line)</span></label>
                 <div class="relative">
                     <textarea class="textarea w-full" id="locations" name="locations" rows="2" placeholder="1. Cleanpro, BSP&#10;2. Smart Laundry, BSP"
                               autocomplete="off" aria-autocomplete="list" aria-controls="locSuggest" aria-expanded="false" aria-describedby="locHint"><?= h($form['locations']) ?></textarea>
@@ -261,14 +261,14 @@ endif;
                     <?php endforeach; ?>
                 </div>
                 <?php endif; ?>
-                <div class="mt-1 text-xs text-base-content/55" id="locHint" aria-live="polite"><?= $places['locations'] ? 'Type 2 letters on a line to see places used before.' : 'Places you type are suggested the next time.' ?></div>
+                <div class="mt-1 text-xs text-base-content/70" id="locHint" aria-live="polite"><?= $places['locations'] ? 'Type 2 letters on a line to see places used before.' : 'Places you type are suggested the next time.' ?></div>
             </div>
-            <div class="col-span-12"><label class="mb-1 block text-sm font-medium" for="waiting_point">Waiting point <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
+            <div class="col-span-12"><label class="mb-1 block text-sm font-medium" for="waiting_point">Waiting point <span class="text-xs font-normal text-base-content/70">(optional)</span></label>
                 <input class="input w-full" id="waiting_point" name="waiting_point" maxlength="150" value="<?= h($form['waiting_point']) ?>" placeholder="e.g. 1st Cafe" list="waitList" autocomplete="off">
                 <datalist id="waitList"><?php foreach ($places['waiting'] as $pl): ?><option value="<?= h($pl) ?>"></option><?php endforeach; ?></datalist></div>
-            <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="internal_officer_name">Officer name <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
+            <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="internal_officer_name">Officer name <span class="text-xs font-normal text-base-content/70">(optional)</span></label>
                 <input class="input w-full" id="internal_officer_name" name="internal_officer_name" maxlength="120" value="<?= h($form['internal_officer_name']) ?>" placeholder="e.g. En Aiman &amp; MPP"></div>
-            <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="internal_officer_phone">Officer phone <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
+            <div class="col-span-12 sm:col-span-6"><label class="mb-1 block text-sm font-medium" for="internal_officer_phone">Officer phone <span class="text-xs font-normal text-base-content/70">(optional)</span></label>
                 <input class="input w-full" id="internal_officer_phone" name="internal_officer_phone" maxlength="30" value="<?= h($form['internal_officer_phone']) ?>" placeholder="e.g. 012-3456789"></div>
         </div>
         <div class="flex items-center justify-end gap-2 border-t border-base-300 bg-base-100 px-5 py-3 shrink-0">

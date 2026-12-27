@@ -149,8 +149,8 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
             <span class="font-semibold"><?= $t ?></span>
             <span class="text-xs <?= $left ? 'text-success' : 'text-error' ?>"><?= $left ?> unit<?= $left === 1 ? '' : 's' ?> left</span>
             <?php if ($why !== ''): ?><span class="text-xs font-medium text-error"><?= h($why) ?></span>
-            <?php elseif ($range): ?><span class="text-xs text-base-content/55"><?= $range[0] ?>&ndash;<?= $range[1] ?> passengers each</span>
-            <?php else: ?><span class="text-xs text-base-content/55">Goods, any passengers</span><?php endif; ?>
+            <?php elseif ($range): ?><span class="text-xs text-base-content/70"><?= $range[0] ?>&ndash;<?= $range[1] ?> passengers each</span>
+            <?php else: ?><span class="text-xs text-base-content/70">Goods, any passengers</span><?php endif; ?>
         </label>
         <?php if ($noFit && !$noUnits && $canOverride): ?>
             <button type="button" class="btn btn-ghost btn-xs mt-1 text-warning<?= $isOverridden ? ' hidden' : '' ?>" data-override="<?= $t ?>"><i class="fas fa-unlock" aria-hidden="true"></i>Use anyway</button>

@@ -157,7 +157,7 @@ if (!empty($t['vehicle_id'])) {
         var t = window.uisT || function (s) { return s; };
         function fail(msg) {
             el.classList.remove('h-64', 'md:h-80', 'lg:min-h-80', 'lg:flex-1'); el.classList.add('h-auto', 'py-6');
-            status.innerHTML = '<i class="fas fa-map-location-dot text-base-content/40"></i><span></span>';
+            status.innerHTML = '<i class="fas fa-map-location-dot text-base-content/70"></i><span></span>';
             status.lastChild.textContent = msg;
         }
         function style() { return document.documentElement.getAttribute('data-theme') === 'uis' ? 'https://tiles.openfreemap.org/styles/dark' : 'https://tiles.openfreemap.org/styles/bright'; }

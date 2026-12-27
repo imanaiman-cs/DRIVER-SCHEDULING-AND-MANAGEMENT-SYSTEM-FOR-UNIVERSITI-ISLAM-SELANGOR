@@ -57,7 +57,7 @@ $renderFields = function () use ($errors, $formError, $v, $sel): void {
     <div class="col-span-12 flex flex-wrap items-center gap-4 rounded-xl border border-base-300 bg-base-200/40 p-3">
         <img id="vehiclePhotoPreview" src="" alt="" class="hidden h-20 w-30 shrink-0 rounded-lg bg-base-200 ring-1 ring-base-content/10 object-cover object-center">
         <div class="min-w-0 flex-1">
-            <label class="mb-1 block text-sm font-medium" for="photo">Vehicle photo <span class="text-xs font-normal text-base-content/55">(optional)</span></label>
+            <label class="mb-1 block text-sm font-medium" for="photo">Vehicle photo <span class="text-xs font-normal text-base-content/70">(optional)</span></label>
             <input type="file" class="file-input file-input-sm w-full<?= errClass($errors, 'photo', 'file-input') ?>" id="photo" name="photo" data-max-mb="2" accept="image/jpeg,image/png,image/webp">
             <?= fieldError($errors, 'photo') ?>
             <div class="mt-1 text-xs text-base-content/60">JPG, PNG or WebP, max 2 MB.</div>

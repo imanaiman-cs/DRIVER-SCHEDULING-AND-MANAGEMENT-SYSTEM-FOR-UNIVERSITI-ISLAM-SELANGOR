@@ -6,21 +6,59 @@
 
 function dh($s): string { return htmlspecialchars((string)($s ?? ''), ENT_QUOTES, 'UTF-8'); }
 
-/** A KPI card. $trend comes from dashTrend() (or null). $good: is "up" good news? */
-function dashKpi(string $label, $value, string $icon, string $tone, ?string $href = null, ?array $trend = null, bool $upIsGood = true, string $hint = ''): string
+/**
+ * An overview tile: the number, a small picture of what is behind it and one line that explains it.
+ * $visual: dashBars(), dashPips() or dashShare(). $foot: HTML. $hot: the number needs action. The first tile of a strip is the large one.
+ */
+function dashKpi(string $label, int $value, string $icon, ?string $href, string $visual, string $foot, bool $hot = false): string
 {
-    $t = '';
-    if ($trend !== null) {
-        $up = $trend['dir'] === 'up'; $flat = $trend['dir'] === 'flat';
-        $cls = $flat ? 'text-base-content/60' : (($up === $upIsGood) ? 'text-success' : 'text-error');
-        $arrow = $flat ? 'minus' : ($up ? 'arrow-trend-up' : 'arrow-trend-down');
-        $t = '<span class="dash-trend ' . $cls . '" title="Compared with last month"><i class="fas fa-' . $arrow . '"></i> ' . ($trend['pct'] === null ? 'new' : ($trend['pct'] > 0 ? '+' : '') . $trend['pct'] . '%') . '</span>';
-    }
-    $hot = in_array($tone, ['warning', 'danger'], true) && (float)$value > 0 ? ' dash-kpi-hot' : '';
-    $inner = '<div class="dash-kpi dash-kpi-' . dh($tone) . $hot . '"><div class="dash-kpi-icon"><i class="fas fa-' . dh($icon) . '"></i></div>'
-           . '<div class="dash-kpi-body"><div class="dash-kpi-value">' . dh($value) . ' ' . $t . '</div><div class="dash-kpi-label">' . dh($label) . '</div>'
-           . ($hint !== '' ? '<div class="dash-kpi-hint">' . dh($hint) . '</div>' : '') . '</div></div>';
+    $inner = '<div class="dash-kpi' . ($hot && $value > 0 ? ' dash-kpi-hot' : '') . '"><div class="dash-kpi-top"><span class="dash-kpi-label">' . dh($label) . '</span><i class="dash-kpi-icon fas fa-' . dh($icon) . '" aria-hidden="true"></i></div>'
+           . '<div class="dash-kpi-mid"><div class="dash-kpi-value">' . $value . '</div>' . $visual . '</div><div class="dash-kpi-foot">' . $foot . '</div></div>';
     return $href ? '<a class="block h-full no-underline" href="' . dh($href) . '">' . $inner . '</a>' : $inner;
+}
+
+/** One bar a month, the last one is this month. */
+function dashBars(array $values): string
+{
+    $max = max(1, ...$values); $h = '';
+    foreach (array_values($values) as $i => $v) { $h .= '<i' . ($i === count($values) - 1 ? ' class="on"' : '') . ' style="height:' . max(8, (int)round($v / $max * 100)) . '%"></i>'; }
+    return '<span class="kpi-bars" aria-hidden="true">' . $h . '</span>';
+}
+
+/** One dot for each waiting item, the first $late of them in the warning colour. A tick when nothing waits. */
+function dashPips(int $total, int $late = 0): string
+{
+    if ($total < 1) { return '<span class="kpi-clear" aria-hidden="true"><i class="fas fa-check"></i></span>'; }
+    $h = '';
+    for ($i = 0; $i < min($total, 8); $i++) { $h .= '<i' . ($i < $late ? ' class="late"' : '') . '></i>'; }
+    return '<span class="kpi-pips" aria-hidden="true">' . $h . ($total > 8 ? '<b>+' . ($total - 8) . '</b>' : '') . '</span>';
+}
+
+/** The part of a whole as a ring. */
+function dashShare(int $part, int $whole): string
+{
+    $pct = $whole > 0 ? min(100, (int)round($part / $whole * 100)) : 0;
+    return '<svg class="kpi-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" pathLength="100"/>' . ($pct ? '<circle class="on" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="' . $pct . ' 100"/>' : '') . '</svg>';
+}
+
+/** All the requests (or tasks) of each month of a monthlyTrend(). */
+function dashMonthTotals(array $trend): array
+{
+    unset($trend['months']);
+    return array_map(fn(...$n) => array_sum($n), ...array_values($trend));
+}
+
+/** "Label: value" for the last line of a tile, in two parts so that both are translated. */
+function dashFoot(string $label, string $value): string
+{
+    return '<span>' . dh($label) . '</span>: <b>' . dh($value) . '</b>';
+}
+
+/** The last line of a tile that counts waiting requests: how many lapse within a day. */
+function dashFootLapse(array $requests): string
+{
+    $n = count(array_filter($requests, fn($r) => lapsesSoon(lapseHoursLeft($r))));
+    return !$requests ? 'Nothing is waiting' : ($n ? $n . ($n === 1 ? ' lapses' : ' lapse') . ' within 24 h' : 'None lapse within 24 h');
 }
 
 /** The last row of a capped list: "+ N more", linking to the full list. Empty when everything is shown. */
@@ -199,9 +237,9 @@ function dashDonut(array $labels, array $series, string $title): string
     $rows = '';
     foreach ($series as $i => $s) {
         $pct = $sum ? round(100 * $totals[$i] / $sum) : 0;
-        $rows .= '<div class="flex items-center gap-3 text-sm"><span class="size-3 shrink-0 rounded-full" style="background:' . (DASH_TONE[$s['tone']] ?? $s['tone']) . '"></span><span class="min-w-0 flex-1">' . dh($s['label']) . '</span><b class="tabular-nums">' . $totals[$i] . '</b><span class="w-10 text-end text-xs text-base-content/55 tabular-nums">' . $pct . '%</span></div>';
+        $rows .= '<div class="flex items-center gap-3 text-sm"><span class="size-3 shrink-0 rounded-full" style="background:' . (DASH_TONE[$s['tone']] ?? $s['tone']) . '"></span><span class="min-w-0 flex-1">' . dh($s['label']) . '</span><b class="tabular-nums">' . $totals[$i] . '</b><span class="w-10 text-end text-xs text-base-content/70 tabular-nums">' . $pct . '%</span></div>';
     }
-    return '<div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-4"><div class="dash-chart-svg w-[190px] shrink-0">' . $svg . '</div><div class="flex min-w-[210px] flex-1 flex-col gap-3">' . $rows . '<div class="mt-1 text-xs text-base-content/55">Last 6 months</div></div></div>';
+    return '<div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-4"><div class="dash-chart-svg w-[190px] shrink-0">' . $svg . '</div><div class="flex min-w-[210px] flex-1 flex-col gap-3">' . $rows . '<div class="mt-1 text-xs text-base-content/70">Last 6 months</div></div></div>';
 }
 
 /**
