@@ -96,12 +96,22 @@ pageHeader('New Vehicle Request', 'car-side', 'Enter the trip dates and times, s
 <script>
 (function () {
     var d = document.getElementById('instructionsModal');
+    var KEY = 'dsms_instructions_seen_v1', seen = false;
+    try { seen = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    if (seen) { return; }   // shown once per browser; the rules stay in Help & Guide
     d.addEventListener('cancel', function (e) { e.preventDefault(); });   // only "I understand" continues
-    document.getElementById('instructionsOk').addEventListener('click', function () { d.close(); });
+    document.getElementById('instructionsOk').addEventListener('click', function () {
+        try { localStorage.setItem(KEY, '1'); } catch (e) {}
+        d.close();
+    });
     d.showModal();
 })();
 </script>
 <?php endif; ?>
+<div class="mb-4 flex items-start gap-2 text-sm text-base-content/70"><i class="fas fa-circle-info mt-0.5 text-primary" aria-hidden="true"></i><div class="space-y-1">
+    <p>Submit the request at least <strong>2 days</strong> before the trip.</p>
+    <p>A request that is not approved within <strong>2 days</strong> after submission (or by the departure time, if that comes first) lapses.</p>
+</div></div>
 <form method="get" class="grid grid-cols-12 items-end gap-3" novalidate>
     <div class="col-span-6 md:col-span-4 lg:col-span-3"><label class="mb-1 block text-sm font-medium" for="depart_date">Departure date</label>
         <input type="date" class="input w-full<?= errClass($errors, 'depart') ?>" id="depart_date" name="depart_date" min="<?= date('Y-m-d') ?>" value="<?= h($p['depart_date']) ?>" required></div>
