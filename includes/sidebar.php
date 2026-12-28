@@ -122,7 +122,7 @@ foreach ($_menu as $_sec => $_items) { foreach ($_items as [$_pages, $_url, $_ic
 if ($current_page === 'profile.php') { $_page_icon = 'user'; } elseif ($current_page === 'help.php') { $_page_icon = 'circle-question'; } elseif ($current_page === 'notifications.php') { $_page_icon = 'bell'; }
 ?>
 <aside class="drawer-side z-40" aria-label="Main navigation">
-    <label for="app-drawer" class="drawer-overlay" aria-label="Close navigation menu"></label>
+    <label for="app-drawer" class="drawer-overlay" title="Close navigation menu"></label>
 
     <!-- A full white sidebar with labelled sections (collapsible to icons on large screens); slides in on phones -->
     <nav id="appRail" class="ember-rail flex w-64 flex-col pt-4 pb-4">

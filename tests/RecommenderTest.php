@@ -4,9 +4,9 @@ $rs = new RecommendationService();
 $max = ['tasks' => 4, 'weekend' => 2, 'years' => 10];
 $at = fn(int $days, string $from, string $to) => [date("Y-m-d $from:00", strtotime("+$days day")), date("Y-m-d $to:00", strtotime("+$days day"))];
 $ids = fn(array $rec) => array_map('intval', array_column($rec['ranked'], 'driver_id'));
-// Driver 11 (A) on welfare duty Monday, driver 12 (B) on welfare duty Tuesday, three days from now
+// Driver 11 (A) on welfare duty Monday, driver 12 (B) on welfare duty Tuesday, 30 days from now (the demo data has welfare duty in the next 14 days)
 $wfSetup = function () {
-    $mon = date('Y-m-d', strtotime('+3 day')); $tue = date('Y-m-d', strtotime($mon . ' +1 day')); $wed = date('Y-m-d', strtotime($mon . ' +2 day'));
+    $mon = date('Y-m-d', strtotime('+30 day')); $tue = date('Y-m-d', strtotime($mon . ' +1 day')); $wed = date('Y-m-d', strtotime($mon . ' +2 day'));
     Task::create(['task_source' => Task::WELFARE, 'vehicle_id' => 1, 'driver_id' => 11, 'start_datetime' => "$mon 00:00:00", 'end_datetime' => "$tue 00:00:00", 'status' => Task::APPROVED]);
     Task::create(['task_source' => Task::WELFARE, 'vehicle_id' => 2, 'driver_id' => 12, 'start_datetime' => "$tue 00:00:00", 'end_datetime' => "$wed 00:00:00", 'status' => Task::APPROVED]);
     return [11, 12, $mon, $tue, $wed];

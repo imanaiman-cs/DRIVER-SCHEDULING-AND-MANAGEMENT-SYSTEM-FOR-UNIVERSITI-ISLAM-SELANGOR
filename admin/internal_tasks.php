@@ -223,7 +223,7 @@ endif;
 
 <?php $taskModalOpen = ($editId > 0 || $formError !== null); ?>
 <div class="ad-backdrop<?= $taskModalOpen ? ' is-open' : '' ?>" id="taskBackdrop" aria-hidden="<?= $taskModalOpen ? 'false' : 'true' ?>"></div>
-<aside class="ad-drawer<?= $taskModalOpen ? ' is-open' : '' ?>" id="taskModal" role="dialog" aria-modal="true" aria-label="<?= $editId ? 'Edit task' : 'Add Task' ?>" aria-hidden="<?= $taskModalOpen ? 'false' : 'true' ?>">
+<aside class="ad-drawer<?= $taskModalOpen ? ' is-open' : '' ?>" id="taskModal" role="dialog" aria-modal="true" aria-label="<?= $editId ? 'Edit task' : 'Add Task' ?>" <?= $taskModalOpen ? '' : 'inert ' ?>aria-hidden="<?= $taskModalOpen ? 'false' : 'true' ?>">
     <div class="flex items-center justify-between gap-3 border-b border-base-300 bg-base-200/70 px-5 py-4 shrink-0">
         <h2 class="text-lg font-extrabold"><i class="fas fa-<?= $editId ? 'pen' : 'plus' ?> me-2 text-primary"></i><?= $editId ? 'Edit task' : 'Add Task' ?></h2>
         <button type="button" class="btn btn-ghost btn-sm btn-circle" data-task-close aria-label="Close"><i class="fas fa-xmark"></i></button>
@@ -373,14 +373,14 @@ endif;
         if (!tbd || !tm) { return; }
         tbd.classList.add('is-open');
         tm.classList.add('is-open');
-        tm.setAttribute('aria-hidden', 'false');
+        tm.setAttribute('aria-hidden', 'false'); tm.inert = false;
         document.body.style.overflow = 'hidden';
     }
     function closeTaskModal() {
         if (!tbd || !tm) { return; }
         tbd.classList.remove('is-open');
         tm.classList.remove('is-open');
-        tm.setAttribute('aria-hidden', 'true');
+        tm.setAttribute('aria-hidden', 'true'); tm.inert = true;
         document.body.style.overflow = '';
     }
     if (openBtn) { openBtn.addEventListener('click', openTaskModal); }

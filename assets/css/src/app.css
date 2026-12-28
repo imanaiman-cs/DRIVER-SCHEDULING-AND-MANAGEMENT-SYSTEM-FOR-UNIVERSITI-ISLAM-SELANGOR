@@ -703,7 +703,7 @@
   .sch-day-num { display: grid; place-items: center; width: 1.95rem; height: 1.95rem; flex-shrink: 0; border-radius: 9999px; font-size: .88rem; font-weight: 700;
     font-variant-numeric: tabular-nums; background: var(--color-base-100); border: 1px solid var(--sch-line); }
   .sch-day-head.is-today .sch-day-num { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-content); }
-  .sch-day-dow { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: color-mix(in oklab, var(--color-base-content) 62%, transparent); }
+  .sch-day-dow { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: color-mix(in oklab, var(--color-base-content) 75%, transparent); }
   .sch-day-mon { font-size: .73rem; font-weight: 600; }
   .sch-today-pill { margin-inline-start: auto; border-radius: 9999px; padding: .08rem .48rem; font-size: .6rem; font-weight: 700;
     text-transform: uppercase; letter-spacing: .04em; background: var(--color-primary); color: var(--color-primary-content); }
