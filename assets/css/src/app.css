@@ -1267,6 +1267,8 @@
   .stack-m tbody td:not([data-label]):not(:first-child) { justify-content: flex-end; }
   .stack-m tbody td:empty { display: none; }
   .stack-m .cell-v { min-width: 0; text-align: end; }
+  .stack-m tbody td.whitespace-nowrap { flex-direction: column; align-items: flex-start; gap: .1rem; white-space: normal; }
+  .stack-m tbody td.whitespace-nowrap .cell-v { text-align: start; }
   .stack-m .cell-v:empty { display: none; }
   .stack-m tbody td:not([data-label]):not(:first-child) { flex-wrap: wrap; }
   .stack-m tbody tr.stack-skip { display: block; border: 0; background: none; padding: 0; }
