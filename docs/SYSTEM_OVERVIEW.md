@@ -58,16 +58,14 @@ DSMS manages official, unofficial, and personal vehicle requests, fleet availabi
 5. **Urgent Flag (Date-Based)**: `is_urgent = 1` when `departure_date - submission_date < 2 days` (`URGENT_DAYS = 2`, calendar-date difference, not 48 hours).
 6. **Outstation Flag (Automatic Only)**: `is_outstation = 1` strictly when `return_date > depart_date`. There is no manual checkbox.
 7. **Pickup Location**: Selected from active `pickup_location` rows or `Other` (`pickup_location_other`). Displayed across pages, emails, and WhatsApp messages via `LEFT JOIN pickup_location` (`COALESCE(NULLIF(pl.name, ''), r.pickup_location_other)`).
-8. **Personal Requests**: Lorry only, charged `RM 3.00 / km` (`CHARGE_PER_KM`), no supporting letter, routed directly to the AA (skipping HoD), and **never lapse**.
+8. **Personal Requests**: Lorry only, charged `RM 3.00 / km` (`CHARGE_PER_KM`), no supporting letter, routed directly to the AA (skipping HoD), and lapse like the others.
 
 ### 3.2 Request Lifecycle & Scheduled Jobs
 - **With Driver**: `Pending` → (HoD) `Approved by HoD` → (AA assigns vehicle & outbound/return drivers) `Driver Assigned` → (HoA approves) `Approved` → (after return time) `Completed`.
 - **Pay and Claim / Self Drive**: `Pending` → (HoD) `Approved by HoD` → (HoA) `Approved` → `Completed`.
 - **Personal (Lorry)**: `Pending` → (AA assigns driver or confirms Self Drive charge) `Driver Assigned` / `Pending` → (HoA) `Approved` → `Completed`.
 - **Lapsing (`ScheduledJob::lapseRequests`)**:
-  - **Personal requests**: skipped — they **never lapse**.
-  - **Pending, non-Personal requests**: lapse once `date_submitted` is older than 48 hours (`LAPSE_HOURS`) without a decision (`Not approved within two days`).
-  - **Any unapproved, non-Personal request** (`Pending`, `Approved by HoD`, `Driver Assigned`, including Urgent): lapses once its departure time passes (`depart_datetime <= NOW()`, `Not approved before the departure time`).
+  - **Not fully approved** (`Pending`, `Approved by HoD`, `Driver Assigned`; every purpose type, Personal included): lapses once `date_submitted` is older than 48 hours (`LAPSE_HOURS`) (`Not approved within two days`), or once its departure time passes (`Not approved before the departure time`), whichever is first. Its tasks are cancelled (drivers freed and told), pending driver replacements are rejected.
 
 ### 3.3 Driver Recommendation Engine (UC009)
 - **Stage 1 — Rule-Based Filtering (`RuleEngine` + `FactBuilder` + `filter_rule`)**:

@@ -170,7 +170,7 @@ tests/                              unit tests (php) and the end-to-end flow (py
 
 ## Assumptions (where the SRS leaves room)
 
-- Non-Personal requests still not approved when their departure time comes also lapse (including Urgent requests); Personal requests never lapse.
+- Every request (Personal included) that is not fully approved lapses 48 hours after submission or when its departure time comes, whichever is first (Urgent requests too). A lapsed request cancels its tasks, which frees the assigned drivers.
 - The Head of Admin returning a driver assignment sets its tasks to Rejected (kept for the record); the Assistant assigns again while the request remains `Approved by HoD` (continuing to hold its vehicle units in `Vehicle::unitsLeft()`).
 - "Recommended" = the best `RECOMMEND_TOP` drivers of the ranked list; drivers failing the UC009 filters can never be chosen.
 - A replacement keeps the previous driver on the task until the Head of Admin approves it.

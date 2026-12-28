@@ -37,13 +37,37 @@ return [
         $job->lapseRequests();
         assert_same(Request::LAPSED, Request::findByID($id)['status']);
     },
-    'Personal requests never lapse (after 48 hours pending or after departure)' => function () use ($job, $mk) {
+    'Personal requests lapse like the others (48 hours after submission, or at departure time)' => function () use ($job, $mk) {
         $p1 = $mk(['vehicle_type' => 'Lorry', 'purpose_type' => Request::PERSONAL, 'distance_km' => 20, 'charge' => 60, 'depart' => date('Y-m-d H:i:s', strtotime('+5 day'))]);
         Database::execute("UPDATE request SET date_submitted = DATE_SUB(NOW(), INTERVAL 50 HOUR) WHERE request_id = ?", [$p1]);
         $p2 = $mk(['vehicle_type' => 'Lorry', 'purpose_type' => Request::PERSONAL, 'distance_km' => 20, 'charge' => 60, 'depart' => date('Y-m-d H:i:s', strtotime('-2 hour')), 'return' => date('Y-m-d H:i:s', strtotime('+2 hour'))]);
+        $p3 = $mk(['vehicle_type' => 'Lorry', 'purpose_type' => Request::PERSONAL, 'distance_km' => 20, 'charge' => 60, 'depart' => date('Y-m-d H:i:s', strtotime('+5 day'))]);
         $job->lapseRequests();
-        assert_same(Request::PENDING, Request::findByID($p1)['status'], 'Personal pending > 48h does not lapse');
-        assert_same(Request::PENDING, Request::findByID($p2)['status'], 'Personal after departure does not lapse');
+        assert_same(Request::LAPSED, Request::findByID($p1)['status'], 'Personal pending > 48h lapses');
+        assert_same(Request::LAPSED, Request::findByID($p2)['status'], 'Personal after departure lapses');
+        assert_same(Request::PENDING, Request::findByID($p3)['status'], 'a fresh Personal request stays Pending');
+    },
+    'a request approved by the head or with a driver assigned also lapses after 48 hours; its tasks are cancelled and the driver is freed' => function () use ($job, $mk) {
+        $a = $mk(['depart' => date('Y-m-d H:i:s', strtotime('+5 day'))]);
+        $b = $mk(['depart' => date('Y-m-d H:i:s', strtotime('+5 day'))]);
+        Request::updateStatus($a, Request::APPROVED_BY_HOD, 7);
+        Request::updateStatus($b, Request::DRIVER_ASSIGNED, 7);
+        $tid = Task::create(['task_source' => Task::REQUEST, 'request_id' => $b, 'vehicle_id' => 1, 'driver_id' => 11, 'start_datetime' => date('Y-m-d 09:00:00', strtotime('+5 day')), 'end_datetime' => date('Y-m-d 12:00:00', strtotime('+5 day')), 'status' => Task::DRIVER_ASSIGNED]);
+        Database::execute("UPDATE request SET date_submitted = DATE_SUB(NOW(), INTERVAL 50 HOUR) WHERE request_id IN (?, ?)", [$a, $b]);
+        $job->lapseRequests();
+        assert_same(Request::LAPSED, Request::findByID($a)['status'], 'Approved by HoD > 48h lapses');
+        assert_same(Request::LAPSED, Request::findByID($b)['status'], 'Driver Assigned > 48h lapses');
+        assert_same(Task::CANCELLED, Task::findByID((int)$tid)['status'], 'the task of the lapsed request is cancelled');
+        assert_same(false, Driver::isOnWelfareDuty(11, date('Y-m-d 09:00:00', strtotime('+5 day')), date('Y-m-d 12:00:00', strtotime('+5 day'))) || (bool)Task::findOverlapping(11, date('Y-m-d 09:00:00', strtotime('+5 day')), date('Y-m-d 12:00:00', strtotime('+5 day'))), 'the driver is free again');
+        $n = (int)Database::value("SELECT COUNT(*) FROM notification WHERE user_id = 11 AND message LIKE ?", ["%request #$b%lapsed%"]);
+        assert_same(1, $n, 'the driver is told');
+    },
+    'an Approved request never lapses, even after 48 hours' => function () use ($job, $mk) {
+        $id = $mk(['depart' => date('Y-m-d H:i:s', strtotime('+5 day'))]);
+        Database::execute("UPDATE request SET date_submitted = DATE_SUB(NOW(), INTERVAL 60 HOUR) WHERE request_id = ?", [$id]);
+        Request::updateStatus($id, Request::APPROVED, 7);
+        $job->lapseRequests();
+        assert_same(Request::APPROVED, Request::findByID($id)['status']);
     },
     'an Approved request is Completed after the return date has passed (with or without a driver)' => function () use ($job, $mk) {
         $past = date('Y-m-d H:i:s', strtotime('-2 day'));
