@@ -232,7 +232,7 @@ def main():
     ok(one(f"SELECT requester_id FROM request WHERE request_id={rh}") == '7', 'Head of Admin submits a request')
     ok(one(f"SELECT COUNT(*) FROM notification WHERE user_id=4 AND link LIKE '%id={rh}'") == '1', "Head of Admin's request goes to the head of the parent department (Registrar, hos003)")
 
-    print('\nUC034 Manage Pickup Location (Administrative Assistant only)')
+    print('\nUC034 Manage Pickup Location (Administrative Assistant or Head of Admin)')
     ok('Add Pickup Location' in adm.get('admin/pickup_locations.php'), 'UC034B the Administrative Assistant opens the list')
     adm.post('admin/pickup_locations.php', {'action': 'add', 'name': 'Dewan Besar'})
     pid = one("SELECT pickup_location_id FROM pickup_location WHERE name='Dewan Besar'")
@@ -245,7 +245,7 @@ def main():
     ok(one(f"SELECT status FROM pickup_location WHERE pickup_location_id={pid}") == 'Inactive', 'UC034D deactivated, not deleted')
     ok('Dewan Besar UIS' not in stf.get(rq), 'an Inactive location is no longer offered')
     ok('Important Instructions' in stf.get('staff/request_vehicle.php'), 'the Important Instructions pop-up opens before the form')
-    ok('Add Pickup Location' not in hoa.s.get(BASE + '/admin/pickup_locations.php').text, 'the Head of Admin cannot manage pickup locations')
+    ok('Add Pickup Location' in hoa.s.get(BASE + '/admin/pickup_locations.php').text, 'the Head of Admin can manage pickup locations too (AA or HOA)')
 
     print('\nUC018 A1 Pay and Claim, A5 vendor buses, A2/A3 Personal Self Drive lorry')
     stf.post('staff/request_vehicle.php', form(day(7), '09:00', day(7), '12:00', 'Car', 'Pay and Claim', 'Official', purpose='Seminar', dest='Shah Alam', pax='1'), files={'document': pdf})

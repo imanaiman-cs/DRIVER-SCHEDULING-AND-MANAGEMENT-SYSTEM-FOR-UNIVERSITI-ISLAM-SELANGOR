@@ -929,6 +929,8 @@ $exact = [
 
     // ---- help ----
     'You are signed in as' => 'Anda log masuk sebagai',
+    'Staff and Heads of Department register themselves; drivers are created here. Accounts are never deleted: deactivate them.' => 'Staf dan Ketua Jabatan mendaftar sendiri; pemandu dicipta di sini. Akaun tidak pernah dipadam: nyahaktifkan sahaja.',
+    'Tell the Vehicle Section the dates when you cannot work, for example a weekend. The Head of Admin approves it; you are then not given tasks on those dates.' => 'Beritahu Seksyen Kenderaan tarikh anda tidak dapat bertugas, contohnya hujung minggu. Ketua Pentadbiran meluluskannya; anda tidak akan diberi tugasan pada tarikh tersebut.',
     '. Every role is also Staff and can request a vehicle.' => '. Setiap peranan juga Staf dan boleh memohon kenderaan.',
     'What to do' => 'Apa yang perlu dibuat',
     'Waiting for the Head of Department. After two days without a decision it becomes Lapsed.' => 'Menunggu Ketua Jabatan. Selepas dua hari tanpa keputusan, ia menjadi Luput.',

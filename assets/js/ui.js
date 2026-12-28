@@ -506,6 +506,7 @@
         dr.setAttribute('role', 'dialog');
         dr.setAttribute('aria-modal', 'true');
         dr.setAttribute('aria-hidden', 'true');
+        dr.inert = true;
         document.body.appendChild(bd);
         document.body.appendChild(dr);
         bd.addEventListener('click', close);
@@ -520,6 +521,7 @@
         dr.classList.remove('is-open');
         bd.setAttribute('aria-hidden', 'true');
         dr.setAttribute('aria-hidden', 'true');
+        dr.inert = true;
         document.body.style.overflow = '';
     }
 
@@ -592,6 +594,7 @@
         dr.classList.add('is-open');
         bd.setAttribute('aria-hidden', 'false');
         dr.setAttribute('aria-hidden', 'false');
+        dr.inert = false;
         document.body.style.overflow = 'hidden';
         dr.innerHTML = '<div class="flex items-center justify-center gap-2.5 p-10 text-sm text-base-content/65"><span class="loading loading-spinner loading-md text-primary"></span><span>' + tr('Loading...') + '</span></div>';
         fetch(url, {
@@ -652,6 +655,7 @@
         dr.setAttribute('role', 'dialog');
         dr.setAttribute('aria-modal', 'true');
         dr.setAttribute('aria-hidden', 'true');
+        dr.inert = true;
         document.body.appendChild(bd);
         document.body.appendChild(dr);
         bd.addEventListener('click', close);
@@ -666,6 +670,7 @@
         dr.classList.remove('is-open');
         bd.setAttribute('aria-hidden', 'true');
         dr.setAttribute('aria-hidden', 'true');
+        dr.inert = true;
         document.body.style.overflow = '';
     }
 
@@ -694,6 +699,7 @@
         dr.classList.add('is-open');
         bd.setAttribute('aria-hidden', 'false');
         dr.setAttribute('aria-hidden', 'false');
+        dr.inert = false;
         document.body.style.overflow = 'hidden';
         var closeBtn = dr.querySelector('[data-img-close]');
         if (closeBtn) { setTimeout(function () { try { closeBtn.focus(); } catch (e) {} }, 40); }

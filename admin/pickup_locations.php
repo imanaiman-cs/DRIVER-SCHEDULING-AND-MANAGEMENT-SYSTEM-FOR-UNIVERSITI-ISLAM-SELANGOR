@@ -102,7 +102,7 @@ if ($formError && !$errors) { echo '<div class="alert alert-soft alert-error mb-
 
 <?php $locModalOpen = ($editId > 0 || $formError !== null); ?>
 <div class="ad-backdrop<?= $locModalOpen ? ' is-open' : '' ?>" id="locBackdrop" aria-hidden="<?= $locModalOpen ? 'false' : 'true' ?>"></div>
-<aside class="ad-drawer ad-drawer-sm<?= $locModalOpen ? ' is-open' : '' ?>" id="locModal" role="dialog" aria-modal="true" aria-label="<?= $editId ? 'Update Pickup Location' : 'Add Pickup Location' ?>" aria-hidden="<?= $locModalOpen ? 'false' : 'true' ?>">
+<aside class="ad-drawer ad-drawer-sm<?= $locModalOpen ? ' is-open' : '' ?>" id="locModal" role="dialog" aria-modal="true" aria-label="<?= $editId ? 'Update Pickup Location' : 'Add Pickup Location' ?>" <?= $locModalOpen ? '' : 'inert ' ?>aria-hidden="<?= $locModalOpen ? 'false' : 'true' ?>">
     <div class="flex items-center justify-between gap-3 border-b border-base-300 bg-base-200/70 px-5 py-4 shrink-0">
         <h2 class="text-lg font-extrabold" id="locModalHeading">
             <i class="fas fa-<?= $editId ? 'pen' : 'plus' ?> me-2 text-primary" id="locModalIcon" aria-hidden="true"></i>
@@ -157,7 +157,7 @@ if ($formError && !$errors) { echo '<div class="alert alert-soft alert-error mb-
         bd.classList.add('is-open');
         modal.classList.add('is-open');
         bd.setAttribute('aria-hidden', 'false');
-        modal.setAttribute('aria-hidden', 'false');
+        modal.setAttribute('aria-hidden', 'false'); modal.inert = false;
         document.body.style.overflow = 'hidden';
         setTimeout(function () { nameInput.focus(); if (isEdit) { nameInput.select(); } }, 40);
     }
@@ -166,7 +166,7 @@ if ($formError && !$errors) { echo '<div class="alert alert-soft alert-error mb-
         bd.classList.remove('is-open');
         modal.classList.remove('is-open');
         bd.setAttribute('aria-hidden', 'true');
-        modal.setAttribute('aria-hidden', 'true');
+        modal.setAttribute('aria-hidden', 'true'); modal.inert = true;
         document.body.style.overflow = '';
     }
 

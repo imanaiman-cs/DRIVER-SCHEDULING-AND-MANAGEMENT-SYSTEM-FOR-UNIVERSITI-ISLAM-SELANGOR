@@ -79,7 +79,7 @@ $steps = $ms ? [
 $steps[User::AA] = array_merge($steps[User::AA], $request);
 $steps[User::HOA] = array_merge($steps[User::HOA], $request);
 adminPageStart('Help');
-pageHeader('Help', 'circle-question', 'You are signed in as ' . $role . '.');
+pageHeader('Help', 'circle-question', t('You are signed in as') . ' ' . t($role) . '.');
 ?>
     <div class="card mb-4 border border-base-300 bg-base-100"><div class="card-body">
         <h2 class="text-base font-bold">What you can do</h2>
