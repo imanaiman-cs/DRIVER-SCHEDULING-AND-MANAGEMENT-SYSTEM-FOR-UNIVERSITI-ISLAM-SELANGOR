@@ -75,7 +75,7 @@ echo dashHeader($isHoa ? [['Pending Approval', 'approvals.php', 'stamp', true], 
                        : [['Assign Request Task', 'assign_driver.php', 'user-plus', true], ['Driver Schedule', 'schedule.php', 'calendar-days', false]],
                 $me['role'] . ' · ' . date('l, j F Y'), $top ? $top['say'][$top['n'] === 1 ? 0 : 1] : 'Nothing is waiting for you.', dashOver($wide, $cells), (bool)$top);
 if ($isHoa) { echo '<div class="mb-6">' . dashPipeline($pipe) . '</div>'; }
-else { echo '<div class="mb-6">' . dashTimeline($dayTasks, $drivers, $day) . '</div>'; }
+else if ($dayTasks) { echo '<div class="mb-6">' . dashTimeline($dayTasks, $drivers, $day) . '</div>'; }   // an empty day goes below the work cards
 ?>
 <div class="grid grid-cols-12 gap-5">
     <?php if ($isHoa): ?>
@@ -116,7 +116,7 @@ else { echo '<div class="mb-6">' . dashTimeline($dayTasks, $drivers, $day) . '</
         <?= dashMore(count($expiring), 5, 'users.php') ?>
         <?php if (!$any): ?><?= dashEmpty('Nothing needs attention.', 'circle-check') ?><?php endif; ?>
     </section>
-    <?php if ($isHoa): ?><div class="col-span-12"><?= dashTimeline($dayTasks, $drivers, $day) ?></div><?php endif; ?>
+    <?php if ($isHoa || !$dayTasks): ?><div class="col-span-12"><?= dashTimeline($dayTasks, $drivers, $day) ?></div><?php endif; ?>
     <?= dashRequestsChart($trend, 'Requests per month', 'col-span-12 xl:col-span-7') ?>
     <?= dashRequestsDonut($trend, 'How requests ended', 'col-span-12 xl:col-span-5') ?>
     <section class="dash-card col-span-12 xl:col-span-7">

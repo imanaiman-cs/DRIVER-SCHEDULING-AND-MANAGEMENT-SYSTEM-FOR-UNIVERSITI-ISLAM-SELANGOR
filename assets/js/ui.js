@@ -866,3 +866,35 @@
     window.UIS = window.UIS || {};
     window.UIS.validateFormFiles = validateFormFiles;
 })();
+
+/* Phone lists: each table row becomes a card. The header text of each column is copied to
+   data-label on its cells, and app.css shows it in front of the value on small screens. */
+(function () {
+    'use strict';
+    function label() {
+        var tables = document.querySelectorAll('.overflow-x-auto > table.table:not(.table-sm):not(.table-zebra):not([data-no-stack]), table[data-stack]');
+        Array.prototype.forEach.call(tables, function (t) {
+            var heads = t.querySelectorAll('thead th');
+            if (!heads.length) { return; }
+            var names = Array.prototype.map.call(heads, function (th) { return th.textContent.replace(/\s+/g, ' ').trim(); });
+            Array.prototype.forEach.call(t.querySelectorAll('tbody tr'), function (tr) {
+                var col = 0;
+                Array.prototype.forEach.call(tr.children, function (td) {
+                    if (td.tagName !== 'TD') { return; }
+                    if (td.colSpan > 1) { tr.classList.add('stack-skip'); col += td.colSpan; return; }
+                    if (col > 0 && names[col]) {
+                        td.setAttribute('data-label', names[col]);
+                        if (!td.querySelector(':scope > .cell-v')) {   // one box for the value, so text and icons stay together
+                            var v = document.createElement('div'); v.className = 'cell-v';
+                            while (td.firstChild) { v.appendChild(td.firstChild); }
+                            td.appendChild(v);
+                        }
+                    }
+                    col++;
+                });
+            });
+            t.classList.add('stack-m');
+        });
+    }
+    if (document.readyState === 'complete') { label(); } else { window.addEventListener('load', label); }
+})();
