@@ -1246,8 +1246,8 @@
 
 /* Phone: controls are tall enough for a thumb */
 @media (max-width: 639px) {
-  .ember-panel :is(.btn-sm, .input-sm, .select-sm, .file-input-sm) { min-height: 2.5rem; }
-  .ember-panel .btn-sm:is(.btn-square, .btn-circle) { min-width: 2.5rem; }
+  .ember-panel :is(.btn-sm, .input-sm, .select-sm, .file-input-sm) { min-height: 2.75rem; }
+  .ember-panel .btn-sm:is(.btn-square, .btn-circle) { min-width: 2.75rem; }
   .ember-panel :is(.btn-xs, .select-xs) { min-height: 2rem; }
   .ember-panel label:has(> .checkbox) { min-height: 2rem; align-items: center; }
   .rd-facts a { padding-block: .3rem; }
