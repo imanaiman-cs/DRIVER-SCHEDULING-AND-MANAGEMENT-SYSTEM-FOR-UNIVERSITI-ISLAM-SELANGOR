@@ -185,10 +185,16 @@ class Request
         return Database::query(self::SELECT . " WHERE r.status = 'Pending' AND r.purpose_type <> 'Personal' AND r.date_submitted <= DATE_SUB(NOW(), INTERVAL ? HOUR)", [$hours]);
     }
 
-    /** Requests (not Personal) that are still not approved when their departure time comes (includes Urgent requests). */
+    /** Requests (Personal included) not fully approved yet (Pending, Approved by HoD, Driver Assigned) submitted more than $hours hours ago. */
+    public static function findUnapprovedOlderThan(int $hours): array
+    {
+        return Database::query(self::SELECT . " WHERE r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned') AND r.date_submitted <= DATE_SUB(NOW(), INTERVAL ? HOUR)", [$hours]);
+    }
+
+    /** Requests (Personal included) that are still not approved when their departure time comes (includes Urgent requests). */
     public static function findUnapprovedDeparted(): array
     {
-        return Database::query(self::SELECT . " WHERE r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned') AND r.purpose_type <> 'Personal' AND r.depart_datetime <= NOW()");
+        return Database::query(self::SELECT . " WHERE r.status IN ('Pending', 'Approved by HoD', 'Driver Assigned') AND r.depart_datetime <= NOW()");
     }
 
     /** Approved requests whose return time has passed. */

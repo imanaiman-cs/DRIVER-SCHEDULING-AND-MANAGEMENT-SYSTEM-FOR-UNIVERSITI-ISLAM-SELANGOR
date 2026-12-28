@@ -2,7 +2,7 @@
 // ============================================================
 // SDD_CLASS_211 - ScheduledJob (Domain Layer, SDD_PKG_200)
 // Runs every hour (cron/run_jobs.php; also lightly on page loads): approval reminders after one day (UC020),
-// lapsing requests that remain Pending more than 48 hours after submission or unapproved at departure time,
+// lapsing requests not fully approved 48 hours after submission or at departure time (whichever is first),
 // completing requests after the return date, and re-sending e-mails that failed (UC019).
 // ============================================================
 
@@ -52,23 +52,33 @@ class ScheduledJob
     }
 
     /**
-     * Marks requests (not Personal) that remain Pending more than 48 hours after submission, or are still not approved
-     * when their departure time comes, as Lapsed (SDD 5.22.2.1). Personal requests never lapse.
+     * Marks every request (Personal included) that is still not fully approved (Pending, Approved by HoD or Driver Assigned)
+     * more than 48 hours after submission, or when its departure time comes, whichever is first, as Lapsed (SDD 5.22.2.1).
+     * Its tasks are cancelled, so the assigned drivers and the vehicle units are released, and the drivers are told.
      */
     public function lapseRequests(): int
     {
         $n = 0;
         $list = [];
-        foreach (Request::findPendingOlderThan($this->lapseHours) as $r) { $list[(int)$r['request_id']] = [$r, 'Not approved within two days']; }
+        foreach (Request::findUnapprovedOlderThan($this->lapseHours) as $r) { $list[(int)$r['request_id']] = [$r, 'Not approved within two days']; }
         foreach (Request::findUnapprovedDeparted() as $r) { $list[(int)$r['request_id']] ??= [$r, 'Not approved before the departure time']; }
         foreach ($list as $id => [$r, $why]) {
             Database::beginTransaction();
             $now = Request::findByID($id, true);
             if ($now['status'] !== $r['status']) { Database::rollback(); continue; }
             Request::updateStatus($id, Request::LAPSED, null, $why);
-            foreach (Task::findByRequest($id) as $t) { Task::updateStatus((int)$t['task_id'], Task::CANCELLED); }
+            $tasks = Task::findByRequest($id);
+            foreach ($tasks as $t) {
+                if ($t['status'] !== Task::COMPLETED) { Task::updateStatus((int)$t['task_id'], Task::CANCELLED); }
+                if ($p = DriverReplacement::findPendingByTask((int)$t['task_id'])) { DriverReplacement::updateStatus((int)$p['replacement_id'], DriverReplacement::REJECTED, null); }
+            }
             Database::commit();
             $this->notifier->notify([(int)$r['requester_id']], "Your vehicle request #$id has lapsed: " . lcfirst($why) . '.', 'staff/request.php?id=' . $id);
+            $drivers = array_values(array_unique(array_filter(array_map('intval', array_column($tasks, 'driver_id')))));
+            if ($drivers) {
+                $this->notifier->notify($drivers, "Vehicle request #$id (" . $r['destination'] . ', ' . fmtDT($r['depart_datetime']) . ') lapsed because it was not fully approved in time. Your task on it was cancelled.', 'driver/tasks.php');
+                $this->notifier->notifyAdmins("Vehicle request #$id lapsed with driver(s) already assigned: the tasks were cancelled and the driver(s) are free again.", 'staff/request.php?id=' . $id);
+            }
             $n++;
         }
         return $n;

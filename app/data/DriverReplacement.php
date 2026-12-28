@@ -43,7 +43,7 @@ class DriverReplacement
     }
 
     /** Approves or rejects the replacement. */
-    public static function updateStatus(int $replacementID, string $newStatus, int $userID): bool
+    public static function updateStatus(int $replacementID, string $newStatus, ?int $userID): bool
     {
         return Database::execute("UPDATE driver_replacement SET status = ?, approved_by = ? WHERE replacement_id = ? AND status = 'Pending'", [$newStatus, $userID, $replacementID]) > 0;
     }
