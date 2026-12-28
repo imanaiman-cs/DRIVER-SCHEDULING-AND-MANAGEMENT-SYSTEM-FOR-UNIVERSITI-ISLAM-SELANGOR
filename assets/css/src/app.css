@@ -1025,7 +1025,7 @@
 
 .ember-panel .dash-card { border-radius: 1.25rem; }
 /* Tablet landscape with the sidebar open: the quick-jump button gives its room to the breadcrumb (Ctrl+K still works) */
-@media (min-width: 1024px) and (max-width: 1279px) { .uis-cmd-trigger { display: none; } }
+@media (min-width: 768px) and (max-width: 1279px) { .uis-cmd-trigger { display: none; } }
 .uis-topbar nav[aria-label="Breadcrumb"] > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- The main component of each role's dashboard (includes/dashboard_roles.php) ---------- */
@@ -1267,8 +1267,9 @@
   .stack-m tbody td:not([data-label]):not(:first-child) { justify-content: flex-end; }
   .stack-m tbody td:empty { display: none; }
   .stack-m .cell-v { min-width: 0; text-align: end; }
-  .stack-m tbody td.whitespace-nowrap { flex-direction: column; align-items: flex-start; gap: .1rem; white-space: normal; }
-  .stack-m tbody td.whitespace-nowrap .cell-v { text-align: start; }
+  .stack-m[data-stack] tbody td.whitespace-nowrap { flex-direction: column; align-items: flex-start; gap: .1rem; white-space: normal; }
+  .stack-m[data-stack] tbody td.whitespace-nowrap .cell-v { text-align: start; }
+  .stack-m tbody td.whitespace-nowrap { white-space: normal; }
   .stack-m .cell-v:empty { display: none; }
   .stack-m tbody td:not([data-label]):not(:first-child) { flex-wrap: wrap; }
   .stack-m tbody tr.stack-skip { display: block; border: 0; background: none; padding: 0; }
