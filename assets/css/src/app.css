@@ -1253,3 +1253,23 @@
   .rd-facts a { padding-block: .3rem; }
   .pager-n { min-width: 2.5rem; }
 }
+
+/* Phone lists (below 640 px): a table row is a card, the first cell is its title, the other
+   cells show "column name: value". assets/js/ui.js sets data-label from the header text. */
+@media (max-width: 639px) {
+  table.stack-m { display: block; }
+  .stack-m thead { display: none; }
+  .stack-m tbody { display: grid; gap: .75rem; padding: .75rem; }
+  .stack-m tbody tr { display: grid; border: 1px solid color-mix(in oklab, var(--color-base-content) 12%, transparent); border-radius: var(--radius-box); background: var(--color-base-100); padding: .25rem .875rem .5rem; }
+  .stack-m tbody td { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .4rem 0; border: 0; text-align: end; min-width: 0; }
+  .stack-m tbody td:first-child { justify-content: flex-start; text-align: start; font-size: 1rem; font-weight: 700; padding-block: .6rem .4rem; border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent); margin-bottom: .2rem; }
+  .stack-m tbody td[data-label]::before { content: attr(data-label); flex: none; font-size: .75rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: color-mix(in oklab, var(--color-base-content) 66%, transparent); text-align: start; }
+  .stack-m tbody td:not([data-label]):not(:first-child) { justify-content: flex-end; }
+  .stack-m tbody td:empty { display: none; }
+  .stack-m .cell-v { min-width: 0; text-align: end; }
+  .stack-m .cell-v:empty { display: none; }
+  .stack-m tbody td:not([data-label]):not(:first-child) { flex-wrap: wrap; }
+  .stack-m tbody tr.stack-skip { display: block; border: 0; background: none; padding: 0; }
+  .stack-m tbody tr.stack-skip td { display: block; text-align: center; font-size: inherit; font-weight: inherit; border: 0; margin: 0; padding: 1rem; }
+  .stack-m tbody td > * { min-width: 0; }
+}

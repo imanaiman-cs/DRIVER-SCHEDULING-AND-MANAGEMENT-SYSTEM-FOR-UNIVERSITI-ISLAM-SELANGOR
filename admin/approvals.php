@@ -61,10 +61,18 @@ if ($tab === 'head') {
            . '<div class="text-xs text-base-content/65">' . h(fmtPeriod($r['depart_datetime'], $r['return_datetime'])) . ' &middot; ' . h($r['vehicle_type'] . ' x ' . $r['quantity'] . ', ' . $r['driver_option']) . ' &middot; ' . h($r['purpose_type'] . ': ' . $r['purpose']) . '</div></div>';
         if ($r['status'] === Request::DRIVER_ASSIGNED) {
             echo $buttons('assign', $id, 'The task goes back to the Administrative Assistant to assign another driver. The request is not rejected and the vehicle reservation is kept.') . '</div>';
-            echo '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Vehicle</th><th>Trip</th><th>Time</th><th>Driver</th><th class="text-end">Tasks this month</th></tr></thead><tbody>';
-            foreach ($d['tasks'] as $t) {
-                echo '<tr><td>' . plate($t['plate_no'] ?? $t['vendor_plate_no']) . ($t['vendor_name'] ? ' <span class="badge badge-warning badge-xs">vendor</span>' : '') . '</td><td>' . h($t['trip_type']) . '</td><td class="whitespace-nowrap">' . h(fmtPeriod($t['start_datetime'], $t['end_datetime'])) . '</td>'
-                   . '<td>' . h($t['driver_name'] ?? $t['vendor_name'] . ' (vendor driver)') . '</td><td class="text-end">' . ($t['driver_id'] ? $ap->driverTaskCount((int)$t['driver_id'], $t['start_datetime']) : '') . '</td></tr>';
+            echo '<div class="overflow-x-auto"><table class="table table-sm" data-stack><thead><tr><th>Vehicle</th><th>Trip</th><th>Time</th><th>Driver</th><th class="text-end">Tasks this month</th></tr></thead><tbody>';
+            // One row per vehicle: its outbound and return trips are lines in the same row
+            $byVehicle = [];
+            foreach ($d['tasks'] as $t) { $byVehicle[(string)($t['plate_no'] ?? $t['vendor_plate_no'])][] = $t; }
+            foreach ($byVehicle as $plateNo => $trips) {
+                $first = $trips[0];
+                $lines = static fn(callable $f): string => implode('', array_map(static fn($t) => '<div class="py-0.5">' . $f($t) . '</div>', $trips));
+                echo '<tr class="align-top"><td>' . plate($first['plate_no'] ?? $first['vendor_plate_no']) . ($first['vendor_name'] ? ' <span class="badge badge-warning badge-xs">vendor</span>' : '') . '</td>'
+                   . '<td>' . $lines(fn($t) => h($t['trip_type'])) . '</td>'
+                   . '<td class="whitespace-nowrap">' . $lines(fn($t) => h(fmtPeriod($t['start_datetime'], $t['end_datetime']))) . '</td>'
+                   . '<td>' . $lines(fn($t) => h($t['driver_name'] ?? $t['vendor_name'] . ' (vendor driver)')) . '</td>'
+                   . '<td class="text-end">' . $lines(fn($t) => $t['driver_id'] ? (string)$ap->driverTaskCount((int)$t['driver_id'], $t['start_datetime']) : '&nbsp;') . '</td></tr>';
             }
             echo '</tbody></table></div>';
         } else {

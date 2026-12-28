@@ -70,7 +70,7 @@ function dashTimeline(array $tasks, array $drivers, string $day): string
         $h .= '<a href="?day=' . strtolower($label) . '"' . ($k === $day ? ' aria-current="true"' : '') . '>' . $label . '</a>';
     }
     $h .= '<a class="rd-all" href="schedule.php">Driver Schedule</a></span></h2>';
-    if (!$tasks) { $h .= dashEmpty($isToday ? 'No task today.' : 'No task tomorrow.', 'mug-hot'); }
+    if (!$tasks) { $h .= '<p class="py-2 text-sm text-base-content/70"><i class="fas fa-mug-hot me-2" aria-hidden="true"></i>' . ($isToday ? 'No task today.' : 'No task tomorrow.') . '</p>'; }
     else {
         $h .= '<div class="rd-scroll" tabindex="0" role="region" aria-label="Drivers by the hour"><div class="rd-grid" style="--rd-hours:' . $hours . '"><div class="rd-name"></div><div class="rd-hours">';
         for ($i = $from; $i < $to; $i++) { $h .= '<span>' . date('g a', $d0 + $i * 3600) . '</span>'; }
