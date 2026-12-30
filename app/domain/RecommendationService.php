@@ -5,7 +5,7 @@
 //   Stage 1 rule-based filtering by the RuleEngine: the rules (fact, operator, value) are stored in MySQL (table filter_rule); a driver for whom a rule is TRUE is removed:
 //     active account, licence class the vehicle needs, not a Management driver,
 //     no approved unavailability (schedule change), no task overlapping the trip (start1 < end2 AND start2 < end1)
-//   Stage 2 weighted scoring (SAW 50/30/20), highest score first:
+//   Stage 2 weighted scoring (50/30/20), highest score first:
 //     score = 0.5 x (1 - tasks / maxTasks) + 0.3 x (1 - weekend tasks / maxWeekend) + 0.2 x (years / maxYears)
 //   The result also flags drivers on welfare duty and drivers who recently returned (they stay in the list).
 //   Management drivers are never recommended; the Administrative Assistant picks one with Select Management Driver
